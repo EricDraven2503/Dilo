@@ -20,7 +20,7 @@ Controlla nella scheda **Code** che compaiano direttamente `.github/workflows/io
 
 ## 2. Compilazione automatica senza firma
 
-Ogni push a `main` o `master` e ogni pull request avvia **Dilo iOS**. Puoi anche scegliere **Actions → Dilo iOS → Run workflow**. Il runner `macos-26` usa l’Xcode stabile più recente installato nell’immagine e mostra le versioni nel log. La versione minima dell’app è iOS 18.0. Il flusso esegue i test Swift e del server con risposte simulate e compila in Release sia per il simulatore sia per il dispositivo arm64.
+Ogni push a `main` o `master` e ogni pull request avvia **Dilo iOS**. Puoi anche scegliere **Actions → Dilo iOS → Run workflow**. Il runner `macos-26-intel` usa l’Xcode stabile più recente installato nell’immagine e mostra le versioni nel log. La versione minima dell’app è iOS 18.0. Il flusso esegue i test Swift e del server con risposte simulate e compila in Release sia per il simulatore sia per il dispositivo arm64.
 
 Apri l’esecuzione terminata e scorri fino ad **Artifacts**. Estrai l’archivio esterno scaricato da GitHub.
 
