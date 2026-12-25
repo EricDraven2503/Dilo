@@ -1,2 +1,10 @@
-# Auto detect text files and perform LF normalization
 * text=auto
+*.swift text eol=lf
+*.sh text eol=lf
+*.py text eol=lf
+*.mjs text eol=lf
+*.pbxproj text eol=lf
+*.xcscheme text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.png binary

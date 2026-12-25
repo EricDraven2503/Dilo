@@ -1,0 +1,9 @@
+*
+!Server
+Server/*
+!Server/server.mjs
+!Dilo
+Dilo/*
+!Dilo/Resources
+Dilo/Resources/*
+!Dilo/Resources/Catalog.json

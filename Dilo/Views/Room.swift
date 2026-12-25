@@ -1,0 +1,318 @@
+import SwiftUI
+import AVFoundation
+
+struct Room: View {
+    @ObservedObject var model: StudyModel
+    @ObservedObject var voice: Voice
+    @FocusState private var typing: Bool
+    @Environment(\.scenePhase) private var scene
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    private var w: Vocabulary { model.words }
+    private var vocal: Bool { model.settings.voice }
+    private var recording: Bool { voice.recording }
+    @State private var started = false
+    @State private var lastServer = ""
+    @State private var lastTarget = ""
+
+    var body: some View {
+        GeometryReader { geometry in
+            let compact = geometry.size.height < 650
+            VStack(spacing: compact ? 6 : 12) {
+                header
+                if let lesson = model.dialog.lesson {
+                    lessonTitle(lesson)
+                }
+                if vocal { listener(compact: compact) } else { transcript }
+                if let issue = model.issue { issueView(issue) }
+                if model.dialog.finished {
+                    completion
+                } else if !vocal {
+                    composer
+                }
+                if !typing {
+                    selector
+                    controls(compact: compact)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(.top, 6).padding(.bottom, compact ? 4 : 12)
+        }
+        .background(Color.ink.ignoresSafeArea())
+        .sheet(item: $model.panel, onDismiss: {
+            if lastServer != model.settings.server || lastTarget != model.settings.target {
+                lastServer = model.settings.server
+                lastTarget = model.settings.target
+                model.retry()
+            }
+        }) { panel in
+            Group {
+                switch panel {
+                case .course, .library: LibraryView(model: model, startOnCourse: panel == .course)
+                case .language: LanguagePicker(model: model).presentationDetents([.medium, .large])
+                case .settings: SettingsView(model: model)
+                }
+            }.presentationBackground(Color.ink).presentationDragIndicator(.visible)
+                .preferredColorScheme(.dark)
+        }
+        .onChange(of: scene) { _, new in
+            model.foreground = new == .active
+            if new == .background { voice.cancel() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { _ in
+            if recording || voice.phase == .speaking { voice.cancel() }
+        }
+        .onAppear {
+            guard !started else { return }
+            started = true
+            lastServer = model.settings.server
+            lastTarget = model.settings.target
+            if vocal { model.replay() }
+        }
+        .sensoryFeedback(.success, trigger: model.book.passed.count)
+        .sensoryFeedback(.selection, trigger: model.book.phrases.count)
+    }
+
+    private var header: some View {
+        HStack(spacing: 10) {
+            Button { typing = false; model.panel = .library } label: {
+                DictionaryGlyph().frame(width: 46, height: 46).background(Color.surface, in: Circle())
+                    .overlay(Circle().strokeBorder(Color.hairline)).contentShape(Circle())
+            }.buttonStyle(Press()).accessibilityLabel(Text(w["library"]))
+            Spacer(minLength: 0)
+            Button { typing = false; model.panel = .language } label: {
+                HStack(spacing: 8) {
+                    Text(model.language.flag).font(.system(size: 23))
+                    Text(w.name(of: model.language)).font(.system(size: 20, weight: .semibold))
+                        .lineLimit(1).minimumScaleFactor(0.62)
+                    Image(systemName: "chevron.down").font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(Color.muted)
+                }.frame(minHeight: 44).contentShape(Rectangle())
+            }.buttonStyle(Press()).accessibilityHint(Text(w["learn"]))
+            Spacer(minLength: 0)
+            RoundButton(symbol: "gearshape", label: w["settings"]) { typing = false; model.panel = .settings }
+        }.padding(.horizontal, 20)
+    }
+
+    private func lessonTitle(_ lesson: Lesson) -> some View {
+        Button { typing = false; model.panel = .course } label: {
+            HStack(spacing: 9) {
+                Badge(band: lesson.band, size: 29)
+                Text(String(format: "%02d", lesson.id)).foregroundStyle(Color.muted)
+                Text(w.title(lesson)).lineLimit(2).multilineTextAlignment(.leading)
+                Image(systemName: "chevron.down").font(.caption2)
+            }.font(.subheadline.weight(.medium)).frame(minHeight: 38)
+        }.buttonStyle(Press()).padding(.horizontal, 18)
+    }
+
+    private func listener(compact: Bool) -> some View {
+        GeometryReader { geo in
+            ScrollView {
+                VStack(spacing: 10) {
+                    Spacer(minLength: 0)
+                    AudioWave(history: voice.history,
+                              running: (voice.phase == .listening || voice.phase == .speaking) && model.foreground && model.panel == nil,
+                              label: w[recording || voice.phase == .speaking ? "stop" : "listen"]) {
+                        if voice.phase == .listening { voice.stopListening() }
+                        else if !recording { model.replay() }
+                    }
+                    .disabled(model.busy || voice.phase == .permission || voice.phase == .finishing || model.dialog.lastTutor == nil)
+                    .frame(height: max(68, min(208, geo.size.height * 0.46)))
+                    if model.busy {
+                        ProgressView().frame(height: 50).accessibilityLabel(Text(w["thinking"]))
+                    } else if recording {
+                        if voice.partial.isEmpty {
+                            Text(w["listening"]).font(.title3.weight(.medium))
+                        } else {
+                            spokenPhrase(voice.partial, translation: nil)
+                        }
+                    } else if let line = model.dialog.lastTutor {
+                        spokenPhrase(line.text, translation: model.translation(for: line))
+                        Button { model.replay() } label: {
+                            Image(systemName: voice.phase == .speaking ? "stop.fill" : "speaker.wave.2")
+                                .font(.system(size: 17, weight: .medium)).foregroundStyle(Color.muted)
+                                .frame(width: 44, height: 44).contentShape(Circle())
+                        }.buttonStyle(Press()).accessibilityLabel(Text(w[voice.phase == .speaking ? "stop" : "listen"]))
+                    }
+                    Spacer(minLength: 0)
+                }
+                .multilineTextAlignment(.center)
+                .frame(width: geo.size.width).frame(minHeight: geo.size.height)
+            }.scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize)
+        }.frame(maxHeight: .infinity)
+    }
+
+    private func spokenPhrase(_ text: String, translation: String?) -> some View {
+        let reading = Romanization.reading(text, code: model.language.id)
+        let other = translation == text ? nil : translation
+        return VStack(spacing: 7) {
+            Text(reading == nil ? (other ?? text) : text)
+                .font(.system(.title2, design: .rounded, weight: .semibold))
+            if let reading {
+                Text(reading).font(.title3)
+                if let other { Text(other).font(.body).foregroundStyle(Color.muted) }
+            }
+            if let other, let latin = Romanization.reading(other, code: model.settings.target) {
+                Text(latin).font(.body)
+            }
+        }.foregroundStyle(Color.white)
+            .padding(.horizontal, 24).fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var transcript: some View {
+        ScrollViewReader { reader in
+            ScrollView {
+                LazyVStack(spacing: 15) {
+                    ForEach(model.dialog.lines) { line in
+                        let reading = Romanization.reading(line.text, code: model.language.id)
+                        let lightBubble = line.user && reading == nil
+                        let fill: Color = lightBubble ? .white : (line.user ? Color(white: 0.24) : .surface)
+                        VStack(alignment: .leading, spacing: 7) {
+                            Text(line.text).foregroundStyle(lightBubble ? Color.ink : .white)
+                            if let reading { Text(reading).font(.body).foregroundStyle(Color.white) }
+                            if let translation = model.translation(for: line), translation != line.text {
+                                Text(translation).font(.subheadline).foregroundStyle(Color.muted)
+                                if let latin = Romanization.reading(translation, code: model.settings.target) {
+                                    Text(latin).font(.subheadline).foregroundStyle(Color.white)
+                                }
+                            }
+                        }
+                        .padding(.horizontal, 16).padding(.vertical, 12)
+                        .background(fill, in: RoundedRectangle(cornerRadius: 21, style: .continuous))
+                        .padding(line.user ? .leading : .trailing, 38)
+                        .frame(maxWidth: .infinity, alignment: line.user ? .trailing : .leading)
+                        .textSelection(.enabled)
+                    }
+                    if model.busy { ProgressView().frame(maxWidth: .infinity, alignment: .leading) }
+                    Color.clear.frame(height: 1).id("end")
+                }.padding(.horizontal, 20).padding(.top, 10)
+            }
+            .defaultScrollAnchor(.bottom)
+            .scrollDismissesKeyboard(.interactively)
+            .onTapGesture { typing = false }
+            .onChange(of: model.dialog.lines.last?.id) { _, _ in
+                withAnimation(reduced ? nil : .easeOut(duration: 0.18)) { reader.scrollTo("end") }
+            }
+        }.frame(maxHeight: .infinity)
+    }
+
+    private var composer: some View {
+        HStack(alignment: .bottom, spacing: 8) {
+            if typing {
+                RoundButton(symbol: "keyboard.chevron.compact.down", label: w["close"], size: 44) { typing = false }
+            }
+            TextField(w["write"], text: $model.dialog.draft, axis: .vertical)
+                .focused($typing).lineLimit(1...4).textInputAutocapitalization(.sentences)
+                .padding(.vertical, 12).padding(.horizontal, 17).background(Color.surface, in: RoundedRectangle(cornerRadius: 23))
+            RoundButton(symbol: "arrow.up", label: w["send"], size: 45, active: true) {
+                model.send(model.dialog.draft)
+            }.disabled(!model.canSend || model.dialog.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .opacity(model.canSend && !model.dialog.draft.isEmpty ? 1 : 0.45)
+        }.padding(.horizontal, 18)
+    }
+
+    private var completion: some View {
+        HStack {
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.complete)
+            Text(w["done"]).font(.headline)
+            Spacer()
+            RoundButton(symbol: "list.bullet", label: w["course"], size: 44) { model.panel = .course }
+        }.padding(.horizontal, 24).onAppear { typing = false }
+    }
+
+    private func issueView(_ issue: TutorIssue) -> some View {
+        let settings = issue == .configure || issue == .auth
+        return HStack(spacing: 8) {
+            Text(w[issue.rawValue]).font(.footnote).frame(maxWidth: .infinity, alignment: .leading)
+            if settings || model.needsReply || issue == .connection || issue == .unavailable {
+                RoundButton(symbol: settings ? "gearshape" : "arrow.clockwise",
+                            label: w[settings ? "settings" : "retry"], size: 44) {
+                    typing = false
+                    if settings { model.panel = .settings } else { model.retry() }
+                }
+            }
+            RoundButton(symbol: "xmark", label: w["close"], size: 44) { model.dismissIssue() }
+        }.padding(.horizontal, 20)
+    }
+
+    private var selector: some View {
+        HStack(spacing: 3) {
+            segment(false, "bubble.left.and.bubble.right", w["free"]) { model.free() }
+            segment(true, "graduationcap", w["guided"]) { model.panel = .course }
+        }.padding(5)
+            .background(Color.surface, in: Capsule()).overlay(Capsule().strokeBorder(Color.hairline))
+            .shadow(color: .black.opacity(0.28), radius: 14, y: 6)
+            .frame(maxWidth: 360).padding(.horizontal, 17)
+    }
+    private func segment(_ guided: Bool, _ image: String, _ title: String, perform: @escaping () -> Void) -> some View {
+        let on = (model.dialog.lesson != nil) == guided
+        return Button(action: perform) {
+            HStack(spacing: 6) {
+                Image(systemName: image).font(.system(size: 15, weight: .medium))
+                Text(title).font(.system(size: 14, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.66)
+            }.frame(maxWidth: .infinity, minHeight: 42)
+                .padding(.horizontal, 5).foregroundStyle(on ? Color.ink : .muted)
+                .background(on ? Color.white : .clear, in: Capsule()).contentShape(Capsule())
+        }.buttonStyle(Press()).accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    private func controls(compact: Bool) -> some View {
+        let large: CGFloat = compact ? 78 : 94
+        let small: CGFloat = 44
+        let gap: CGFloat = compact ? 8 : 13
+        let offset = small + gap
+        return VStack(spacing: compact ? 5 : 11) {
+            HStack(alignment: .bottom, spacing: 0) {
+                RoundButton(symbol: "translate", label: w["translate"], size: 56, active: model.settings.translating) {
+                    model.toggleTranslation()
+                }.accessibilityValue(Text(model.settings.translating ? model.destination.name : "–"))
+                    .padding(.bottom, (large - 56) / 2)
+                Spacer()
+                ZStack(alignment: .top) {
+                    ForEach([true, false], id: \.self) { isMic in
+                        let primary = vocal == isMic
+                        let size = primary ? large : small
+                        let active = primary && isMic && recording
+                        let fill: Color = primary ? (active ? .incomplete : .white) : .surface
+                        let symbol = isMic ? (active ? "stop.fill" : "mic.fill") : "text.bubble.fill"
+                        let icon = Image(systemName: symbol)
+                            .font(.system(size: primary ? large * 0.4 : 18, weight: .medium))
+                            .foregroundStyle(primary ? Color.ink : .white)
+                            .frame(width: size, height: size).background(fill, in: Circle())
+                            .overlay(Circle().strokeBorder(Color.hairline))
+                            .overlay(Circle().strokeBorder(Color.white.opacity(primary ? 0.13 : 0), lineWidth: 1.3).padding(-6))
+                            .contentShape(Circle())
+                        Group {
+                            if primary && !isMic {
+                                icon.accessibilityLabel(Text(w["textMode"])).accessibilityAddTraits(.isImage)
+                            } else {
+                                Button {
+                                    if primary { model.microphone() }
+                                    else {
+                                        withAnimation(reduced ? nil : .spring(duration: 0.45, bounce: 0.22)) { model.switchMode() }
+                                    }
+                                } label: { icon }
+                                .buttonStyle(Press()).disabled(primary && !model.canSend)
+                                .accessibilityLabel(Text(w[primary ? (active ? "stop" : "tap") : (isMic ? "voiceMode" : "textMode")]))
+                            }
+                        }.offset(y: primary ? offset : 0)
+                    }
+                }.frame(width: large, height: large + offset, alignment: .top)
+                Spacer()
+                RoundButton(symbol: model.lastSaved ? "bookmark.fill" : "bookmark",
+                            label: w["save"], size: 56, active: model.lastSaved) { model.save() }
+                    .disabled(model.lastSaved || model.dialog.lastUser == nil || recording)
+                    .opacity(model.dialog.lastUser == nil ? 0.58 : 1).padding(.bottom, (large - 56) / 2)
+            }.frame(maxWidth: 308).padding(.horizontal, 34)
+            Text(hint).font(.footnote.weight(.medium)).foregroundStyle(Color.muted)
+                .lineLimit(1).minimumScaleFactor(0.74)
+        }.padding(.top, compact ? 0 : 5)
+    }
+    private var hint: String {
+        if let result = model.feedback { return w[result] }
+        if model.dialog.finished { return w["done"] }
+        if model.busy { return w["thinking"] }
+        if model.needsReply { return w["retry"] }
+        if !vocal { return w["textMode"] }
+        return w[recording ? "stop" : "tap"]
+    }
+}

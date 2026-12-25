@@ -1,0 +1,50 @@
+name: Dilo iOS
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Test e build iPhone
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Seleziona Xcode
+        run: bash Scripts/xcode.sh
+      - name: Verifica corso, audio, romanizzazioni e servizio
+        run: DILO_TESTS_ONLY=1 sh Tests/check.sh
+      - name: Compila per simulatore e iPhone
+        run: bash Scripts/build.sh
+      - name: Salva app per simulatore
+        uses: actions/upload-artifact@v6
+        with:
+          name: Dilo-Simulator
+          path: build/artifacts/Dilo-Simulator.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Salva IPA iPhone da firmare
+        uses: actions/upload-artifact@v6
+        with:
+          name: Dilo-iPhone-unsigned
+          path: build/artifacts/Dilo-unsigned.ipa
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
