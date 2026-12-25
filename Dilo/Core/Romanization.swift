@@ -124,9 +124,12 @@ enum Romanization {
         #if canImport(Darwin)
         let input = text as NSString
         let options = CFOptionFlags(kCFStringTokenizerUnitWord) | CFOptionFlags(kCFStringTokenizerAttributeLatinTranscription)
-        let locale = CFLocaleCreate(kCFAllocatorDefault, "ja_JP" as CFString)
-        guard let tokenizer = CFStringTokenizerCreate(kCFAllocatorDefault, text as CFString,
-                    CFRangeMake(0, input.length), options, locale) else { return text }
+        guard let identifier = CFLocaleCreateCanonicalLocaleIdentifierFromString(kCFAllocatorDefault, "ja_JP" as CFString),
+              let locale = CFLocaleCreate(kCFAllocatorDefault, identifier),
+              let tokenizer = CFStringTokenizerCreate(kCFAllocatorDefault, text as CFString,
+                                                      CFRangeMake(0, input.length), options, locale) else {
+            return kana(text)
+        }
         var result = ""
         var offset = 0
         while CFStringTokenizerAdvanceToNextToken(tokenizer).rawValue != 0 {

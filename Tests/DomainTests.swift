@@ -97,6 +97,7 @@ enum DomainTests {
         precondition(Romanization.reading("Привет, мир!", code: "ru") == "Privet, mir!")
         precondition(Romanization.reading("你好", code: "zh-Hans") == "nǐ hǎo")
         precondition(Romanization.reading("日本語", code: "ja") == "nihongo")
+        precondition(Romanization.reading("カメラ", code: "ja")?.lowercased() == "kamera")
         precondition(Romanization.reading(catalog.vocabulary("ja")["hello"], code: "ja")?.contains("Kyō") == true)
         #if canImport(Darwin)
         let sentence = Romanization.reading("私は東京に行きます。", code: "ja")
