@@ -5,59 +5,34 @@ import FoundationModels
 #endif
 
 enum TutorIssue: String, Error {
-    case configure, connection, auth, slow, unavailable, invalid, permissions, silence, speech, storage, limit, plan, helpUnavailable
-}
+    case configure, unavailable, permissions, silence, speech, storage, limit, helpUnavailable
+    case qMissing, qUnsupported, qMemory
 
-enum AccessCode {
-    private static var query: [String: Any] {
-        [kSecClass as String: kSecClassGenericPassword,
-         kSecAttrService as String: Bundle.main.bundleIdentifier ?? "Dilo",
-         kSecAttrAccount as String: "tutor.access"]
-    }
-    static func read() -> String? {
-        var lookup = query
-        lookup[kSecReturnData as String] = true
-        lookup[kSecMatchLimit as String] = kSecMatchLimitOne
-        var value: CFTypeRef?
-        guard SecItemCopyMatching(lookup as CFDictionary, &value) == errSecSuccess,
-              let data = value as? Data else { return nil }
-        return String(data: data, encoding: .utf8)
-    }
-    static func set(_ code: String) throws {
-        if code.isEmpty {
-            let status = SecItemDelete(query as CFDictionary)
-            guard status == errSecSuccess || status == errSecItemNotFound else { throw TutorIssue.storage }
-            return
+    static func issue(for error: Error) -> TutorIssue {
+        if let issue = error as? TutorIssue { return issue }
+        switch error as? QwenFailure {
+        case .missing: return .qMissing
+        case .unsupported: return .qUnsupported
+        case .memory: return .qMemory
+        default: return .unavailable
         }
-        let values: [String: Any] = [
-            kSecValueData as String: Data(code.utf8),
-            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-        ]
-        let status = SecItemUpdate(query as CFDictionary, values as CFDictionary)
-        if status == errSecItemNotFound {
-            let record = query.merging(values) { _, new in new }
-            guard SecItemAdd(record as CFDictionary, nil) == errSecSuccess else { throw TutorIssue.storage }
-        } else if status != errSecSuccess { throw TutorIssue.storage }
-    }
-}
-
-// Never resend the private access code to a redirect target.
-private final class NoRedirect: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
-    func urlSession(_ session: URLSession, task: URLSessionTask,
-                    willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
-                    completionHandler: @escaping (URLRequest?) -> Void) {
-        completionHandler(nil)
     }
 }
 
 struct Tutor: Sendable {
     let catalog: Catalog
-    static func endpoint(_ host: String) -> URL? {
-        guard let url = URL(string: host), url.scheme?.lowercased() == "https",
-              let name = url.host, !name.isEmpty, url.user == nil, url.password == nil,
-              url.fragment == nil, url.query == nil else { return nil }
-        return url.appendingPathComponent("v1").appendingPathComponent("turn")
+    let engine: QwenEngine
+
+    // Remove the obsolete device-only pairing code when upgrading from Library-v1.
+    static func retirePairing() {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: Bundle.main.bundleIdentifier ?? "Dilo",
+            kSecAttrAccount as String: "tutor.access"
+        ]
+        SecItemDelete(query as CFDictionary)
     }
+
     static func localStatus(_ language: Language, target: String?) -> String {
         #if canImport(FoundationModels)
         if #available(iOS 26.0, *) {
@@ -83,55 +58,30 @@ struct Tutor: Sendable {
         return "requires26"
     }
 
-    func reply(to request: TutorRequest, server: String) async throws -> Reply {
-        // Choosing a private server explicitly in Settings routes conversation text to it.
-        if server.isEmpty {
-            #if canImport(FoundationModels)
-            if #available(iOS 26.0, *) {
-                let status = Self.localStatus(request.language, target: request.explainIn ?? request.target)
-                if request.explainIn != nil && status == "targetUnsupported" { throw TutorIssue.helpUnavailable }
-                guard status == "ready" else { throw TutorIssue.configure }
-                do {
-                    let value = try await onDevice(request)
-                    guard !value.text.isEmpty, request.target == nil || !value.translation.isEmpty else {
-                        throw TutorIssue.unavailable
-                    }
-                    return value
-                } catch {
-                    try Task.checkCancellation()
+    func reply(to request: TutorRequest, using kind: TutorKind) async throws -> Reply {
+        if kind == .qwen {
+            let turn = QwenTurn(request, catalog: catalog)
+            if let help = turn.reviewedHelp { return help }
+            return try await engine.reply(turn)
+        }
+        #if canImport(FoundationModels)
+        if #available(iOS 26.0, *) {
+            let status = Self.localStatus(request.language, target: request.explainIn ?? request.target)
+            if request.explainIn != nil && status == "targetUnsupported" { throw TutorIssue.helpUnavailable }
+            guard status == "ready" else { throw TutorIssue.configure }
+            do {
+                let value = try await onDevice(request)
+                guard !value.text.isEmpty, request.target == nil || !value.translation.isEmpty else {
                     throw TutorIssue.unavailable
                 }
+                return value
+            } catch {
+                try Task.checkCancellation()
+                throw TutorIssue.unavailable
             }
-            #endif
-            throw TutorIssue.configure
         }
-        guard let url = Self.endpoint(server) else { throw TutorIssue.configure }
-        guard let token = AccessCode.read(), Preferences.isPairingCode(token) else { throw TutorIssue.auth }
-        var call = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 65)
-        call.httpMethod = "POST"
-        var payload = request
-        payload.covered = request.known
-        call.httpBody = try JSONEncoder().encode(payload)
-        call.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        call.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
-        let config = URLSessionConfiguration.ephemeral
-        config.urlCache = nil
-        config.httpCookieStorage = nil
-        let session = URLSession(configuration: config, delegate: NoRedirect(), delegateQueue: nil)
-        defer { session.finishTasksAndInvalidate() }
-        let (data, response) = try await session.data(for: call)
-        switch (response as? HTTPURLResponse)?.statusCode {
-        case 200:
-            let reply = try JSONDecoder().decode(Reply.self, from: data)
-            guard !reply.text.isEmpty, reply.text.unicodeScalars.count <= 1200,
-                  request.explainIn == nil || (1...1200).contains(reply.example?.unicodeScalars.count ?? 0),
-                  request.target == nil || !reply.translation.isEmpty else { throw TutorIssue.unavailable }
-            return reply
-        case 401, 403: throw TutorIssue.auth
-        case 503: throw TutorIssue.plan
-        case 429: throw TutorIssue.slow
-        default: throw TutorIssue.connection
-        }
+        #endif
+        throw TutorIssue.configure
     }
 }
 

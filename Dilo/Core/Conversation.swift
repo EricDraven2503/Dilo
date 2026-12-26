@@ -103,6 +103,22 @@ extension Wording {
         "miten sanotaan", "jak se řekne", #"hogy(?:an)? mondják"#, #"π[ωώ]ς (?:λέμε|λέγεται|να πω)"#
     ].joined(separator: "|") + #")(?=[\s:«“"'‘])"#
 
+    static func expression(in text: String) -> String {
+        let line = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        for pair in [("«", "»"), ("“", "”"), ("「", "」"), ("\"", "\"")] {
+            if let start = line.range(of: pair.0),
+               let end = line.range(of: pair.1, range: start.upperBound..<line.endIndex),
+               end.lowerBound > start.upperBound {
+                return String(line[start.upperBound..<end.lowerBound])
+            }
+        }
+        if let prefix = line.range(of: howToSayPrefix, options: [.regularExpression, .caseInsensitive]) {
+            let phrase = line[prefix.upperBound...].trimmingCharacters(in: .init(charactersIn: " :\t\n"))
+            if !phrase.isEmpty { return phrase }
+        }
+        return line
+    }
+
     static func asksHowToSay(_ text: String) -> Bool {
         let value = text.lowercased().replacingOccurrences(of: "’", with: "'")
             .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
@@ -147,11 +163,17 @@ extension TutorRequest {
         lesson != nil && latest != nil && !repeated && Set(attempts).count >= band.minimum
     }
 
-    // A neutral opening leaves the classmate's name for the learner to discover.
-    // Replaying an identical answer needs a hint, not another inference or API call.
+    private var justGaveName: Bool {
+        guard lesson == 1, language == .english, let latest, !known.contains(2) else { return false }
+        return latest.lowercased().range(of: #"^\s*(my name( is|['’]s)|i am|i['’]m|call me)\s+[\p{L}.’' -]+\s*[!.]?\s*$"#,
+                                       options: .regularExpression) != nil
+    }
+
+    // A name alone has one unambiguous follow-up. Skip inference for that turn.
     var needsGeneration: Bool {
         if lesson == nil || translateOnly != nil { return true }
-        return !(lesson == 1 && messages.isEmpty) && !repeated
+        if repeated || (lesson == 1 && messages.isEmpty) { return false }
+        return !(justGaveName && known == [1] && covered.isEmpty)
     }
 
     var known: [Int] {
@@ -163,7 +185,7 @@ extension TutorRequest {
     }
 
     // Preserve the newest reply and both ends of long turns. Bound the text instead of truncating each reply at 115 characters.
-    func localInput(byteBudget: Int = 2300) throws -> String {
+    func boundedMessages(byteBudget: Int) -> [Message] {
         var remaining = byteBudget
         var recent: [Message] = []
         for item in messages.reversed() {
@@ -182,7 +204,11 @@ extension TutorRequest {
             recent.append(Message(role: item.role, text: text))
             remaining -= text.utf8.count
         }
-        return String(decoding: try JSONEncoder().encode(Array(recent.reversed())), as: UTF8.self)
+        return Array(recent.reversed())
+    }
+
+    func localInput(byteBudget: Int = 2300) throws -> String {
+        String(decoding: try JSONEncoder().encode(boundedMessages(byteBudget: byteBudget)), as: UTF8.self)
     }
 
     func instructions(in catalog: Catalog) -> String {
@@ -223,12 +249,9 @@ extension TutorRequest {
         let plan = catalog.lesson(lesson)
         let past = previousTutor
         var earned = Set(known)
-        if let proposed, plan != nil, let latest, !repeated {
+        if let proposed, plan != nil, latest != nil, !repeated {
             let reported = proposed.evidence ?? (proposed.goalMet ? [1, 2, 3] : [])
-            let onlyName = lesson == 1 && language == .english &&
-                latest.lowercased().range(of: #"^\s*(my name( is|['’]s)|i am|i['’]m|call me)\s+[\p{L}.’' -]+\s*[!.]?\s*$"#,
-                                        options: .regularExpression) != nil && !known.contains(2)
-            if !onlyName { earned.formUnion(reported.filter { (1...3).contains($0) }) }
+            if !justGaveName { earned.formUnion(reported.filter { (1...3).contains($0) }) }
         }
         let complete = plan != nil && earned.count == 3
         let passed = complete && eligible && proposed?.levelMet == true &&

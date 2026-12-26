@@ -15,4 +15,11 @@ PY
 export DEVELOPER_DIR="$developer"
 xcodebuild -version
 xcrun --sdk iphoneos --show-sdk-version
+probe="$(mktemp -d)"
+trap 'rm -f "$probe/test.metal" "$probe/test.air"; rmdir "$probe"' EXIT
+echo 'kernel void checkMetal() {}' > "$probe/test.metal"
+if ! xcrun --sdk iphoneos metal -c "$probe/test.metal" -o "$probe/test.air" >/dev/null 2>&1; then
+    xcodebuild -downloadComponent metalToolchain
+    xcrun --sdk iphoneos metal -c "$probe/test.metal" -o "$probe/test.air"
+fi
 echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "${GITHUB_ENV:?GitHub Actions env missing}"

@@ -20,7 +20,9 @@ final class StudyModel: ObservableObject {
     @Published var issue: TutorIssue?
     @Published var feedback: String?
     @Published var foreground = true
-    @Published private(set) var serverRevision = 0
+    let qwen: QwenDownload
+    private var resumeQwen = false
+    @Published private(set) var tutorRevision = 0
     private var freeChats = [Language: Dialog]()
     private var exercises = [Language: Dialog]()
     private var pending: Task<Void, Never>?
@@ -42,17 +44,28 @@ final class StudyModel: ObservableObject {
     var wantsTarget: String? { settings.translating ? settings.target : nil }
     var canSend: Bool { !busy && !dialog.finished && !needsReply }
     var localStatus: String { Tutor.localStatus(language, target: wantsTarget) }
-    var isConfigured: Bool { !settings.server.isEmpty || localStatus == "ready" }
+    var isConfigured: Bool { settings.tutor == .qwen ? qwen.installed : localStatus == "ready" }
 
     init(catalog: Catalog, directory: URL = URL.applicationSupportDirectory) {
         self.catalog = catalog
-        self.tutor = Tutor(catalog: catalog)
+        let package = QwenPackage(root: directory)
+        self.tutor = Tutor(catalog: catalog, engine: QwenEngine(package: package))
+        self.qwen = QwenDownload(package: package)
         file = directory.appendingPathComponent("Library-v1.json")
         let stored = try? Data(contentsOf: file)
         let decoded = stored.flatMap { try? JSONDecoder().decode(Library.self, from: $0) }
-        let data = decoded ?? Library()
+        var data = decoded ?? Library()
+        let missingModel = data.preferences.tutor == .qwen && !package.installed
+        if missingModel { data.preferences.tutor = .apple }
         library = data
         dialog = .free(data.preferences.language, catalog: catalog)
+        if let stored, decoded != nil {
+            let old = (try? JSONSerialization.jsonObject(with: stored)) as? [String: Any]
+            if (old?["preferences"] as? [String: Any])?["server"] != nil {
+                Tutor.retirePairing()
+                persist()
+            } else if missingModel { persist() }
+        }
         if stored != nil && decoded == nil {
             try? stored?.write(to: directory.appendingPathComponent("Library-backup-\(UUID()).json"), options: .atomic)
             issue = .storage
@@ -157,10 +170,10 @@ final class StudyModel: ObservableObject {
         let ticket = UUID()
         requestID = ticket
         let request = dialog.request(language: language, level: book.level, translateTo: wantsTarget)
-        let server = settings.server
+        let kind = settings.tutor
         pending = Task { [weak self, tutor] in
             do {
-                let reply = request.needsGeneration ? try await tutor.reply(to: request, server: server) : nil
+                let reply = request.needsGeneration ? try await tutor.reply(to: request, using: kind) : nil
                 guard !Task.isCancelled, let self, self.requestID == ticket else { return }
                 self.busy = false
                 guard self.dialog.append(reply, to: request, catalog: self.catalog) else {
@@ -175,7 +188,7 @@ final class StudyModel: ObservableObject {
             } catch {
                 guard !Task.isCancelled, let self, self.requestID == ticket else { return }
                 self.busy = false
-                self.issue = error as? TutorIssue ?? .connection
+                self.issue = TutorIssue.issue(for: error)
             }
         }
     }
@@ -208,20 +221,20 @@ final class StudyModel: ObservableObject {
         let lines = dialog.lines.reversed().filter { !$0.user }.prefix(settings.voice ? 1 : dialog.lines.count)
         let missing = lines.filter { $0.helpLanguage == nil && translation(for: $0) == nil }
         guard !missing.isEmpty else { return }
-        let target = settings.target, server = settings.server, language = self.language
+        let target = settings.target, kind = settings.tutor, language = self.language
         translationTask = Task { [weak self, tutor] in
             for line in missing {
                 guard !Task.isCancelled else { return }
                 let request = TutorRequest(language: language, band: .a1, lesson: nil,
                                            target: target, messages: [], translateOnly: line.text)
                 do {
-                    let result = try await tutor.reply(to: request, server: server)
+                    let result = try await tutor.reply(to: request, using: kind)
                     guard !Task.isCancelled, let self, self.language == language,
                           let index = self.dialog.lines.firstIndex(where: { $0.id == line.id }) else { return }
                     self.dialog.lines[index].translations[target] = result.translation
                 } catch {
                     guard !Task.isCancelled else { return }
-                    self?.issue = error as? TutorIssue ?? .connection
+                    self?.issue = TutorIssue.issue(for: error)
                     return
                 }
             }
@@ -252,16 +265,43 @@ final class StudyModel: ObservableObject {
         exercises = exercises.mapValues(clear)
         show("cleared")
     }
-    func configure(_ address: String, code: String) throws {
-        let url = address.trimmingCharacters(in: .whitespacesAndNewlines)
-        let secret = code.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard (url.isEmpty && secret.isEmpty) ||
-              (Tutor.endpoint(url) != nil && Preferences.isPairingCode(secret)) else {
-            throw TutorIssue.invalid
+    func selectTutor(_ kind: TutorKind) {
+        if kind == .qwen && !qwen.installed { return }
+        if kind == .apple { qwen.pause() }
+        guard settings.tutor != kind else { return }
+        interrupt()
+        library.preferences.tutor = kind
+        tutorRevision += 1
+        if kind == .apple { releaseQwen() }
+        if panel == nil && foreground { retry() }
+    }
+
+    func installQwen() {
+        qwen.start { [weak self] in self?.selectTutor(.qwen) }
+    }
+
+    func removeQwen() {
+        if settings.tutor == .qwen { selectTutor(.apple) }
+        qwen.remove()
+    }
+
+    func releaseQwen() {
+        Task { [engine = tutor.engine] in await engine.unload() }
+    }
+
+    func suspend() {
+        voice.cancel()
+        qwen.pause()
+        if settings.tutor == .qwen {
+            resumeQwen = busy || (settings.translating && !needsReply)
+            if resumeQwen { interrupt() }
+            releaseQwen()
         }
-        let changed = url != settings.server || secret != (AccessCode.read() ?? "")
-        try AccessCode.set(secret)
-        library.preferences.server = url
-        if changed { serverRevision += 1 }
+    }
+
+    func becameActive() {
+        guard resumeQwen else { return }
+        resumeQwen = false
+        if settings.tutor == .qwen { retry() }
     }
 }

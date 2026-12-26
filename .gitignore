@@ -19,3 +19,5 @@ build/
 *.keychain-db
 __pycache__/
 *.pyc
+*.safetensors
+*.gguf

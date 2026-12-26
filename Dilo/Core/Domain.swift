@@ -100,10 +100,11 @@ struct Preferences: Codable, Equatable {
     var translating = false
     var interface = "it"
     var target = "it"
-    var server = ""
-
-    static func isPairingCode(_ value: String) -> Bool {
-        value.utf8.count == 48 && value.range(of: #"^Dilo-[A-Za-z0-9_-]{43}$"#, options: .regularExpression) != nil
+    // Optional for Library-v1 files created before on-device tutor selection.
+    private var selection: TutorKind?
+    var tutor: TutorKind {
+        get { selection ?? .apple }
+        set { selection = newValue }
     }
 }
 
@@ -274,7 +275,7 @@ struct Reply: Codable, Sendable {
     let goalMet: Bool
     let levelMet: Bool
     let independent: Bool
-    // Optional for deployed versions of the private service predating the checklist.
+    // Only graded replies include this checklist.
     var evidence: [Int]? = nil
     var focus: Int? = nil
     var example: String? = nil

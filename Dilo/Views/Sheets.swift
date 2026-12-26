@@ -160,7 +160,7 @@ struct LibraryView: View {
 
 struct SettingsView: View {
     @ObservedObject var model: StudyModel
-    @State private var serverEditor = false
+    @State private var tutorEditor = false
     private var w: Vocabulary { model.words }
     var body: some View {
         VStack(spacing: 0) {
@@ -183,11 +183,11 @@ struct SettingsView: View {
                     }
                 }.listRowBackground(Color.surface)
                 Section {
-                    Button { serverEditor = true } label: {
+                    Button { tutorEditor = true } label: {
                         HStack {
                             Label(w["tutor"], systemImage: "waveform")
                             Spacer()
-                            Text(model.settings.server.isEmpty ? (model.isConfigured ? w["local"] : w["configureShort"]) : "ChatGPT")
+                            Text(model.settings.tutor == .qwen ? "Qwen 3" : (model.isConfigured ? "Apple Intelligence" : w["configureShort"]))
                                 .font(.subheadline).foregroundStyle(Color.muted)
                             Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Color.muted)
                         }
@@ -202,8 +202,8 @@ struct SettingsView: View {
                     .accessibilityValue(Text(model.feedback == "cleared" ? w["cleared"] : ""))
                 }.listRowBackground(Color.surface)
             }.scrollContentBackground(.hidden).listSectionSpacing(20)
-        }.sheet(isPresented: $serverEditor) {
-            ServiceEditor(model: model).presentationBackground(Color.ink)
+        }.sheet(isPresented: $tutorEditor) {
+            TutorEditor(model: model, download: model.qwen).presentationBackground(Color.ink)
         }
     }
     private func picker(_ title: String, symbol: String, selection: Binding<String>) -> some View {
@@ -213,72 +213,106 @@ struct SettingsView: View {
     }
 }
 
-private struct ServiceEditor: View {
+private struct TutorEditor: View {
     @ObservedObject var model: StudyModel
-    @Environment(\.dismiss) private var dismiss
+    @ObservedObject var download: QwenDownload
     @Environment(\.scenePhase) private var phase
     @State private var availability = ""
-    @State private var url = ""
-    @State private var code = ""
-    @State private var error: TutorIssue?
-    @State private var remote = false
+    @State private var confirmDownload = false
+    @State private var confirmRemoval = false
+    @State private var showLicense = false
     private var w: Vocabulary { model.words }
+    private var canResume: Bool { download.received > 0 && !download.installed }
+    private var megabytes: String {
+        let value = download.received / 1_000_000
+        return "\(value) / \(QwenPackage.size / 1_000_000) MB"
+    }
+
     var body: some View {
         VStack(spacing: 0) {
-            PanelBar(title: w["tutor"], close: w["close"]) {
-                RoundButton(symbol: "checkmark", label: w["apply"], size: 44, active: true) {
-                    do {
-                        if remote && url.isEmpty { throw TutorIssue.invalid }
-                        try model.configure(remote ? url : "", code: remote ? code : "")
-                        dismiss()
-                    } catch { self.error = error as? TutorIssue ?? .storage }
-                }
-            }
-            Form {
-                Section(w["local"]) {
-                    Label(w[availability], systemImage: availability == "ready" ? "checkmark.circle" : "info.circle")
-                        .fixedSize(horizontal: false, vertical: true)
+            PanelBar(title: w["tutor"], close: w["close"]) { Color.clear.frame(height: 1) }
+            List {
+                Section {
+                    option(.apple, "Apple Intelligence") { model.selectTutor(.apple) }
+                    Text(w[availability]).font(.footnote).foregroundStyle(Color.muted)
                     if availability == "ready" &&
                         Tutor.localStatus(model.language, target: model.settings.interface) == "targetUnsupported" {
                         Text(w["helpUnavailable"]).font(.footnote).foregroundStyle(Color.muted)
                     }
                 }.listRowBackground(Color.surface)
                 Section {
-                    Toggle(w["remote"] + " · ChatGPT", isOn: $remote).tint(.gray)
-                    if remote {
-                        TextField("https://…", text: $url).keyboardType(.URL)
-                            .textInputAutocapitalization(.never).autocorrectionDisabled()
-                            .onChange(of: url) { before, after in
-                                if !before.isEmpty && before != after { code = "" }
-                            }
-                        SecureField(w["code"] + " · Dilo-…", text: $code).textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
+                    option(.qwen, "Qwen 3 · 1.7B · 4 bit") {
+                        if download.installed { model.selectTutor(.qwen) }
+                        else if canResume { model.installQwen() }
+                        else { confirmDownload = true }
+                    }.disabled(download.running || !QwenEngine.supported)
+                    Text(w[QwenEngine.supported ? "qInfo" : "qUnsupported"])
+                        .font(.footnote).foregroundStyle(Color.muted)
+                    if QwenEngine.supported && !download.installed { transferControls }
+                    if let failure = download.failure {
+                        Text(w[failure.rawValue]).font(.footnote).foregroundStyle(Color.incomplete)
                     }
-                } footer: { Text(w["privacy"]) }
-                .listRowBackground(Color.surface)
-                if let error { Text(w[error.rawValue]).foregroundStyle(Color.incomplete).listRowBackground(Color.surface) }
-                Section {
-                    if #available(iOS 18.2, *) {
-                        Link(destination: URL(string: "https://support.apple.com/guide/iphone/iph00fd3c8c2/ios")!) {
-                            Label(ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27 ?
-                                  "Siri · ChatGPT" : "Apple Intelligence & Siri · ChatGPT",
-                                  systemImage: "arrow.up.right.square").foregroundStyle(.white)
+                    if !download.running && download.received > 0 {
+                        Button(role: .destructive) { confirmRemoval = true } label: {
+                            Label(w["delete"] + " · Qwen 3", systemImage: "trash")
                         }
-                        Text(w["extensionInfo"]).font(.footnote).foregroundStyle(Color.muted)
-                    } else {
-                        Text("Siri · ChatGPT · iOS 18.2+").foregroundStyle(Color.muted)
+                    }
+                }.listRowBackground(Color.surface)
+                Section {
+                    Button { showLicense = true } label: {
+                        Label("Qwen 3 · Apache 2.0", systemImage: "doc.text")
                     }
                 }.listRowBackground(Color.surface)
             }.scrollContentBackground(.hidden)
         }
-        .onAppear {
-            availability = model.localStatus
-            url = model.settings.server
-            remote = !url.isEmpty
-            if let stored = AccessCode.read(), Preferences.isPairingCode(stored) { code = stored }
-        }
+        .onAppear { availability = model.localStatus }
         .onChange(of: phase) { _, next in
             if next == .active { availability = model.localStatus }
+        }
+        .alert(w["qAsk"], isPresented: $confirmDownload) {
+            Button(w["no"], role: .cancel) {}
+            Button(w["qDownload"]) { model.installQwen() }
+        } message: { Text(w["qInfo"]) }
+        .alert(w["qRemove"], isPresented: $confirmRemoval) {
+            Button(w["no"], role: .cancel) {}
+            Button(w["delete"], role: .destructive) { model.removeQwen() }
+        }
+        .sheet(isPresented: $showLicense) {
+            VStack(spacing: 0) {
+                PanelBar(title: "Apache 2.0", close: w["close"]) { Color.clear.frame(height: 1) }
+                ScrollView {
+                    if let file = Bundle.main.url(forResource: "Qwen-LICENSE", withExtension: "txt"),
+                       let license = try? String(contentsOf: file, encoding: .utf8) {
+                        Text(verbatim: license).font(.footnote).textSelection(.enabled).padding()
+                    }
+                }
+            }.presentationBackground(Color.ink)
+        }
+    }
+
+    private func option(_ kind: TutorKind, _ name: String, choose: @escaping () -> Void) -> some View {
+        Button(action: choose) {
+            HStack {
+                Text(verbatim: name).font(.headline)
+                Spacer()
+                Image(systemName: model.settings.tutor == kind ? "checkmark.circle.fill" : "circle")
+            }.contentShape(Rectangle())
+        }.accessibilityAddTraits(model.settings.tutor == kind ? .isSelected : [])
+    }
+
+    @ViewBuilder private var transferControls: some View {
+        if download.running || canResume {
+            VStack(alignment: .leading, spacing: 8) {
+                ProgressView(value: Double(download.received), total: Double(QwenPackage.size)).tint(.white)
+                Text(megabytes).font(.caption.monospacedDigit()).foregroundStyle(Color.muted)
+            }
+        }
+        if download.running {
+            Button { download.pause() } label: { Label(w["qPause"], systemImage: "pause.circle") }
+        } else if canResume {
+            Button { model.installQwen() } label: { Label(w["qResume"], systemImage: "arrow.down.circle") }
+        } else {
+            Button { confirmDownload = true } label: { Label(w["qDownload"], systemImage: "arrow.down.circle") }
         }
     }
 }

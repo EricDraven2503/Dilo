@@ -5,8 +5,8 @@ root="$PWD/build"
 mkdir -p "$root/artifacts"
 args=(-project Dilo.xcodeproj -scheme Dilo -configuration Release
       -derivedDataPath "$root/DerivedData" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO)
-xcodebuild "${args[@]}" -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' build
-sim="$root/DerivedData/Build/Products/Release-iphonesimulator/Dilo.app"
+python3 Scripts/simulator.py
+sim="$root/SimulatorData/Build/Products/Release-iphonesimulator/Dilo.app"
 test -x "$sim/Dilo"
 ditto -c -k --keepParent "$sim" "$root/artifacts/Dilo-Simulator.zip"
 
@@ -15,6 +15,9 @@ app="$root/DerivedData/Build/Products/Release-iphoneos/Dilo.app"
 test -x "$app/Dilo"
 test -s "$app/Jyutping.json"
 test -s "$app/Catalog.json"
+test -s "$app/PrivacyInfo.xcprivacy"
+test -s "$app/Qwen-LICENSE.txt"
+find "$app" -type f -name '*.metallib' -size +0c -print | grep -q .
 test "$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$app/Info.plist")" = '18.0'
 /usr/libexec/PlistBuddy -c 'Print :NSMicrophoneUsageDescription' "$app/Info.plist"
 /usr/libexec/PlistBuddy -c 'Print :NSSpeechRecognitionUsageDescription' "$app/Info.plist"

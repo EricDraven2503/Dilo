@@ -49,7 +49,7 @@ enum ConversationTests {
             if let learner { d.lines.append(Line(user: true, text: learner)) }
             let r = d.request(language: .english, level: .c1, translateTo: "it")
             let old = d.lines.filter { !$0.user }.map(\.text)
-            precondition(r.needsGeneration == (learner != nil && !r.repeated))
+            precondition(r.needsGeneration == (learner != nil && learner != "My name is Luca." && !r.repeated))
             precondition(d.append(r.needsGeneration ? proposal : nil, to: r, catalog: catalog))
             let line = d.lastTutor!
             precondition(!old.contains(line.text))

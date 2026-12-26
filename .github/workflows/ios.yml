@@ -17,20 +17,14 @@ jobs:
   build:
     name: Test e build iPhone
     runs-on: macos-26-intel
-    timeout-minutes: 30
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v6
-        with:
-          node-version: '22'
-          package-manager-cache: false
       - name: Seleziona Xcode
         run: bash Scripts/xcode.sh
-      - name: Installa la libreria di verifica del server
-        run: npm --prefix Server ci --ignore-scripts --no-audit --no-fund
-      - name: Verifica corso, audio, romanizzazioni e servizio
+      - name: Verifica corso, audio, romanizzazioni e tutor
         run: DILO_TESTS_ONLY=1 sh Tests/check.sh
       - name: Compila per simulatore e iPhone
         run: bash Scripts/build.sh

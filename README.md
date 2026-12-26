@@ -8,53 +8,23 @@ Segui [la guida per GitHub](GITHUB.md). Il workflow **Dilo iOS** verifica il pro
 
 ## Avvio locale con Xcode
 
-1. Su un Mac con Xcode aggiornato apri **Dilo.xcodeproj**. Il progetto non richiede pacchetti Swift esterni. Per il tutor locale serve un SDK che includa Foundation Models, disponibile da Xcode 26.
+1. Su un Mac con Xcode 26 o successivo apri **Dilo.xcodeproj**, lascia risolvere i pacchetti Swift e installa [Metal Toolchain](https://developer.apple.com/documentation/xcode/downloading-and-installing-additional-xcode-components) se richiesto.
 2. Seleziona il target **Dilo**. In **Signing & Capabilities** seleziona il tuo Team e assegna un identificatore univoco, ad esempio `it.tuonome.dilo`.
 3. Seleziona il tuo iPhone come destinazione e premi **⌘R**. Al primo uso del microfono autorizza sia la registrazione sia il riconoscimento vocale. Per le prove audio usa un iPhone fisico.
-4. In **Impostazioni → Tutor IA** controlla lo stato. Se vedi **Su iPhone**, puoi iniziare direttamente. Se vedi **Configura**, segui la sezione successiva.
-
-L’anteprima HTML fornita separatamente usa il microfono del browser su autorizzazione e mostra l’onda dal vivo. I dialoghi sono esempi. Per provare il passaggio al verde usa la chat nella prima lezione. Il tracciato dei saluti e delle risposte inglesi è ricavato da audio sintetizzato. Per le altre voci la sintesi del browser può riprodurre l’audio senza esporre i campioni. La dettatura, le conversazioni generative e la valutazione completa sono funzioni dell’app iPhone.
+4. Apri **Impostazioni → Tutor IA** e seleziona il tutor.
 
 ## Come attivare il tutor
 
-### Quale tutor può funzionare sul tuo iPhone
+**Apple Intelligence** è il tutor predefinito. Da iOS 26 Dilo verifica la disponibilità di Foundation Models e delle lingue richieste. Il pannello indica se il modello è in preparazione, se la funzione è spenta o se una delle lingue non è disponibile. Vedi i [requisiti Apple](https://support.apple.com/it-it/121115).
 
-| Versione | Tutor su iPhone | ChatGPT sul computer personale |
-| --- | --- | --- |
-| iOS 18.x | Apple non mette a disposizione delle app il modello Foundation Models. Restano disponibili il corso, le frasi e le parti predefinite. | Sì, con il server configurato. |
-| iOS 26.x | Richiede un iPhone compatibile con Apple Intelligence, funzione attiva, modello scaricato e lingue supportate. | Sì, anche quando manca una lingua sul dispositivo. |
-| iOS 27 | Dilo controlla il modello disponibile in quel momento e le lingue che accetta. | Sì, con lo stesso abbinamento. |
+**Qwen 3 · 1.7B · 4 bit** è il secondo tutor, disponibile anche su iOS 18. Funziona all’interno di Dilo su un iPhone con Metal e memoria sufficiente. Puoi usarlo indipendentemente da Apple Intelligence. Non servono un computer, un’altra app, credenziali o chiavi API.
 
-**Impostazioni → Tutor IA → Su iPhone** indica il motivo per cui il tutor locale è disponibile o meno. Apple Intelligence richiede un dispositivo compatibile, tra cui iPhone 15 Pro, 15 Pro Max e modelli successivi compatibili, oltre a lingua, regione e spazio sufficienti. Dopo un aggiornamento il modello può essere ancora in preparazione. Riapri il pannello per aggiornare lo stato. Vedi i [requisiti Apple](https://support.apple.com/it-it/121115) e il [controllo di disponibilità del modello](https://developer.apple.com/documentation/foundationmodels/detecting-available-apple-foundation-models).
+1. In **Impostazioni → Tutor IA** tocca **Qwen 3** e conferma **Scarica**. Per il primo download da Hugging Face sono necessari circa 984 MB, più spazio temporaneo. È consigliato il Wi-Fi.
+2. Lascia Dilo in primo piano. **Pausa** conserva i blocchi ricevuti. Se passi a un’altra app o chiudi Dilo, torna nello stesso pannello e tocca **Riprendi**. Può essere necessario riscaricare l’ultimo blocco.
+3. Dilo verifica i nove file con SHA-256 e attiva Qwen. Durante la verifica finale la barra può apparire piena. Il primo messaggio richiede il caricamento in memoria. Puoi provare la chat in modalità aereo.
+4. Se selezioni **Apple Intelligence**, i file restano sull’iPhone. **Elimina · Qwen 3** rimuove anche un download incompleto e ripristina il tutor Apple. Progressi e frasi restano disponibili. Su iOS 18, per le risposte generate occorre scaricare di nuovo Qwen.
 
-Dilo chiede al sistema se supporta la lingua di studio. Per il cantonese richiede esplicitamente `yue`. Se la traduzione automatica è attiva serve anche la lingua di destinazione. Prova a disattivarla per isolare il problema. Le richieste «Come si dice…?» richiedono invece la lingua di studio e quella dell’app. Dettatura e voci di sintesi dipendono da servizi iOS separati.
-
-**ChatGPT in Siri** è una funzione di sistema, introdotta con [iOS 18.2](https://support.apple.com/it-it/121161) e soggetta ai requisiti locali di Apple. Su iOS 27 si configura in [Impostazioni → Siri → ChatGPT](https://support.apple.com/it-it/guide/iphone/iph00fd3c8c2/ios). Dilo verifica la versione di iOS e mostra la guida. Apple non documenta un’interfaccia pubblica per leggere lo stato di quell’accesso o riutilizzarlo direttamente nell’app. Il server personale funziona indipendentemente da Siri.
-
-### Collegare ChatGPT da Windows
-
-Il servizio è per uso personale. Richiede un [piano ChatGPT Plus o Pro idoneo e il consenso a usare il piano](https://developers.openai.com/siwc/quickstart). I messaggi consumano la quota del piano o il saldo crediti applicabile. Se l’accesso viene negato o la quota termina, Dilo si ferma. Non è prevista una chiave API né un passaggio automatico a un servizio a consumo.
-
-1. Installa [Node.js 22 o successivo](https://nodejs.org/) sul PC. Dalla cartella del progetto fai doppio clic su **Avvia-Dilo.cmd**. Alla prima esecuzione installa la libreria di verifica. Lascia aperta la finestra e mantieni il computer acceso e raggiungibile.
-2. Sullo **stesso computer** apri [il pannello Dilo](http://127.0.0.1:8788/). Clicca **Continue with ChatGPT**, accedi sul sito OpenAI e autorizza l’uso del piano. Se hai già collegato un account, selezionalo dall’elenco. Dilo sceglie un modello disponibile sul tuo account, preferendo una versione mini. Nel pannello puoi cambiarlo.
-3. Installa [Tailscale](https://tailscale.com/download) sul computer e sull’iPhone e collegali alla stessa rete privata. In PowerShell esegui `tailscale serve --bg 8787`. Segui l’eventuale collegamento per abilitare HTTPS. Conserva l’indirizzo HTTPS restituito, per esempio `https://nome-pc.rete.ts.net`. Usa [Tailscale Serve](https://tailscale.com/docs/reference/tailscale-cli/serve) e tieni privata la porta **8788** del pannello di accesso. Se disponi già di un proxy HTTPS privato, puoi inoltrarlo a `127.0.0.1:8787` e saltare Tailscale.
-4. In Safari su iPhone apri l’indirizzo HTTPS seguito da `/health`. La risposta `{"ok":true}` verifica la connessione al PC. Serve una vera risposta del tutor per controllare anche il piano. Per l’app usa l’URL base, senza `/health` o `/v1/turn`.
-5. Sul PC seleziona **Mostra codice Dilo**. Nell’app apri **Impostazioni → Tutor IA**, attiva **Usa un server privato · ChatGPT** e inserisci l’URL HTTPS e l’intero codice che inizia con `Dilo-`. Conferma con la spunta. Per il collaudo invia una domanda in dialogo libero. Il saluto iniziale è precaricato.
-
-Il codice autorizza il consumo della tua quota e va tenuto privato. È salvato nel Portachiavi dell’iPhone. Le credenziali OpenAI restano sul computer. Su Windows l’archivio `%LOCALAPPDATA%\Dilo\account.dat` è protetto con DPAPI per l’utente corrente. Su macOS e Linux il file `~/.dilo/account.dat` è accessibile solo al proprietario. Ogni account ha un suo codice. **Disconnetti** nel pannello tenta la revoca, elimina le credenziali locali e invalida il codice. In caso di revoca non confermata scollega Dilo anche nelle impostazioni di ChatGPT. Puoi controllare [l’utilizzo del piano](https://chatgpt.com/settings/usage).
-
-Disattivando il server nell’app e confermando, Dilo rimuove il codice dal Portachiavi e torna al tutor locale. Per fermare il processo sul PC premi Ctrl+C. Se vuoi disattivare anche l’inoltro usa `tailscale serve --https=443 off` per la configurazione predefinita. L’accesso sul computer si conserva per il prossimo avvio.
-
-### Avvio manuale e Docker
-
-Dalla cartella principale con Node.js 22 o successivo esegui i seguenti comandi. In PowerShell puoi scrivere `npm.cmd` al posto di `npm`.
-
-```sh
-npm --prefix Server ci --ignore-scripts
-node Server/server.mjs
-```
-
-Per chi ha già un dominio HTTPS e usa Docker Compose, imposta solo `APP_DOMAIN` nel file locale `.env`, poi esegui `docker compose up -d --build`. Caddy inoltra al tutor sulla porta interna 8787. Il pannello viene pubblicato solo su `127.0.0.1:8788` del computer con Docker. Esegui l’accesso da quel computer. Il volume privato `account` conserva la sessione. Proteggi il computer, i volumi e gli eventuali backup. Non condividere o pubblicare il pannello. Se aggiorni da una versione precedente, rimuovi le vecchie credenziali dal file locale, ricostruisci il servizio e abbina nuovamente l’iPhone con il codice Dilo.
+Dilo usa la [conversione MLX a 4 bit](https://huggingface.co/mlx-community/Qwen3-1.7B-4bit/tree/3b1b1768f8f8cf8351c712464f906e86c2b8269e) di [Qwen3-1.7B](https://huggingface.co/Qwen/Qwen3-1.7B) con ragionamento esteso disattivato. La generazione usa [MLX Swift LM](https://github.com/ml-explore/mlx-swift-lm/tree/2.31.3). Le prestazioni dipendono dalla memoria disponibile, dalla lunghezza del dialogo e dalla temperatura dell’iPhone. Le traduzioni e la valutazione del livello sono indicative, soprattutto per il cantonese e i livelli avanzati. La [licenza del modello](Dilo/Resources/Qwen-LICENSE.txt) è consultabile anche dal pannello del tutor.
 
 ## Uso e progressi
 
@@ -86,8 +56,6 @@ Le soglie sono minimi. Il tutor può proseguire finché manca un’abilità o se
 
 Per collaudare **Presentarsi** in inglese, rispondi “My name is Luca.” Il tutor dovrebbe lasciarti chiedere il suo nome. Se ripeti la risposta, prova a seguire il suggerimento “And you?”. Dopo la risposta del compagno puoi dire “Nice to meet you!”. Per una prova più lunga, apri **Un treno cancellato** e confronta due percorsi prima di spiegare il tuo orario e proporre un’alternativa. Cambia fra voce e chat durante la prova e controlla che le risposte precedenti restino nella stessa conversazione.
 
-**Se usi il server privato**, aggiorna la cartella del progetto anche sul computer del tutor e riavvia il servizio. Il push per la compilazione iOS non distribuisce il server. Per l’uso locale basta aggiornare l’app.
-
 ## Letture e pronuncia
 
 L’app genera localmente la traslitterazione del cirillico, il Pinyin con i segni di tono, il Jyutping con i numeri dei toni e il rōmaji con la segmentazione giapponese di Apple. Le letture automatiche possono essere imprecise per nomi propri, omografi, parole rare e testi parziali. Le letture non vengono aggiunte al testo inviato al tutor.
@@ -98,13 +66,17 @@ Per il cantonese il progetto include un adattamento dei dati aperti di [rime-can
 
 Il riconoscimento vocale usa Speech e privilegia il dispositivo. Se necessario il sistema può inviare audio ad Apple per il riconoscimento. La disponibilità di dettatura e voci dipende dalla configurazione di iOS, dalla lingua e dalla rete. Se una voce manca, usa la chat o installa la voce nelle impostazioni di accessibilità di iPhone.
 
-Il server del tutor riceve al massimo gli ultimi 16 messaggi di testo, l’identificativo dello scenario, il livello e le lingue. Riceve anche i numeri delle abilità già dimostrate, l’ultimo obiettivo proposto e un contatore di scambi senza nuovi progressi. Se attivi la traduzione su un dialogo già avviato, le risposte precedenti da tradurre possono essere inviate singolarmente. Il servizio inoltra il testo a OpenAI con `store: false`. Il codice del servizio non archivia i dialoghi. Restano applicabili le condizioni di trattamento del fornitore e dell’host. Evita dati personali reali negli esercizi.
+Le risposte, le traduzioni e le valutazioni di Qwen vengono generate sul dispositivo. Per ogni risposta Dilo prepara una sessione con una porzione degli ultimi 16 messaggi. Durante il corso valuta separatamente le parole dell’allievo e scarta le citazioni assenti o duplicate. Dopo una semplice presentazione come «My name is Luca» usa un suggerimento del corso. Per sei richieste comuni in italiano, tra cui «ho fame» e «vorrei un tavolo per due», Dilo include esempi già preparati nelle cinque lingue. Per le altre espressioni interroga il modello, che può sbagliare il significato o la lingua.
 
-**Svuota la cache** cancella le traduzioni e le letture temporanee e la cache URL dell’app. Non tocca progressi, frasi, credenziali, voci e modelli di sistema. I dialoghi vengono tenuti in memoria fino a 80 messaggi ciascuno. Prima di una distribuzione pubblica servono autenticazione per utente, controlli di spesa, una verifica delle informative privacy e il collaudo sui dispositivi di destinazione.
+Il download contatta Hugging Face e la relativa rete di distribuzione dei file. Il testo delle conversazioni non viene inviato a Hugging Face. Il modello resta nei dati dell’app, escluso dal backup.
+
+**Svuota la cache** rimuove traduzioni e letture temporanee e la cache URL. Per recuperare lo spazio del modello usa **Elimina · Qwen 3**. I dialoghi conservano fino a 80 messaggi ciascuno in memoria. Il passaggio dalla vecchia versione conserva progressi, lingue e frasi e rimuove l’abbinamento precedente dall’iPhone. Eventuali sessioni aperte in precedenza sul computer vanno gestite separatamente.
 
 ## Verifiche
 
-Su Mac, dalla cartella del progetto, esegui `npm --prefix Server ci --ignore-scripts` e poi `sh Tests/check.sh` con Xcode e Node.js 22 o successivo. Lo script controlla la sintassi, compila la logica, verifica 500 combinazioni di lingua e lezione, simula 1.500 recuperi mirati, controlla gli scambi prolungati, esegue i test HTTP con risposte simulate e verifica il riconoscimento delle richieste di aiuto nelle 22 lingue, la persistenza dopo l’eliminazione, l’accesso OAuth simulato e i limiti del piano. Avvia la compilazione per simulatore quando trova Xcode. Per i soli test del servizio usa `node --test Tests/ServiceTests.mjs`.
+Su Mac esegui `sh Tests/check.sh`. Lo script verifica la sintassi, le 500 combinazioni di lingua e lezione, i 1.500 recuperi mirati, le richieste di aiuto in 22 lingue, l’eliminazione delle frasi, la compatibilità con i vecchi dati e le regole di download e valutazione di Qwen. Le prove automatiche usano risposte di esempio. Il simulatore verifica l’interfaccia con il motore MLX disattivato. Per compilare anche l’app completa destinata al dispositivo usa `bash Scripts/build.sh`.
+
+Su iPhone prova a interrompere e riprendere il download, riavvia l’app, invia un messaggio offline e cambia tutor durante un dialogo. Verifica che l’eliminazione del modello mantenga le frasi e i livelli.
 
 Prima di distribuire prova su un iPhone con iOS 18 e su uno con l’ultima versione. Verifica un rifiuto dei permessi, un’interruzione audio, l’avviso di livello, la chiusura di una lezione, il cambio lingua durante una risposta, il riavvio dopo il salvataggio, l’assenza di rete e la lettura con VoiceOver. Confronta in particolare pronuncia e lessico di mandarino e cantonese.
 
@@ -113,6 +85,3 @@ Prima di distribuire prova su un iPhone con iOS 18 e su uno con l’ultima versi
 - [SDK e versioni supportate da Xcode](https://developer.apple.com/xcode/system-requirements)
 - [Lingue supportate da Apple Foundation Models](https://developer.apple.com/documentation/foundationmodels/supporting-languages-and-locales-with-foundation-models)
 - [Riconoscimento vocale sul dispositivo](https://developer.apple.com/documentation/speech/sfspeechrecognizer/supportsondevicerecognition)
-- [Accesso ufficiale con ChatGPT su un computer personale](https://developers.openai.com/siwc/token-sharing-open-source/sign-in)
-- [Gestione degli account e delle sessioni](https://developers.openai.com/siwc/token-sharing-open-source/profiles-and-sessions)
-- [Modelli e risposte in streaming con il piano ChatGPT](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference)

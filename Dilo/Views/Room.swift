@@ -11,7 +11,7 @@ struct Room: View {
     private var vocal: Bool { model.settings.voice }
     private var recording: Bool { voice.recording }
     @State private var started = false
-    @State private var lastServerRevision = 0
+    @State private var lastTutorRevision = 0
     @State private var lastTarget = ""
 
     var body: some View {
@@ -43,8 +43,8 @@ struct Room: View {
         }
         .background(Color.ink.ignoresSafeArea())
         .sheet(item: $model.panel, onDismiss: {
-            if lastServerRevision != model.serverRevision || lastTarget != model.settings.target {
-                lastServerRevision = model.serverRevision
+            if lastTutorRevision != model.tutorRevision || lastTarget != model.settings.target {
+                lastTutorRevision = model.tutorRevision
                 lastTarget = model.settings.target
                 model.retry()
             }
@@ -60,7 +60,11 @@ struct Room: View {
         }
         .onChange(of: scene) { _, new in
             model.foreground = new == .active
-            if new == .background { voice.cancel() }
+            if new == .background { model.suspend() }
+            if new == .active { model.becameActive() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
+            model.releaseQwen()
         }
         .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { _ in
             if recording || voice.phase == .speaking { voice.cancel() }
@@ -68,7 +72,7 @@ struct Room: View {
         .onAppear {
             guard !started else { return }
             started = true
-            lastServerRevision = model.serverRevision
+            lastTutorRevision = model.tutorRevision
             lastTarget = model.settings.target
             if vocal { model.replay() }
         }
@@ -233,10 +237,10 @@ struct Room: View {
     }
 
     private func issueView(_ issue: TutorIssue) -> some View {
-        let settings = issue == .configure || issue == .auth || issue == .helpUnavailable
+        let settings = issue == .configure || issue == .helpUnavailable || issue == .qMissing || issue == .qUnsupported
         return HStack(spacing: 8) {
             Text(w[issue.rawValue]).font(.footnote).frame(maxWidth: .infinity, alignment: .leading)
-            if settings || model.needsReply || issue == .connection || issue == .unavailable {
+            if settings || model.needsReply || issue == .unavailable {
                 RoundButton(symbol: settings ? "gearshape" : "arrow.clockwise",
                             label: w[settings ? "settings" : "retry"], size: 44) {
                     typing = false

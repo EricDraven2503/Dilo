@@ -20,7 +20,7 @@ Controlla nella scheda **Code** che compaiano direttamente `.github/workflows/io
 
 ## 2. Compilazione automatica senza firma
 
-Ogni push a `main` o `master` e ogni pull request avvia **Dilo iOS**. Puoi anche scegliere **Actions → Dilo iOS → Run workflow**. Il runner `macos-26-intel` usa l’Xcode stabile più recente installato nell’immagine e mostra le versioni nel log. La versione minima dell’app è iOS 18.0. Il flusso esegue i test Swift e del server con risposte simulate e compila in Release sia per il simulatore sia per il dispositivo arm64.
+Ogni push a `main` o `master` e ogni pull request avvia **Dilo iOS**. Puoi anche scegliere **Actions → Dilo iOS → Run workflow**. Il runner `macos-26-intel` usa l’Xcode stabile più recente installato nell’immagine e mostra le versioni nel log. La versione minima dell’app è iOS 18.0. Il flusso esegue i test Swift e Python e compila in Release per simulatore e iPhone arm64. Per iPhone risolve le dipendenze Swift Package Manager (MLX Swift LM 2.31.3 e MLX Swift 0.31.3) e installa Metal Toolchain se manca. La prima compilazione può richiedere più tempo.
 
 Apri l’esecuzione terminata e scorri fino ad **Artifacts**. Estrai l’archivio esterno scaricato da GitHub.
 
@@ -29,7 +29,7 @@ Apri l’esecuzione terminata e scorri fino ad **Artifacts**. Estrai l’archivi
 | **Dilo-Simulator** | Contiene `Dilo-Simulator.zip`. Estrailo per ottenere `Dilo.app` per il simulatore iOS su Mac. |
 | **Dilo-iPhone-unsigned** | Contiene `Dilo-unsigned.ipa` per iPhone. Va firmata prima dell’installazione. |
 
-Gli artefatti restano disponibili per 14 giorni entro i limiti del repository. La build funziona anche senza accesso a ChatGPT. Una build con esito positivo conferma la compilazione, mentre audio e riconoscimento vocale richiedono una prova su iPhone.
+Gli artefatti restano disponibili per 14 giorni entro i limiti del repository. Il simulatore usa una copia temporanea del progetto senza MLX, anche sui Mac Intel. Per iPhone si compila il progetto originale e si verifica la presenza della libreria Metal nell’app. Entrambe le IPA mantengono i pesi del modello fuori dal pacchetto. Il download opzionale si avvia su iPhone da **Impostazioni → Tutor IA**. Per il collaudo di Qwen, della voce e del microfono usa un dispositivo fisico.
 
 ## 3. IPA firmata per il tuo iPhone
 
@@ -67,7 +67,7 @@ Tieni i file originali e la password fuori dal repository. Anche il testo Base64
 - **La scheda Actions è vuota** — Verifica che i due file YAML siano nel percorso esatto `.github/workflows` sul ramo predefinito. Controlla **Settings → Actions → General** e la disponibilità dei minuti macOS nel piano GitHub.
 - **Il flusso di firma è saltato** — Eseguilo dal ramo predefinito. Se richiesto, autorizza l’ambiente `ios-signing`.
 - **Firma rifiutata** — Controlla che certificato, chiave privata e profilo appartengano allo stesso Team, che il profilo sia Ad Hoc e che non sia scaduto.
-- **Il tutor chiede di configurare il server** — La compilazione e il servizio di conversazione sono indipendenti. Su iOS 18 o in assenza di un modello locale compatibile, segui [la guida al tutor](README.md#come-attivare-il-tutor). Accedi con ChatGPT dal pannello sul tuo computer. Il codice Dilo va inserito solo nell’app. Le due build eseguono test simulati e non richiedono segreti del tutor su GitHub.
+- **Apple Intelligence non disponibile** — Su iPhone scegli [Qwen 3 nel pannello del tutor](README.md#come-attivare-il-tutor). Il modello si scarica dal telefono e non serve alcun segreto GitHub per il tutor.
 
 ## Riferimenti
 

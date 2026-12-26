@@ -3,9 +3,15 @@ import Foundation
 @main
 enum DomainTests {
     static func checkHelpAndDeletion(_ catalog: Catalog) throws {
-        precondition(Preferences.isPairingCode("Dilo-" + String(repeating: "a", count: 43)))
-        precondition(!Preferences.isPairingCode("Dilo-fake"))
-        precondition(!Preferences.isPairingCode(String(repeating: "a", count: 48)))
+        let previous = """
+        {"language":"ja","voice":false,"translating":true,"target":"en","interface":"fr","server":"https://example.invalid"}
+        """
+        var prefs = try JSONDecoder().decode(Preferences.self, from: Data(previous.utf8))
+        precondition(prefs.tutor == .apple && prefs.language == .japanese && prefs.interface == "fr")
+        prefs.tutor = .qwen
+        let bytes = try JSONEncoder().encode(prefs)
+        let saved = try JSONDecoder().decode(Preferences.self, from: bytes)
+        precondition(saved.tutor == .qwen && !String(decoding: bytes, as: UTF8.self).contains("server"))
         let questions = [
             "Dimmi come si dice “ho fame”", "How do you say hello?", "Как сказать «спасибо»?",
             "生日快乐怎么说？", "早晨點講？", "「ありがとう」って何て言いますか？",
@@ -77,6 +83,7 @@ enum DomainTests {
         try checkReadings(catalog, directory: file.deletingLastPathComponent())
         checkSignal()
         try ConversationTests.run(catalog)
+        try QwenTests.run(catalog)
         try checkHelpAndDeletion(catalog)
         let pass = Reply(text: "Well done!", translation: "Ben fatto!", goalMet: true, levelMet: true, independent: true,
                          evidence: [1, 2, 3], focus: 0)

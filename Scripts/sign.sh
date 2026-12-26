@@ -40,9 +40,9 @@ cp "$scratch/app.mobileprovision" "$installed"
 archive="$scratch/Dilo.xcarchive"
 xcodebuild -project Dilo.xcodeproj -scheme Dilo -configuration Release \
     -destination 'generic/platform=iOS' -archivePath "$archive" \
-    CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution" \
-    DEVELOPMENT_TEAM="$team" PRODUCT_BUNDLE_IDENTIFIER="$bundle" \
-    PROVISIONING_PROFILE_SPECIFIER="$uuid" archive
+    DILO_SIGN_STYLE=Manual DILO_SIGN_IDENTITY="Apple Distribution" \
+    DEVELOPMENT_TEAM="$team" DILO_BUNDLE_ID="$bundle" \
+    DILO_PROFILE="$uuid" archive
 xcodebuild -exportArchive -archivePath "$archive" -exportPath "$scratch/export" \
     -exportOptionsPlist "$scratch/exportOptions.plist"
 ipas=("$scratch"/export/*.ipa)
@@ -51,6 +51,9 @@ unzip -q "${ipas[0]}" -d "$scratch/verify"
 app="$scratch/verify/Payload/Dilo.app"
 codesign --verify --strict --deep "$app"
 test -s "$app/embedded.mobileprovision"
+test -s "$app/PrivacyInfo.xcprivacy"
+test -s "$app/Qwen-LICENSE.txt"
+find "$app" -type f -name '*.metallib' -size +0c -print | grep -q .
 test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")" = "$bundle"
 mkdir -p build/artifacts
 cp "${ipas[0]}" build/artifacts/Dilo-AdHoc.ipa

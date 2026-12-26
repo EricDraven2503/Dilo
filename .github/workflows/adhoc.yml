@@ -12,19 +12,13 @@ jobs:
     if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: macos-26
     environment: ios-signing
-    timeout-minutes: 30
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v6
-        with:
-          node-version: '22'
-          package-manager-cache: false
       - name: Seleziona Xcode
         run: bash Scripts/xcode.sh
-      - name: Installa la libreria di verifica del server
-        run: npm --prefix Server ci --ignore-scripts --no-audit --no-fund
       - name: Esegui i test prima di accedere ai certificati
         run: DILO_TESTS_ONLY=1 sh Tests/check.sh
       - name: Archivia, firma e verifica
