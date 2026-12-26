@@ -18,6 +18,10 @@
           "skill": "greet or respond warmly to meeting you",
           "cue": "greet"
         }
+      ],
+      "developments": [
+        "Find a seat together before class and share a favourite subject.",
+        "Make a plan to meet at the next class using the names already exchanged."
       ]
     },
     {
@@ -38,6 +42,10 @@
           "skill": "ask where you live",
           "cue": "askPlace"
         }
+      ],
+      "developments": [
+        "Compare one place near each home.",
+        "Pick somewhere in the neighbourhood to meet."
       ]
     },
     {
@@ -58,6 +66,10 @@
           "skill": "confirm or correct a digit",
           "cue": "digit"
         }
+      ],
+      "developments": [
+        "Agree on a good time for a first call.",
+        "Choose a short message to recognise the caller."
       ]
     },
     {
@@ -78,6 +90,10 @@
           "skill": "give an age for one of them",
           "cue": "age"
         }
+      ],
+      "developments": [
+        "Pick out two people who look alike in the photo.",
+        "Arrange a simple family activity."
       ]
     },
     {
@@ -98,6 +114,10 @@
           "skill": "agree on a meeting time",
           "cue": "when"
         }
+      ],
+      "developments": [
+        "Choose a place near the clock.",
+        "Check how long each person can stay."
       ]
     },
     {
@@ -118,6 +138,10 @@
           "skill": "give times for the routine",
           "cue": "timeAt"
         }
+      ],
+      "developments": [
+        "Compare breakfast or transport.",
+        "Find one part of the morning to share."
       ]
     },
     {
@@ -138,6 +162,10 @@
           "skill": "ask for the price",
           "cue": "cost"
         }
+      ],
+      "developments": [
+        "Decide what goes with the drink and whether it is to go.",
+        "Choose how to pay and where to collect the order."
       ]
     },
     {
@@ -158,6 +186,10 @@
           "skill": "check the total",
           "cue": "cost"
         }
+      ],
+      "developments": [
+        "Compare two fruits in season.",
+        "Choose a bag and work out the bill."
       ]
     },
     {
@@ -178,6 +210,10 @@
           "skill": "ask about your taste",
           "cue": "askTaste"
         }
+      ],
+      "developments": [
+        "Build a lunch both of you will enjoy.",
+        "Pick a drink to go with it."
       ]
     },
     {
@@ -198,6 +234,10 @@
           "skill": "locate a familiar object in a room",
           "cue": "locate"
         }
+      ],
+      "developments": [
+        "Find space for a lamp or a small table.",
+        "Locate a missing object using the layout you agreed."
       ]
     },
     {
@@ -218,6 +258,10 @@
           "skill": "describe their relative location",
           "cue": "locate"
         }
+      ],
+      "developments": [
+        "Share a place you often visit near home.",
+        "Set a time to go there together."
       ]
     },
     {
@@ -238,6 +282,10 @@
           "skill": "check the destination",
           "cue": "place"
         }
+      ],
+      "developments": [
+        "Check a landmark along the route.",
+        "Clarify which side of the street the entrance is on."
       ]
     },
     {
@@ -258,6 +306,10 @@
           "skill": "pick a departure time",
           "cue": "when"
         }
+      ],
+      "developments": [
+        "Compare arrival times with the traveller's plans.",
+        "Confirm the platform and where to collect the ticket."
       ]
     },
     {
@@ -278,6 +330,10 @@
           "skill": "connect the choice to the weather in simple words",
           "cue": "reason"
         }
+      ],
+      "developments": [
+        "Compare the forecast with the sky outside.",
+        "Choose an indoor or outdoor activity."
       ]
     },
     {
@@ -298,6 +354,10 @@
           "skill": "request another size",
           "cue": "size"
         }
+      ],
+      "developments": [
+        "Try a different size and check the fit.",
+        "Compare the price with another colour and decide."
       ]
     },
     {
@@ -318,6 +378,10 @@
           "skill": "ask you about a sport",
           "cue": "askSport"
         }
+      ],
+      "developments": [
+        "Compare practice days and equipment.",
+        "Arrange a short practice session."
       ]
     },
     {
@@ -338,6 +402,10 @@
           "skill": "agree on a place",
           "cue": "place"
         }
+      ],
+      "developments": [
+        "Choose between two activities.",
+        "Agree on a place to meet and what to bring."
       ]
     },
     {
@@ -358,6 +426,10 @@
           "skill": "request the bill",
           "cue": "bill"
         }
+      ],
+      "developments": [
+        "Pick something to drink or share.",
+        "Check the bill and settle how to pay."
       ]
     },
     {
@@ -378,6 +450,10 @@
           "skill": "confirm the booking",
           "cue": "confirm"
         }
+      ],
+      "developments": [
+        "Choose a quieter room or a room with a view.",
+        "Confirm arrival time and the details of the stay."
       ]
     },
     {
@@ -398,6 +474,10 @@
           "skill": "establish a shared interest",
           "cue": "hobby"
         }
+      ],
+      "developments": [
+        "Compare what you enjoy about the club.",
+        "Arrange to go to the next meeting together."
       ]
     },
     {
@@ -418,6 +498,10 @@
           "skill": "describe how it felt",
           "cue": "feel"
         }
+      ],
+      "developments": [
+        "Compare an unexpected part of your weekends.",
+        "Adapt one idea for next weekend."
       ]
     },
     {
@@ -438,6 +522,10 @@
           "skill": "identify a favourite part and why",
           "cue": "favourite"
         }
+      ],
+      "developments": [
+        "Contrast a busy shift with a quiet one.",
+        "Find a time for a shared lunch break."
       ]
     },
     {
@@ -458,6 +546,10 @@
           "skill": "confirm the price",
           "cue": "cost"
         }
+      ],
+      "developments": [
+        "Use a picture to clarify a preference.",
+        "Settle how to style the result at home."
       ]
     },
     {
@@ -478,6 +570,10 @@
           "skill": "explain the decision",
           "cue": "reason"
         }
+      ],
+      "developments": [
+        "Compare size and price of the substitute.",
+        "Adapt tonight's meal to the items available."
       ]
     },
     {
@@ -498,6 +594,10 @@
           "skill": "give a suitable drop-off point",
           "cue": "place"
         }
+      ],
+      "developments": [
+        "Check who can receive the package in the new window.",
+        "Set a backup collection point and confirm the plan."
       ]
     },
     {
@@ -518,6 +618,10 @@
           "skill": "confirm callback arrangements",
           "cue": "when"
         }
+      ],
+      "developments": [
+        "Decide how much of a short message to leave.",
+        "Repeat a fictional callback time to avoid confusion."
       ]
     },
     {
@@ -538,6 +642,10 @@
           "skill": "confirm the new appointment",
           "cue": "confirm"
         }
+      ],
+      "developments": [
+        "Fit a second slot around a work or travel constraint.",
+        "Check the final appointment details."
       ]
     },
     {
@@ -558,6 +666,10 @@
           "skill": "adjust a plan",
           "cue": "change"
         }
+      ],
+      "developments": [
+        "Offer a shorter, quieter version of the plan.",
+        "Agree on when to check in with each other."
       ]
     },
     {
@@ -578,6 +690,10 @@
           "skill": "report a missing towel",
           "cue": "missing"
         }
+      ],
+      "developments": [
+        "Resolve a problem with the room or a missing item.",
+        "Arrange where and when the solution will be provided."
       ]
     },
     {
@@ -598,6 +714,10 @@
           "skill": "ask what to do next",
           "cue": "askNext"
         }
+      ],
+      "developments": [
+        "Check the platform and time available to change trains.",
+        "Agree on what to do if the connection is missed."
       ]
     },
     {
@@ -618,6 +738,10 @@
           "skill": "split the shopping",
           "cue": "divide"
         }
+      ],
+      "developments": [
+        "Adapt a shared dish to the guest's preference.",
+        "Divide shopping and preparation before the guests arrive."
       ]
     },
     {
@@ -638,6 +762,10 @@
           "skill": "justify a final choice",
           "cue": "reason"
         }
+      ],
+      "developments": [
+        "Compare what the recipient already owns with the options.",
+        "Choose wrapping and arrange who delivers it."
       ]
     },
     {
@@ -658,6 +786,10 @@
           "skill": "ask about other options",
           "cue": "askOption"
         }
+      ],
+      "developments": [
+        "Clarify a missing receipt or an unwanted size.",
+        "Confirm the conditions of the chosen solution."
       ]
     },
     {
@@ -678,6 +810,10 @@
           "skill": "compare the two",
           "cue": "compare"
         }
+      ],
+      "developments": [
+        "Compare two ways to get around the destination.",
+        "Build one day around the preferred weather."
       ]
     },
     {
@@ -698,6 +834,10 @@
           "skill": "give a reason for the choice",
           "cue": "reason"
         }
+      ],
+      "developments": [
+        "Compare the daily commute and space for guests.",
+        "Choose which flat to visit first and when."
       ]
     },
     {
@@ -718,6 +858,10 @@
           "skill": "agree on the rota",
           "cue": "confirm"
         }
+      ],
+      "developments": [
+        "Exchange a weekday chore for a weekend one.",
+        "Agree on how to handle a particularly busy week."
       ]
     },
     {
@@ -738,6 +882,10 @@
           "skill": "request help finding it",
           "cue": "askHelp"
         }
+      ],
+      "developments": [
+        "Use a specific mark to rule out the first object.",
+        "Plan collection or a follow-up visit."
       ]
     },
     {
@@ -758,6 +906,10 @@
           "skill": "choose seats",
           "cue": "choice"
         }
+      ],
+      "developments": [
+        "Compare a later show with a different cinema.",
+        "Agree on seating and how to get home."
       ]
     },
     {
@@ -778,6 +930,10 @@
           "skill": "adapt to the missing guest",
           "cue": "change"
         }
+      ],
+      "developments": [
+        "Find a discreet way to replace the missing helper.",
+        "Arrange a signal for the guest's arrival."
       ]
     },
     {
@@ -798,6 +954,10 @@
           "skill": "revise the day when plans change",
           "cue": "change"
         }
+      ],
+      "developments": [
+        "Fit a local meal into the visiting hours.",
+        "Agree on a shorter route if time runs out."
       ]
     },
     {
@@ -818,6 +978,10 @@
           "skill": "explain what changed as a result",
           "cue": "effect"
         }
+      ],
+      "developments": [
+        "Compare the moment the original plan stopped working.",
+        "Use what happened to decide how to handle a future delay."
       ]
     },
     {
@@ -838,6 +1002,10 @@
           "skill": "agree realistic household rules",
           "cue": "agreement"
         }
+      ],
+      "developments": [
+        "Test a new practice schedule against a work night.",
+        "Agree on a trial week and a way to revisit the arrangement."
       ]
     },
     {
@@ -858,6 +1026,10 @@
           "skill": "confirm a feasible solution",
           "cue": "agreement"
         }
+      ],
+      "developments": [
+        "Compare the cost of missing the connection with arriving later.",
+        "Settle on a route and explain the backup plan."
       ]
     },
     {
@@ -878,6 +1050,10 @@
           "skill": "adapt the recipe",
           "cue": "alternative"
         }
+      ],
+      "developments": [
+        "Compare the substitute with how a relative made the dish.",
+        "Decide what to adjust after tasting it."
       ]
     },
     {
@@ -898,6 +1074,10 @@
           "skill": "clarify the intended meaning gently",
           "cue": "clarify"
         }
+      ],
+      "developments": [
+        "Compare the intended and received meanings of a phrase.",
+        "Agree on a clearer way to arrange the next meeting."
       ]
     },
     {
@@ -918,6 +1098,10 @@
           "skill": "ask about the position",
           "cue": "askRole"
         }
+      ],
+      "developments": [
+        "Explore a particular moment with a difficult customer.",
+        "Check whether the proposed shifts fit both sides."
       ]
     },
     {
@@ -938,6 +1122,10 @@
           "skill": "negotiate a feasible visit",
           "cue": "agreement"
         }
+      ],
+      "developments": [
+        "Consider a neighbour holding a key or a second visit.",
+        "Agree on access and a way to confirm the work."
       ]
     },
     {
@@ -958,6 +1146,10 @@
           "skill": "tailor a recommendation",
           "cue": "reason"
         }
+      ],
+      "developments": [
+        "Explore what would keep a reader interested in the first chapter.",
+        "Decide whether to try a sample or a different title."
       ]
     },
     {
@@ -978,6 +1170,10 @@
           "skill": "describe a result",
           "cue": "effect"
         }
+      ],
+      "developments": [
+        "Trace the setback to a change in routine.",
+        "Suggest a realistic way to restart next week."
       ]
     },
     {
@@ -998,6 +1194,10 @@
           "skill": "justify a decision",
           "cue": "choice"
         }
+      ],
+      "developments": [
+        "Compare two sample weeks including travel and study time.",
+        "Choose a course and explain what would change the decision."
       ]
     },
     {
@@ -1018,6 +1218,10 @@
           "skill": "respond to the remedy",
           "cue": "spare"
         }
+      ],
+      "developments": [
+        "Explain that someone at the table has to leave soon.",
+        "Negotiate a remedy that works within the remaining time."
       ]
     },
     {
@@ -1038,6 +1242,10 @@
           "skill": "adapt the group plan",
           "cue": "change"
         }
+      ],
+      "developments": [
+        "Compare shelter and accessibility along the two routes.",
+        "Agree on who will notify the group if the weather changes."
       ]
     },
     {
@@ -1058,6 +1266,10 @@
           "skill": "ask about your news",
           "cue": "follow"
         }
+      ],
+      "developments": [
+        "Connect a shared memory to how life has changed.",
+        "Arrange something that fits both current routines."
       ]
     },
     {
@@ -1078,6 +1290,10 @@
           "skill": "illustrate with personal experience",
           "cue": "example"
         }
+      ],
+      "developments": [
+        "Compare two tasks that need very different environments.",
+        "Agree on a trial schedule and how to stay in touch."
       ]
     },
     {
@@ -1098,6 +1314,10 @@
           "skill": "agree on next steps",
           "cue": "agreement"
         }
+      ],
+      "developments": [
+        "Distinguish the original offer from the extra favour.",
+        "Set limits and find another person for the remaining task."
       ]
     },
     {
@@ -1118,6 +1338,10 @@
           "skill": "describe a different future response",
           "cue": "alternative"
         }
+      ],
+      "developments": [
+        "Explore what stopped the first attempt.",
+        "Decide what would make a second opportunity worthwhile."
       ]
     },
     {
@@ -1138,6 +1362,10 @@
           "skill": "adapt advice to a beginner",
           "cue": "advice"
         }
+      ],
+      "developments": [
+        "Try one simple step and describe where it gets confusing.",
+        "Adapt the explanation and agree what to practise next."
       ]
     },
     {
@@ -1158,6 +1386,10 @@
           "skill": "offer another way to connect",
           "cue": "alternative"
         }
+      ],
+      "developments": [
+        "Acknowledge the importance of the event while weighing the conflict.",
+        "Find a different way to mark the occasion together."
       ]
     },
     {
@@ -1178,6 +1410,10 @@
           "skill": "offer a practical suggestion",
           "cue": "advice"
         }
+      ],
+      "developments": [
+        "Compare different interpretations of the same local custom.",
+        "Rehearse a friendly way to clarify the next encounter."
       ]
     },
     {
@@ -1198,6 +1434,10 @@
           "skill": "agree on a revised plan",
           "cue": "plan"
         }
+      ],
+      "developments": [
+        "Separate the causes of the delay from its effects on the friend.",
+        "Agree on a realistic fallback if plans change again."
       ]
     },
     {
@@ -1218,6 +1458,10 @@
           "skill": "reach a tentative compromise",
           "cue": "agreement"
         }
+      ],
+      "developments": [
+        "Explore how long repairs would disrupt use of the flat.",
+        "Negotiate a review date and a remedy if work slips."
       ]
     },
     {
@@ -1238,6 +1482,10 @@
           "skill": "answer a practical objection",
           "cue": "counter"
         }
+      ],
+      "developments": [
+        "Weigh a trial project against the cost of waiting.",
+        "Define what evidence would justify taking the risk."
       ]
     },
     {
@@ -1258,6 +1506,10 @@
           "skill": "revise the plan after the delay",
           "cue": "change"
         }
+      ],
+      "developments": [
+        "Prioritise items and access to the building before the van arrives.",
+        "Redistribute responsibilities if one helper leaves early."
       ]
     },
     {
@@ -1278,6 +1530,10 @@
           "skill": "agree on an improvement",
           "cue": "agreement"
         }
+      ],
+      "developments": [
+        "Distinguish effort from impact with one concrete example.",
+        "Agree on a small change and how to review it together."
       ]
     },
     {
@@ -1298,6 +1554,10 @@
           "skill": "find common ground",
           "cue": "common"
         }
+      ],
+      "developments": [
+        "Compare what each person assumed about the cancellation.",
+        "Agree on a way to change plans without escalating tension."
       ]
     },
     {
@@ -1318,6 +1578,10 @@
           "skill": "balance competing interests",
           "cue": "trade"
         }
+      ],
+      "developments": [
+        "Test a change to opening hours against residents' need for quiet.",
+        "Find a trial arrangement and a fair measure of its impact."
       ]
     },
     {
@@ -1338,6 +1602,10 @@
           "skill": "justify a decision under uncertainty",
           "cue": "reason"
         }
+      ],
+      "developments": [
+        "Weigh the downtime and waste of each option.",
+        "Set a price threshold and decide who takes responsibility."
       ]
     },
     {
@@ -1358,6 +1626,10 @@
           "skill": "negotiate a shared rule",
           "cue": "agreement"
         }
+      ],
+      "developments": [
+        "Compare private sharing with posting to a wider group.",
+        "Negotiate consent and a response to a changed preference."
       ]
     },
     {
@@ -1378,6 +1650,10 @@
           "skill": "suggest a sustainable alternative",
           "cue": "alternative"
         }
+      ],
+      "developments": [
+        "Separate the wish for space from the meaning assigned to it.",
+        "Agree on a dependable way of staying connected."
       ]
     },
     {
@@ -1398,6 +1674,10 @@
           "skill": "propose credible prevention",
           "cue": "plan"
         }
+      ],
+      "developments": [
+        "Compare an immediate repair with a longer process change.",
+        "Agree on responsibility for checking the next handover."
       ]
     },
     {
@@ -1418,6 +1698,10 @@
           "skill": "adjust for access needs",
           "cue": "change"
         }
+      ],
+      "developments": [
+        "Consider someone arriving late with limited mobility.",
+        "Revise the event plan without losing its purpose."
       ]
     },
     {
@@ -1438,6 +1722,10 @@
           "skill": "qualify a contested claim",
           "cue": "qualify"
         }
+      ],
+      "developments": [
+        "Distinguish the reviewer's experience from a disputed factual claim.",
+        "Negotiate a proportionate public update."
       ]
     },
     {
@@ -1458,6 +1746,10 @@
           "skill": "renegotiate the commitment",
           "cue": "agreement"
         }
+      ],
+      "developments": [
+        "Identify the part of the promise that cannot be delegated.",
+        "Agree on a practical substitute that acknowledges the inconvenience."
       ]
     },
     {
@@ -1478,6 +1770,10 @@
           "skill": "offer a transparent arrangement",
           "cue": "plan"
         }
+      ],
+      "developments": [
+        "Compare fixed costs with usage during an absence.",
+        "Agree on an exception and test it against another absence."
       ]
     },
     {
@@ -1498,6 +1794,10 @@
           "skill": "justify a choice",
           "cue": "reason"
         }
+      ],
+      "developments": [
+        "Distinguish personal impressions from concrete information.",
+        "Choose what to verify during a visit before deciding."
       ]
     },
     {
@@ -1518,6 +1818,10 @@
           "skill": "propose a workable trial",
           "cue": "plan"
         }
+      ],
+      "developments": [
+        "Explore a delivery or mobility exception at a particular hour.",
+        "Propose a trial and a way to resolve conflicts."
       ]
     },
     {
@@ -1538,6 +1842,10 @@
           "skill": "resolve the schedule",
           "cue": "agreement"
         }
+      ],
+      "developments": [
+        "Weigh splitting up temporarily against staying together.",
+        "Agree on where to regroup and which booking to change."
       ]
     },
     {
@@ -1558,6 +1866,10 @@
           "skill": "rebuild trust with a concrete step",
           "cue": "repair"
         }
+      ],
+      "developments": [
+        "Separate the intention from the impact on the listener.",
+        "Rephrase the original point and check its reception."
       ]
     },
     {
@@ -1578,6 +1890,10 @@
           "skill": "identify limits in the evidence",
           "cue": "uncertain"
         }
+      ],
+      "developments": [
+        "Separate what was witnessed from what was inferred.",
+        "Agree on a fair way to clarify the remaining uncertainty."
       ]
     },
     {
@@ -1598,6 +1914,10 @@
           "skill": "summarise the final compromise",
           "cue": "summary"
         }
+      ],
+      "developments": [
+        "Test the leading option against the least flexible constraint.",
+        "Trade a preference for a concrete concession and recap the deal."
       ]
     },
     {
@@ -1618,6 +1938,10 @@
           "skill": "offer a face-saving response",
           "cue": "grace"
         }
+      ],
+      "developments": [
+        "Leave a pause for the listener to interpret the hesitation.",
+        "Offer an easy way to decline while keeping the relationship warm."
       ]
     },
     {
@@ -1638,6 +1962,10 @@
           "skill": "repair a possible misreading",
           "cue": "clarify"
         }
+      ],
+      "developments": [
+        "Explore how the remark might sound in a written message.",
+        "Repair the ambiguity without spoiling the humour."
       ]
     },
     {
@@ -1658,6 +1986,10 @@
           "skill": "adapt to hesitation without pressure",
           "cue": "change"
         }
+      ],
+      "developments": [
+        "Distinguish a reluctant yes from a freely offered commitment.",
+        "Reduce the scope while preserving the other person's freedom to refuse."
       ]
     },
     {
@@ -1678,6 +2010,10 @@
           "skill": "renegotiate expectations",
           "cue": "agreement"
         }
+      ],
+      "developments": [
+        "Uncover which part of the guest arrangement each person took for granted.",
+        "Define an exception without assigning blame."
       ]
     },
     {
@@ -1698,6 +2034,10 @@
           "skill": "adapt tone while keeping the facts",
           "cue": "tone"
         }
+      ],
+      "developments": [
+        "Compare the effect of the same criticism in each role.",
+        "Refine a tactful version suitable for a follow-up meeting."
       ]
     },
     {
@@ -1718,6 +2058,10 @@
           "skill": "negotiate a durable agreement",
           "cue": "agreement"
         }
+      ],
+      "developments": [
+        "Surface the emotional significance of a practical objection.",
+        "Broker a temporary arrangement that both sides can revisit."
       ]
     },
     {
@@ -1738,6 +2082,10 @@
           "skill": "propose a repair without excuses",
           "cue": "repair"
         }
+      ],
+      "developments": [
+        "Distinguish explaining the circumstances from taking responsibility.",
+        "Explore what rebuilding trust would mean in practice."
       ]
     },
     {
@@ -1758,6 +2106,10 @@
           "skill": "preserve rapport without conceding",
           "cue": "grace"
         }
+      ],
+      "developments": [
+        "Notice how urgency changes the pressure on the listener.",
+        "Set a firm boundary while keeping future collaboration possible."
       ]
     },
     {
@@ -1778,6 +2130,10 @@
           "skill": "define limits on future cases",
           "cue": "condition"
         }
+      ],
+      "developments": [
+        "Test the reasoning against a similar request from someone else.",
+        "State a principle that preserves discretion and fairness."
       ]
     },
     {
@@ -1798,6 +2154,10 @@
           "skill": "explore a realistic future for the friendship",
           "cue": "plan"
         }
+      ],
+      "developments": [
+        "Explore what a missed ritual meant to each friend.",
+        "Offer a small gesture without promising to restore the past."
       ]
     },
     {
@@ -1818,6 +2178,10 @@
           "skill": "reconcile different recollections",
           "cue": "compare"
         }
+      ],
+      "developments": [
+        "Distinguish a vivid memory from an uncertain inference.",
+        "Reconstruct a shared account that leaves room for disagreement."
       ]
     },
     {
@@ -1838,6 +2202,10 @@
           "skill": "adapt support to what the friend needs",
           "cue": "change"
         }
+      ],
+      "developments": [
+        "Identify what the friend wanted acknowledged before being reassured.",
+        "Reframe the reassurance without minimising the disappointment."
       ]
     },
     {
@@ -1858,6 +2226,10 @@
           "skill": "repair the misunderstanding",
           "cue": "repair"
         }
+      ],
+      "developments": [
+        "Explore two plausible interpretations without generalising about a group.",
+        "Negotiate a discreet way to check intentions in future."
       ]
     },
     {
@@ -1878,6 +2250,10 @@
           "skill": "handle a thoughtful challenge",
           "cue": "counter"
         }
+      ],
+      "developments": [
+        "Separate a change in values from a change in circumstances.",
+        "Refine the position in light of a difficult exception."
       ]
     },
     {
@@ -1898,6 +2274,10 @@
           "skill": "negotiate meaningful restitution",
           "cue": "agreement"
         }
+      ],
+      "developments": [
+        "Distinguish the practical cost from the feeling of being let down.",
+        "Reframe the commitment around what can still be honoured."
       ]
     },
     {
@@ -1918,6 +2298,10 @@
           "skill": "respond to a subtle objection",
           "cue": "counter"
         }
+      ],
+      "developments": [
+        "Uncover an assumption about productivity or leisure.",
+        "Find a shared activity that respects both priorities."
       ]
     },
     {
@@ -1938,6 +2322,10 @@
           "skill": "propose a face-saving next step",
           "cue": "grace"
         }
+      ],
+      "developments": [
+        "Rephrase the accusation so that each side can respond to it.",
+        "Seek a specific agreement without silencing dissent."
       ]
     },
     {
@@ -1958,6 +2346,10 @@
           "skill": "identify what must remain open",
           "cue": "uncertain"
         }
+      ],
+      "developments": [
+        "Compare a majority preference with the cost to an overlooked group.",
+        "Design a reversible decision with a review date."
       ]
     },
     {
@@ -1978,6 +2370,10 @@
           "skill": "respond spontaneously to scepticism",
           "cue": "counter"
         }
+      ],
+      "developments": [
+        "Explore two explanations for the same shift in outlook.",
+        "Reconcile the apparent contradiction without oversimplifying the story."
       ]
     },
     {
@@ -1998,6 +2394,10 @@
           "skill": "agree on a precise plan with responsibilities and timing",
           "cue": "summary"
         }
+      ],
+      "developments": [
+        "Acknowledge the unspoken cost to the third person and revisit priorities.",
+        "Negotiate a fair division of duties and a way to revisit it."
       ]
     }
   ],
@@ -6008,7 +6408,7 @@
     }
   ],
   "standards": {
-    "A1": "Use everyday words, one short idea at a time. Accept short intelligible answers and minor mistakes. A complete exchange can be very short. If stuck, model a tiny phrase and leave a gap.",
+    "A1": "Use very common words and short, complete sentences. Allow brief answers. Explore one detail at a time.",
     "A2": "Offer a familiar choice and share a small detail of your own. Elicit a simple link, reason or sequence where relevant. Accept short connected sentences. Support with two concrete options if needed.",
     "B1": "Share a concrete experience, then introduce one everyday change when relevant. Look for a connected explanation, reasons and a response to the change. Let the learner narrate.",
     "B2": "Exchange views as equals. After hearing a position, introduce one realistic objection or trade-off. Look for precise comparisons, justification, a negotiated response and suitable register.",
