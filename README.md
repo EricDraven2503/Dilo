@@ -17,39 +17,55 @@ L’anteprima HTML fornita separatamente usa il microfono del browser su autoriz
 
 ## Come attivare il tutor
 
-**Sul dispositivo** — Il tutor locale viene scelto in partenza. Su iOS 26 o successivo Dilo verifica la disponibilità di Apple Intelligence e delle lingue richieste. Per il cantonese verifica il supporto specifico di yue, così da evitare una risposta in mandarino. Per la traduzione deve essere supportata anche la lingua di arrivo. In questa modalità il tutor utilizza il modello del sistema. L’app non include i pesi di un modello.
+### Quale tutor può funzionare sul tuo iPhone
 
-**Server privato** — Su iOS 18 o su un dispositivo o una coppia linguistica non supportati, i dialoghi generativi, la valutazione e le traduzioni richiedono il servizio incluso. A server attivato tutte le richieste generative usano quel servizio. Il controllo delle ripetizioni e i suggerimenti predefiniti restano sull’iPhone. Il catalogo, la consultazione delle frasi e il saluto iniziale sono disponibili senza server. Il tutor simula una conversazione quotidiana e non possiede coscienza.
+| Versione | Tutor su iPhone | ChatGPT sul computer personale |
+| --- | --- | --- |
+| iOS 18.x | Apple non mette a disposizione delle app il modello Foundation Models. Restano disponibili il corso, le frasi e le parti predefinite. | Sì, con il server configurato. |
+| iOS 26.x | Richiede un iPhone compatibile con Apple Intelligence, funzione attiva, modello scaricato e lingue supportate. | Sì, anche quando manca una lingua sul dispositivo. |
+| iOS 27 | Dilo controlla il modello disponibile in quel momento e le lingue che accetta. | Sì, con lo stesso abbinamento. |
 
-Il servizio è pensato per uso personale. Richiede un host con HTTPS e una chiave API OpenAI con fatturazione attiva. Le richieste possono comportare costi. Il progetto non include credenziali, un abbonamento o un server già pubblicato.
+**Impostazioni → Tutor IA → Su iPhone** indica il motivo per cui il tutor locale è disponibile o meno. Apple Intelligence richiede un dispositivo compatibile, tra cui iPhone 15 Pro, 15 Pro Max e modelli successivi compatibili, oltre a lingua, regione e spazio sufficienti. Dopo un aggiornamento il modello può essere ancora in preparazione. Riapri il pannello per aggiornare lo stato. Vedi i [requisiti Apple](https://support.apple.com/it-it/121115) e il [controllo di disponibilità del modello](https://developer.apple.com/documentation/foundationmodels/detecting-available-apple-foundation-models).
 
-### Installazione del servizio su un host con Docker Compose
+Dilo chiede al sistema se supporta la lingua di studio. Per il cantonese richiede esplicitamente `yue`. Se la traduzione automatica è attiva serve anche la lingua di destinazione. Prova a disattivarla per isolare il problema. Le richieste «Come si dice…?» richiedono invece la lingua di studio e quella dell’app. Dettatura e voci di sintesi dipendono da servizi iOS separati.
 
-1. Prepara un dominio che punti al tuo server, con le porte 80 e 443 disponibili per Caddy. Copia sul server la cartella del progetto. Esegui i comandi dalla cartella che contiene `compose.yaml`.
-2. Crea un file privato `.env` sul server. Genera un codice casuale con `openssl rand -hex 32`. Sostituisci i tre valori indicativi sotto. Il dominio va scritto senza `https://` e senza percorso.
+**ChatGPT in Siri** è una funzione di sistema, introdotta con [iOS 18.2](https://support.apple.com/it-it/121161) e soggetta ai requisiti locali di Apple. Su iOS 27 si configura in [Impostazioni → Siri → ChatGPT](https://support.apple.com/it-it/guide/iphone/iph00fd3c8c2/ios). Dilo verifica la versione di iOS e mostra la guida. Apple non documenta un’interfaccia pubblica per leggere lo stato di quell’accesso o riutilizzarlo direttamente nell’app. Il server personale funziona indipendentemente da Siri.
 
-```dotenv
-APP_DOMAIN=tutor.example.org
-APP_TOKEN=sostituire_con_il_codice_casuale
-OPENAI_API_KEY=sostituire_con_la_chiave_del_server
-OPENAI_MODEL=gpt-5.4-mini
+### Collegare ChatGPT da Windows
+
+Il servizio è per uso personale. Richiede un [piano ChatGPT Plus o Pro idoneo e il consenso a usare il piano](https://developers.openai.com/siwc/quickstart). I messaggi consumano la quota del piano o il saldo crediti applicabile. Se l’accesso viene negato o la quota termina, Dilo si ferma. Non è prevista una chiave API né un passaggio automatico a un servizio a consumo.
+
+1. Installa [Node.js 22 o successivo](https://nodejs.org/) sul PC. Dalla cartella del progetto fai doppio clic su **Avvia-Dilo.cmd**. Alla prima esecuzione installa la libreria di verifica. Lascia aperta la finestra e mantieni il computer acceso e raggiungibile.
+2. Sullo **stesso computer** apri [il pannello Dilo](http://127.0.0.1:8788/). Clicca **Continue with ChatGPT**, accedi sul sito OpenAI e autorizza l’uso del piano. Se hai già collegato un account, selezionalo dall’elenco. Dilo sceglie un modello disponibile sul tuo account, preferendo una versione mini. Nel pannello puoi cambiarlo.
+3. Installa [Tailscale](https://tailscale.com/download) sul computer e sull’iPhone e collegali alla stessa rete privata. In PowerShell esegui `tailscale serve --bg 8787`. Segui l’eventuale collegamento per abilitare HTTPS. Conserva l’indirizzo HTTPS restituito, per esempio `https://nome-pc.rete.ts.net`. Usa [Tailscale Serve](https://tailscale.com/docs/reference/tailscale-cli/serve) e tieni privata la porta **8788** del pannello di accesso. Se disponi già di un proxy HTTPS privato, puoi inoltrarlo a `127.0.0.1:8787` e saltare Tailscale.
+4. In Safari su iPhone apri l’indirizzo HTTPS seguito da `/health`. La risposta `{"ok":true}` verifica la connessione al PC. Serve una vera risposta del tutor per controllare anche il piano. Per l’app usa l’URL base, senza `/health` o `/v1/turn`.
+5. Sul PC seleziona **Mostra codice Dilo**. Nell’app apri **Impostazioni → Tutor IA**, attiva **Usa un server privato · ChatGPT** e inserisci l’URL HTTPS e l’intero codice che inizia con `Dilo-`. Conferma con la spunta. Per il collaudo invia una domanda in dialogo libero. Il saluto iniziale è precaricato.
+
+Il codice autorizza il consumo della tua quota e va tenuto privato. È salvato nel Portachiavi dell’iPhone. Le credenziali OpenAI restano sul computer. Su Windows l’archivio `%LOCALAPPDATA%\Dilo\account.dat` è protetto con DPAPI per l’utente corrente. Su macOS e Linux il file `~/.dilo/account.dat` è accessibile solo al proprietario. Ogni account ha un suo codice. **Disconnetti** nel pannello tenta la revoca, elimina le credenziali locali e invalida il codice. In caso di revoca non confermata scollega Dilo anche nelle impostazioni di ChatGPT. Puoi controllare [l’utilizzo del piano](https://chatgpt.com/settings/usage).
+
+Disattivando il server nell’app e confermando, Dilo rimuove il codice dal Portachiavi e torna al tutor locale. Per fermare il processo sul PC premi Ctrl+C. Se vuoi disattivare anche l’inoltro usa `tailscale serve --https=443 off` per la configurazione predefinita. L’accesso sul computer si conserva per il prossimo avvio.
+
+### Avvio manuale e Docker
+
+Dalla cartella principale con Node.js 22 o successivo esegui i seguenti comandi. In PowerShell puoi scrivere `npm.cmd` al posto di `npm`.
+
+```sh
+npm --prefix Server ci --ignore-scripts
+node Server/server.mjs
 ```
 
-3. Proteggi il file con `chmod 600 .env` e avvia `docker compose up -d --build`. Caddy gestisce HTTPS. Controlla `https://tutor.example.org/health` sostituendo il dominio. La risposta attesa è `{"ok":true}`. Questo conferma che il servizio è raggiungibile. Per verificare il modello invia poi un messaggio dall’app.
-4. Su iPhone apri **Impostazioni → Tutor IA → Usa un server privato**. Inserisci l’URL base completo, per esempio `https://tutor.example.org`, e il solo valore di `APP_TOKEN`. Conferma con il segno di spunta. Il codice è conservato nel Portachiavi. La chiave OpenAI deve restare sul server.
-5. Per tornare al modello locale disattiva il server e conferma. Questo rimuove il codice dal Portachiavi. Per fermare il servizio usa `docker compose down` sul server.
-
-In alternativa, dietro un reverse proxy HTTPS già disponibile, esporta le variabili `APP_TOKEN` e `OPENAI_API_KEY` e avvia `node Server/server.mjs` con Node.js 22 o successivo. L’indirizzo di ascolto predefinito è `127.0.0.1:8787`. Il client aggiunge `/v1/turn` all’URL base.
+Per chi ha già un dominio HTTPS e usa Docker Compose, imposta solo `APP_DOMAIN` nel file locale `.env`, poi esegui `docker compose up -d --build`. Caddy inoltra al tutor sulla porta interna 8787. Il pannello viene pubblicato solo su `127.0.0.1:8788` del computer con Docker. Esegui l’accesso da quel computer. Il volume privato `account` conserva la sessione. Proteggi il computer, i volumi e gli eventuali backup. Non condividere o pubblicare il pannello. Se aggiorni da una versione precedente, rimuovi le vecchie credenziali dal file locale, ricostruisci il servizio e abbina nuovamente l’iPhone con il codice Dilo.
 
 ## Uso e progressi
 
 - La prima apertura usa l’inglese, la voce e il dialogo libero. L’interfaccia e la lingua delle traduzioni sono impostate sull’italiano. La traduzione si attiva col pulsante a sinistra.
 - Tocca il microfono per iniziare. Toccalo di nuovo per concludere oppure fai una pausa di circa due secondi. Ogni registrazione dura al massimo 45 secondi. L’icona dell’altoparlante ripete o interrompe la risposta del tutor.
+- Per chiedere aiuto in italiano mentre studi inglese, tieni premuto il microfono per mezzo secondo e dì «Dimmi come si dice vorrei un tavolo per due». Il tocco breve usa la lingua di studio. In chat digita direttamente la richiesta. Il tutor spiega nella lingua dell’app e propone un esempio nella lingua di studio. L’aiuto non conta per la valutazione, non modifica gli obiettivi e non viene inviato nella cronologia successiva. La traduzione automatica mantiene la propria impostazione.
 - L’onda mostra i picchi positivi e negativi dell’audio effettivo, dal microfono o dal mixer che riproduce la voce del tutor. Tocca il tracciato per riascoltare o fermare la voce e per terminare l’ascolto del microfono. Allarga o stringi due dita per regolare l’altezza visiva senza modificare il volume. Il grafico conserva in memoria circa un secondo di picchi. In assenza di segnale la linea è piatta.
 - Il pulsante piccolo sopra il microfono passa alla chat. La nuvoletta grande segnala la modalità. In chat scrivi nel campo e invia con la freccia. Il testo tradotto appare in grigio sotto la risposta. In modalità vocale senti l’originale e, se attiva, leggi la traduzione.
 - Le frasi in russo, mandarino, cantonese e giapponese mostrano sotto l’originale una lettura in caratteri latini dello stesso colore bianco. Le letture restano visibili anche con la traduzione attiva. Il riconoscimento parziale, la chat e le frasi salvate usano la stessa funzione di lettura. Il salvataggio conserva sempre la frase originale.
 - Il dizionario mantiene intestazione, schede e posizione di scorrimento al cambio tra corso e frasi salvate.
-- Il segnalibro memorizza l’ultima frase del tuo messaggio o della trascrizione, mantenendo punteggiatura e maiuscole. Una frase viene salvata una sola volta per intervento. Il dizionario ABC apre il corso e le frasi della lingua attiva.
+- Il segnalibro memorizza l’ultima frase del tuo messaggio o della trascrizione, mantenendo punteggiatura e maiuscole. Una frase viene salvata una sola volta per intervento. Il dizionario ABC apre il corso e le frasi della lingua attiva. In **Frasi salvate** scorri da destra a sinistra e tocca **Elimina**. Uno scorrimento completo elimina subito la sola voce selezionata.
 - Il corso comprende 20 conversazioni per livello. Ogni livello accetta le lezioni in ordine libero. Il passaggio al livello seguente avviene dopo aver completato tutte le 20 lezioni del precedente. Le lezioni anticipate rimangono verdi. Dopo la centesima il livello massimo resta C1.
 - Per superare una lezione devi dimostrare le tre abilità della scena, anche in ordine diverso o in una sola risposta. Il tutor valuta inoltre la lingua e l’autonomia. Il conteggio dei messaggi da solo non assegna il superamento. La valutazione è indicativa e non conferisce certificazioni.
 - Il cambio di lingua conserva i dialoghi nella sessione. Impostazioni, risultati e frasi salvate persistono anche dopo la chiusura. Il dialogo libero e quello di studio restano separati. Scegliere una nuova lezione riavvia la pratica guidata.
@@ -70,7 +86,7 @@ Le soglie sono minimi. Il tutor può proseguire finché manca un’abilità o se
 
 Per collaudare **Presentarsi** in inglese, rispondi “My name is Luca.” Il tutor dovrebbe lasciarti chiedere il suo nome. Se ripeti la risposta, prova a seguire il suggerimento “And you?”. Dopo la risposta del compagno puoi dire “Nice to meet you!”. Per una prova più lunga, apri **Un treno cancellato** e confronta due percorsi prima di spiegare il tuo orario e proporre un’alternativa. Cambia fra voce e chat durante la prova e controlla che le risposte precedenti restino nella stessa conversazione.
 
-**Se usi il server privato**, aggiorna anche `Server/server.mjs` e `Dilo/Resources/Catalog.json` sull’host. Con Docker Compose esegui `docker compose up -d --build tutor` nella cartella del progetto. Il push per la compilazione iOS non distribuisce il server. Il tutor su iPhone richiede soltanto la nuova app.
+**Se usi il server privato**, aggiorna la cartella del progetto anche sul computer del tutor e riavvia il servizio. Il push per la compilazione iOS non distribuisce il server. Per l’uso locale basta aggiornare l’app.
 
 ## Letture e pronuncia
 
@@ -88,7 +104,7 @@ Il server del tutor riceve al massimo gli ultimi 16 messaggi di testo, l’ident
 
 ## Verifiche
 
-Su Mac, dalla cartella del progetto, esegui `sh Tests/check.sh` con Xcode e Node.js 22 o successivo. Lo script controlla la sintassi, compila la logica, verifica 500 combinazioni di lingua e lezione, simula 1.500 recuperi mirati, controlla gli scambi prolungati, esegue i test HTTP con risposte simulate e avvia la compilazione per simulatore quando trova Xcode. Per i soli test del servizio usa `node --test Tests/ServiceTests.mjs`.
+Su Mac, dalla cartella del progetto, esegui `npm --prefix Server ci --ignore-scripts` e poi `sh Tests/check.sh` con Xcode e Node.js 22 o successivo. Lo script controlla la sintassi, compila la logica, verifica 500 combinazioni di lingua e lezione, simula 1.500 recuperi mirati, controlla gli scambi prolungati, esegue i test HTTP con risposte simulate e verifica il riconoscimento delle richieste di aiuto nelle 22 lingue, la persistenza dopo l’eliminazione, l’accesso OAuth simulato e i limiti del piano. Avvia la compilazione per simulatore quando trova Xcode. Per i soli test del servizio usa `node --test Tests/ServiceTests.mjs`.
 
 Prima di distribuire prova su un iPhone con iOS 18 e su uno con l’ultima versione. Verifica un rifiuto dei permessi, un’interruzione audio, l’avviso di livello, la chiusura di una lezione, il cambio lingua durante una risposta, il riavvio dopo il salvataggio, l’assenza di rete e la lettura con VoiceOver. Confronta in particolare pronuncia e lessico di mandarino e cantonese.
 
@@ -97,4 +113,6 @@ Prima di distribuire prova su un iPhone con iOS 18 e su uno con l’ultima versi
 - [SDK e versioni supportate da Xcode](https://developer.apple.com/xcode/system-requirements)
 - [Lingue supportate da Apple Foundation Models](https://developer.apple.com/documentation/foundationmodels/supporting-languages-and-locales-with-foundation-models)
 - [Riconoscimento vocale sul dispositivo](https://developer.apple.com/documentation/speech/sfspeechrecognizer/supportsondevicerecognition)
-- [Risposte strutturate di OpenAI](https://developers.openai.com/api/docs/guides/structured-outputs) e [modello configurato](https://developers.openai.com/api/docs/models/gpt-5.4-mini)
+- [Accesso ufficiale con ChatGPT su un computer personale](https://developers.openai.com/siwc/token-sharing-open-source/sign-in)
+- [Gestione degli account e delle sessioni](https://developers.openai.com/siwc/token-sharing-open-source/profiles-and-sessions)
+- [Modelli e risposte in streaming con il piano ChatGPT](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference)

@@ -20,6 +20,7 @@ final class StudyModel: ObservableObject {
     @Published var issue: TutorIssue?
     @Published var feedback: String?
     @Published var foreground = true
+    @Published private(set) var serverRevision = 0
     private var freeChats = [Language: Dialog]()
     private var exercises = [Language: Dialog]()
     private var pending: Task<Void, Never>?
@@ -40,7 +41,8 @@ final class StudyModel: ObservableObject {
     var needsReply: Bool { !dialog.finished && (dialog.lines.isEmpty || dialog.lines.last?.user == true) }
     var wantsTarget: String? { settings.translating ? settings.target : nil }
     var canSend: Bool { !busy && !dialog.finished && !needsReply }
-    var isConfigured: Bool { !settings.server.isEmpty || Tutor.localSupports(language, target: wantsTarget) }
+    var localStatus: String { Tutor.localStatus(language, target: wantsTarget) }
+    var isConfigured: Bool { !settings.server.isEmpty || localStatus == "ready" }
 
     init(catalog: Catalog, directory: URL = URL.applicationSupportDirectory) {
         self.catalog = catalog
@@ -115,12 +117,12 @@ final class StudyModel: ObservableObject {
         refreshTranslations()
         if settings.voice && !busy && !needsReply { replay() }
     }
-    func microphone() {
+    func microphone(inInterface: Bool = false) {
         guard settings.voice, canSend else { return }
         if voice.phase == .listening { voice.stopListening(); return }
         if voice.recording { voice.cancel(); return }
         issue = nil
-        voice.listen(in: language) { [weak self] result in
+        voice.listen(in: inInterface ? settings.interface : language.id) { [weak self] result in
             switch result {
             case .success(let text): self?.send(text)
             case .failure(let error): self?.issue = error
@@ -131,7 +133,7 @@ final class StudyModel: ObservableObject {
         guard foreground, panel == nil, settings.voice, !voice.recording,
               let line = dialog.lastTutor else { return }
         if voice.phase == .speaking { voice.cancel(); return }
-        let started = voice.speak(line.text, in: language, band: currentBand) { [weak self] in
+        let started = voice.speak(line, in: language, band: currentBand) { [weak self] in
             self?.issue = .speech
         }
         if !started { issue = .speech }
@@ -141,10 +143,10 @@ final class StudyModel: ObservableObject {
         guard canSend, !clean.isEmpty else { return }
         guard clean.unicodeScalars.count <= 1200 else { issue = .limit; return }
         voice.cancel()
-        guard !dialog.needsNewAnswer(clean) else { show("rephrase"); return }
+        let interface = settings.interface
+        guard dialog.addUser(clean, interface: interface) else { show("rephrase"); return }
         if feedback == "rephrase" { feedback = nil }
         dialog.draft = ""
-        dialog.lines.append(Line(user: true, text: clean))
         respond()
     }
     func respond() {
@@ -197,14 +199,14 @@ final class StudyModel: ObservableObject {
         if needsReply && !busy { respond() } else { refreshTranslations() }
     }
     func translation(for line: Line) -> String? {
-        guard settings.translating, !line.user else { return nil }
+        guard settings.translating, !line.user, line.helpLanguage == nil else { return nil }
         return settings.target == language.id ? line.text : line.translated(into: destination)
     }
     func refreshTranslations() {
         translationTask?.cancel()
         guard settings.translating, !busy, settings.target != language.id else { return }
         let lines = dialog.lines.reversed().filter { !$0.user }.prefix(settings.voice ? 1 : dialog.lines.count)
-        let missing = lines.filter { translation(for: $0) == nil }
+        let missing = lines.filter { $0.helpLanguage == nil && translation(for: $0) == nil }
         guard !missing.isEmpty else { return }
         let target = settings.target, server = settings.server, language = self.language
         translationTask = Task { [weak self, tutor] in
@@ -254,11 +256,12 @@ final class StudyModel: ObservableObject {
         let url = address.trimmingCharacters(in: .whitespacesAndNewlines)
         let secret = code.trimmingCharacters(in: .whitespacesAndNewlines)
         guard (url.isEmpty && secret.isEmpty) ||
-              (Tutor.endpoint(url) != nil && (24...256).contains(secret.utf8.count) &&
-               secret.utf8.allSatisfy({ (33...126).contains($0) }) && !secret.hasPrefix("sk-")) else {
+              (Tutor.endpoint(url) != nil && Preferences.isPairingCode(secret)) else {
             throw TutorIssue.invalid
         }
+        let changed = url != settings.server || secret != (AccessCode.read() ?? "")
         try AccessCode.set(secret)
         library.preferences.server = url
+        if changed { serverRevision += 1 }
     }
 }

@@ -28,6 +28,8 @@ jobs:
           package-manager-cache: false
       - name: Seleziona Xcode
         run: bash Scripts/xcode.sh
+      - name: Installa la libreria di verifica del server
+        run: npm --prefix Server ci --ignore-scripts --no-audit --no-fund
       - name: Verifica corso, audio, romanizzazioni e servizio
         run: DILO_TESTS_ONLY=1 sh Tests/check.sh
       - name: Compila per simulatore e iPhone

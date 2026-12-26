@@ -147,6 +147,11 @@ struct LibraryView: View {
                         Text(phrase.created, format: .dateTime.day().month(.wide).year())
                             .font(.caption).foregroundStyle(Color.muted)
                     }.padding(.vertical, 6).listRowBackground(Color.surface)
+                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                        Button(role: .destructive) {
+                            model.library.deletePhrase(phrase.id, for: model.language)
+                        } label: { Label(w["delete"], systemImage: "trash") }
+                    }
                 }
             }.scrollContentBackground(.hidden)
         }
@@ -182,7 +187,7 @@ struct SettingsView: View {
                         HStack {
                             Label(w["tutor"], systemImage: "waveform")
                             Spacer()
-                            Text(model.settings.server.isEmpty ? (model.isConfigured ? w["local"] : w["configureShort"]) : "HTTPS")
+                            Text(model.settings.server.isEmpty ? (model.isConfigured ? w["local"] : w["configureShort"]) : "ChatGPT")
                                 .font(.subheadline).foregroundStyle(Color.muted)
                             Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Color.muted)
                         }
@@ -211,6 +216,8 @@ struct SettingsView: View {
 private struct ServiceEditor: View {
     @ObservedObject var model: StudyModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var phase
+    @State private var availability = ""
     @State private var url = ""
     @State private var code = ""
     @State private var error: TutorIssue?
@@ -228,26 +235,50 @@ private struct ServiceEditor: View {
                 }
             }
             Form {
+                Section(w["local"]) {
+                    Label(w[availability], systemImage: availability == "ready" ? "checkmark.circle" : "info.circle")
+                        .fixedSize(horizontal: false, vertical: true)
+                    if availability == "ready" &&
+                        Tutor.localStatus(model.language, target: model.settings.interface) == "targetUnsupported" {
+                        Text(w["helpUnavailable"]).font(.footnote).foregroundStyle(Color.muted)
+                    }
+                }.listRowBackground(Color.surface)
                 Section {
-                    Toggle(w["remote"], isOn: $remote).tint(.gray)
+                    Toggle(w["remote"] + " · ChatGPT", isOn: $remote).tint(.gray)
                     if remote {
                         TextField("https://…", text: $url).keyboardType(.URL)
                             .textInputAutocapitalization(.never).autocorrectionDisabled()
                             .onChange(of: url) { before, after in
                                 if !before.isEmpty && before != after { code = "" }
                             }
-                        SecureField(w["code"], text: $code).textInputAutocapitalization(.never)
+                        SecureField(w["code"] + " · Dilo-…", text: $code).textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                     }
                 } footer: { Text(w["privacy"]) }
                 .listRowBackground(Color.surface)
                 if let error { Text(w[error.rawValue]).foregroundStyle(Color.incomplete).listRowBackground(Color.surface) }
+                Section {
+                    if #available(iOS 18.2, *) {
+                        Link(destination: URL(string: "https://support.apple.com/guide/iphone/iph00fd3c8c2/ios")!) {
+                            Label(ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27 ?
+                                  "Siri · ChatGPT" : "Apple Intelligence & Siri · ChatGPT",
+                                  systemImage: "arrow.up.right.square").foregroundStyle(.white)
+                        }
+                        Text(w["extensionInfo"]).font(.footnote).foregroundStyle(Color.muted)
+                    } else {
+                        Text("Siri · ChatGPT · iOS 18.2+").foregroundStyle(Color.muted)
+                    }
+                }.listRowBackground(Color.surface)
             }.scrollContentBackground(.hidden)
         }
         .onAppear {
+            availability = model.localStatus
             url = model.settings.server
             remote = !url.isEmpty
-            code = AccessCode.read() ?? ""
+            if let stored = AccessCode.read(), Preferences.isPairingCode(stored) { code = stored }
+        }
+        .onChange(of: phase) { _, next in
+            if next == .active { availability = model.localStatus }
         }
     }
 }

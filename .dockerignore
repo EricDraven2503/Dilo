@@ -1,7 +1,8 @@
 *
 !Server
 Server/*
-!Server/server.mjs
+!Server/*.mjs
+!Server/package*.json
 !Dilo
 Dilo/*
 !Dilo/Resources

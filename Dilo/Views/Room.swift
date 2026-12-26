@@ -11,7 +11,7 @@ struct Room: View {
     private var vocal: Bool { model.settings.voice }
     private var recording: Bool { voice.recording }
     @State private var started = false
-    @State private var lastServer = ""
+    @State private var lastServerRevision = 0
     @State private var lastTarget = ""
 
     var body: some View {
@@ -43,8 +43,8 @@ struct Room: View {
         }
         .background(Color.ink.ignoresSafeArea())
         .sheet(item: $model.panel, onDismiss: {
-            if lastServer != model.settings.server || lastTarget != model.settings.target {
-                lastServer = model.settings.server
+            if lastServerRevision != model.serverRevision || lastTarget != model.settings.target {
+                lastServerRevision = model.serverRevision
                 lastTarget = model.settings.target
                 model.retry()
             }
@@ -68,7 +68,7 @@ struct Room: View {
         .onAppear {
             guard !started else { return }
             started = true
-            lastServer = model.settings.server
+            lastServerRevision = model.serverRevision
             lastTarget = model.settings.target
             if vocal { model.replay() }
         }
@@ -127,10 +127,13 @@ struct Room: View {
                         if voice.partial.isEmpty {
                             Text(w["listening"]).font(.title3.weight(.medium))
                         } else {
-                            spokenPhrase(voice.partial, translation: nil)
+                            spokenPhrase(voice.partial, translation: nil, code: voice.listeningCode)
                         }
                     } else if let line = model.dialog.lastTutor {
-                        spokenPhrase(line.text, translation: model.translation(for: line))
+                        spokenPhrase(line.text, translation: model.translation(for: line), code: line.helpLanguage)
+                        if let example = line.example {
+                            spokenPhrase(example, translation: nil)
+                        }
                         Button { model.replay() } label: {
                             Image(systemName: voice.phase == .speaking ? "stop.fill" : "speaker.wave.2")
                                 .font(.system(size: 17, weight: .medium)).foregroundStyle(Color.muted)
@@ -145,8 +148,8 @@ struct Room: View {
         }.frame(maxHeight: .infinity)
     }
 
-    private func spokenPhrase(_ text: String, translation: String?) -> some View {
-        let reading = Romanization.reading(text, code: model.language.id)
+    private func spokenPhrase(_ text: String, translation: String?, code: String? = nil) -> some View {
+        let reading = Romanization.reading(text, code: code ?? model.language.id)
         let other = translation == text ? nil : translation
         return VStack(spacing: 7) {
             Text(reading == nil ? (other ?? text) : text)
@@ -167,12 +170,18 @@ struct Room: View {
             ScrollView {
                 LazyVStack(spacing: 15) {
                     ForEach(model.dialog.lines) { line in
-                        let reading = Romanization.reading(line.text, code: model.language.id)
+                        let reading = Romanization.reading(line.text, code: line.helpLanguage ?? model.language.id)
                         let lightBubble = line.user && reading == nil
                         let fill: Color = lightBubble ? .white : (line.user ? Color(white: 0.24) : .surface)
                         VStack(alignment: .leading, spacing: 7) {
                             Text(line.text).foregroundStyle(lightBubble ? Color.ink : .white)
                             if let reading { Text(reading).font(.body).foregroundStyle(Color.white) }
+                            if let example = line.example {
+                                Text(example).fontWeight(.semibold).foregroundStyle(Color.white)
+                                if let latin = Romanization.reading(example, code: model.language.id) {
+                                    Text(latin).foregroundStyle(Color.white)
+                                }
+                            }
                             if let translation = model.translation(for: line), translation != line.text {
                                 Text(translation).font(.subheadline).foregroundStyle(Color.muted)
                                 if let latin = Romanization.reading(translation, code: model.settings.target) {
@@ -224,7 +233,7 @@ struct Room: View {
     }
 
     private func issueView(_ issue: TutorIssue) -> some View {
-        let settings = issue == .configure || issue == .auth
+        let settings = issue == .configure || issue == .auth || issue == .helpUnavailable
         return HStack(spacing: 8) {
             Text(w[issue.rawValue]).font(.footnote).frame(maxWidth: .infinity, alignment: .leading)
             if settings || model.needsReply || issue == .connection || issue == .unavailable {
@@ -288,6 +297,19 @@ struct Room: View {
                         Group {
                             if primary && !isMic {
                                 icon.accessibilityLabel(Text(w["textMode"])).accessibilityAddTraits(.isImage)
+                            } else if primary && !active && model.settings.interface != model.language.id {
+                                icon.gesture(LongPressGesture(minimumDuration: 0.5).exclusively(before: TapGesture())
+                                    .onEnded { gesture in
+                                        switch gesture {
+                                        case .first: model.microphone(inInterface: true)
+                                        case .second: model.microphone()
+                                        }
+                                    })
+                                    .disabled(!model.canSend)
+                                    .accessibilityAddTraits(.isButton)
+                                    .accessibilityLabel(Text(w["tap"]))
+                                    .accessibilityAction { model.microphone() }
+                                    .accessibilityAction(named: Text(w["interface"])) { model.microphone(inInterface: true) }
                             } else {
                                 Button {
                                     if primary { model.microphone() }
@@ -317,6 +339,7 @@ struct Room: View {
         if model.busy { return w["thinking"] }
         if model.needsReply { return w["retry"] }
         if !vocal { return w["textMode"] }
+        if !recording && model.settings.interface != model.language.id { return w["tapHelp"] }
         return w[recording ? "stop" : "tap"]
     }
 }

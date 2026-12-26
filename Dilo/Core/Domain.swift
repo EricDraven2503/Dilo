@@ -24,6 +24,14 @@ enum Language: String, Codable, CaseIterable, Identifiable, Sendable {
         case .japanese: ["ja-JP"]
         }
     }
+
+    static func speechTags(for code: String) -> [String] {
+        if let study = Language(rawValue: code) { return study.speechTags }
+        let regions = ["it":"IT", "es":"ES", "fr":"FR", "de":"DE", "pt":"PT", "nl":"NL",
+                       "pl":"PL", "uk":"UA", "ro":"RO", "sv":"SE", "da":"DK", "nb":"NO",
+                       "fi":"FI", "cs":"CZ", "hu":"HU", "el":"GR", "tr":"TR"]
+        return regions[code].map { [code + "-" + $0] } ?? [code]
+    }
 }
 
 enum Band: String, CaseIterable, Codable, Identifiable, Sendable {
@@ -93,6 +101,10 @@ struct Preferences: Codable, Equatable {
     var interface = "it"
     var target = "it"
     var server = ""
+
+    static func isPairingCode(_ value: String) -> Bool {
+        value.utf8.count == 48 && value.range(of: #"^Dilo-[A-Za-z0-9_-]{43}$"#, options: .regularExpression) != nil
+    }
 }
 
 struct Phrase: Identifiable, Codable, Equatable {
@@ -127,6 +139,10 @@ struct Library: Codable, Equatable {
         return true
     }
 
+    mutating func deletePhrase(_ id: UUID, for language: Language) {
+        self[language].phrases.removeAll { $0.id == id }
+    }
+
     static func lastSentence(_ text: String, language: Language) -> String {
         let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
         #if canImport(NaturalLanguage)
@@ -157,6 +173,8 @@ struct Line: Identifiable, Sendable {
     let text: String
     var translations: [String: String] = [:]
     var greeting = false
+    var helpLanguage: String?
+    var example: String?
     func translated(into vocabulary: Vocabulary) -> String? {
         greeting ? vocabulary["hello"] : translations[vocabulary.id]
     }
@@ -178,14 +196,36 @@ struct Dialog {
     var lastUser: Line? { lines.last(where: \.user) }
     var lastTutor: Line? { lines.last { !$0.user } }
 
+    mutating func addUser(_ text: String, interface: String) -> Bool {
+        let help = Wording.asksHowToSay(text)
+        guard help || !needsNewAnswer(text) else { return false }
+        lines.append(Line(user: true, text: text, helpLanguage: help ? interface : nil))
+        return true
+    }
+
     func request(language: Language, level: Band, translateTo: String?) -> TutorRequest {
-        let recent = lines.suffix(16).map { Message(role: $0.user ? "user" : "assistant", text: $0.text) }
+        if let last = lines.last, last.user, let code = last.helpLanguage {
+            return TutorRequest(language: language, band: lesson?.band ?? level, lesson: nil,
+                                target: nil, messages: [Message(role: "user", text: last.text)],
+                                translateOnly: nil, explainIn: code)
+        }
+        let recent = lines.filter { $0.helpLanguage == nil }.suffix(16).map {
+            Message(role: $0.user ? "user" : "assistant", text: $0.text)
+        }
         return TutorRequest(language: language, band: lesson?.band ?? level, lesson: lesson?.id,
                             target: translateTo, messages: recent, translateOnly: nil,
                             covered: covered, stalls: stalls, lastFocus: lastFocus)
     }
     @discardableResult
     mutating func append(_ candidate: Reply?, to request: TutorRequest, catalog: Catalog) -> Bool {
+        if let code = request.explainIn {
+            guard !finished, lines.last?.user == true, lines.last?.helpLanguage == code,
+                  let candidate, !candidate.text.isEmpty, let example = candidate.example, !example.isEmpty
+            else { return false }
+            lines.append(Line(user: false, text: candidate.text, helpLanguage: code, example: example))
+            trimHistory()
+            return true
+        }
         guard !finished, lesson?.id == request.lesson, request.translateOnly == nil,
               let response = request.resolve(candidate, catalog: catalog) else { return false }
         if lesson != nil, !request.messages.isEmpty {
@@ -197,9 +237,17 @@ struct Dialog {
         var line = Line(user: false, text: response.text)
         if let target = request.target, !response.translation.isEmpty { line.translations[target] = response.translation }
         lines.append(line)
-        if lines.count > 80 { lines.removeFirst(lines.count - 80) }
+        trimHistory()
         finished = lesson != nil && response.passes(request)
         return true
+    }
+    private mutating func trimHistory() {
+        // Preserve the last exchange of the lesson even after many requests for help.
+        while lines.count > 80 {
+            if let index = lines.firstIndex(where: { $0.helpLanguage != nil }), index < lines.count - 2 {
+                lines.removeSubrange(index...index+1)
+            } else { lines.removeFirst() }
+        }
     }
 }
 
@@ -217,6 +265,7 @@ struct TutorRequest: Codable, Sendable {
     var covered: [Int] = []
     var stalls: Int = 0
     var lastFocus: Int = 0
+    var explainIn: String? = nil
 }
 
 struct Reply: Codable, Sendable {
@@ -228,6 +277,7 @@ struct Reply: Codable, Sendable {
     // Optional for deployed versions of the private service predating the checklist.
     var evidence: [Int]? = nil
     var focus: Int? = nil
+    var example: String? = nil
     func passes(_ request: TutorRequest) -> Bool {
         request.eligible && goalMet && levelMet && independent &&
             (evidence == nil || Set(evidence ?? []).isSuperset(of: [1, 2, 3]))

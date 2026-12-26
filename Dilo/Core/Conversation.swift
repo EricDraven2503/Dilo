@@ -1,7 +1,7 @@
 import Foundation
 
 // Both engines return suggestions. Only this layer can add a line or finish an exercise.
-private enum Wording {
+enum Wording {
     static func key(_ text: String) -> String {
         text.lowercased().replacingOccurrences(of: "’", with: "'")
             .replacingOccurrences(of: "what's", with: "what is")
@@ -86,11 +86,44 @@ private enum Wording {
     }
 }
 
+extension Wording {
+    // Match direct requests only. A phrase quoted in a story is still dialogue.
+    private static let howToSayPrefix = "^¿?(?:" + [
+        #"(?:per (?:favore|piacere)[ ,!]+|(?:scusa|scusami|ciao|senti|allora)[ ,!]+)?"# +
+            #"(?:(?:dimmi|mi (?:dici|diresti|spieghi|puoi dire|potresti dire|sa(?:i|presti) dire)|(?:puoi|potresti|sai|sapresti) (?:dirmi|spiegarmi)|vorrei sapere|sai)(?: per favore)?[ ,:]+)?"# +
+            #"come (?:si (?:dice|traduce|direbbe|pu[oò] dire|fa a dire)|(?:posso|potrei|faccio a|devo) dire|diresti|dico|dire)"#,
+        #"(?:(?:please |(?:can|could|would) you (?:please )?tell me |tell me )?how (?:do (?:you|i|we)|can (?:you|i|we)|would (?:you|i)|to) say)"#,
+        #"(?:(?:скажи(?:те)?|подскажи(?:те)?)[ ,]+)?как (?:сказать|будет по-[а-яё]+|говорят|перевести)"#,
+        #"(?:dime )?c[oó]mo (?:se dice|digo|puedo decir)"#,
+        #"comment (?:dit[- ]on|on dit|dire|est-ce qu'on dit|je peux dire)"#,
+        #"wie (?:sagt man|sage ich|sagst du)"#, #"como (?:se diz|digo|posso dizer)"#,
+        #"hoe zeg (?:je|ik)"#, #"jak (?:się mówi|powiedzieć)"#,
+        #"як (?:сказати|буде [а-яіїє]+ською)"#, #"cum (?:se spune|zic)"#,
+        #"hur säger (?:man|jag)"#, #"hvordan (?:siger man|sier man)"#,
+        "miten sanotaan", "jak se řekne", #"hogy(?:an)? mondják"#, #"π[ωώ]ς (?:λέμε|λέγεται|να πω)"#
+    ].joined(separator: "|") + #")(?=[\s:«“"'‘])"#
+
+    static func asksHowToSay(_ text: String) -> Bool {
+        let value = text.lowercased().replacingOccurrences(of: "’", with: "'")
+            .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if let match = value.range(of: howToSayPrefix, options: .regularExpression) {
+            return value[match.upperBound...].rangeOfCharacter(from: .alphanumerics) != nil
+        }
+        let prefix = #"^(?:请问|請問|教我|请告诉我|請話我知)?(?:怎么说|怎麼說|点讲|點講|如何说|如何說)[：:\s「“"]*[\p{L}\p{N}]"#
+        let suffix = #".+(?:怎么说|怎麼說|点讲|點講|点样讲|點樣講|"# +
+            #"(?:って|は|を)(?:何て|なんて|どう)(?:言う|言います|いう|いいます)(?:の|か)?|"# +
+            #" nasıl (?:denir|söylenir|derim))[？?。.!]*$"#
+        return value.range(of: prefix, options: .regularExpression) != nil ||
+            value.range(of: suffix, options: .regularExpression) != nil
+    }
+}
+
 extension Dialog {
     // After two different hints, leave the last prompt visible and invite a new attempt.
     func needsNewAnswer(_ text: String) -> Bool {
         guard lesson != nil else { return false }
-        let recent = lines.reversed().lazy.filter(\.user).prefix(3)
+        let recent = lines.reversed().lazy.filter { $0.user && $0.helpLanguage == nil }.prefix(3)
         let key = Wording.key(text)
         return recent.count == 3 && recent.allSatisfy { Wording.key($0.text) == key }
     }

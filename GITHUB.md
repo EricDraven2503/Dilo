@@ -29,7 +29,7 @@ Apri l’esecuzione terminata e scorri fino ad **Artifacts**. Estrai l’archivi
 | **Dilo-Simulator** | Contiene `Dilo-Simulator.zip`. Estrailo per ottenere `Dilo.app` per il simulatore iOS su Mac. |
 | **Dilo-iPhone-unsigned** | Contiene `Dilo-unsigned.ipa` per iPhone. Va firmata prima dell’installazione. |
 
-Gli artefatti restano disponibili per 14 giorni entro i limiti del repository. La build funziona anche senza chiavi del tutor. Una build con esito positivo conferma la compilazione, mentre audio e riconoscimento vocale richiedono una prova su iPhone.
+Gli artefatti restano disponibili per 14 giorni entro i limiti del repository. La build funziona anche senza accesso a ChatGPT. Una build con esito positivo conferma la compilazione, mentre audio e riconoscimento vocale richiedono una prova su iPhone.
 
 ## 3. IPA firmata per il tuo iPhone
 
@@ -67,7 +67,7 @@ Tieni i file originali e la password fuori dal repository. Anche il testo Base64
 - **La scheda Actions è vuota** — Verifica che i due file YAML siano nel percorso esatto `.github/workflows` sul ramo predefinito. Controlla **Settings → Actions → General** e la disponibilità dei minuti macOS nel piano GitHub.
 - **Il flusso di firma è saltato** — Eseguilo dal ramo predefinito. Se richiesto, autorizza l’ambiente `ios-signing`.
 - **Firma rifiutata** — Controlla che certificato, chiave privata e profilo appartengano allo stesso Team, che il profilo sia Ad Hoc e che non sia scaduto.
-- **Il tutor chiede di configurare il server** — La compilazione e il servizio di conversazione sono indipendenti. Su iOS 18 o in assenza di un modello locale compatibile, segui [la guida al tutor](README.md#come-attivare-il-tutor). Non inserire la chiave OpenAI nell’app o nei workflow di compilazione.
+- **Il tutor chiede di configurare il server** — La compilazione e il servizio di conversazione sono indipendenti. Su iOS 18 o in assenza di un modello locale compatibile, segui [la guida al tutor](README.md#come-attivare-il-tutor). Accedi con ChatGPT dal pannello sul tuo computer. Il codice Dilo va inserito solo nell’app. Le due build eseguono test simulati e non richiedono segreti del tutor su GitHub.
 
 ## Riferimenti
 

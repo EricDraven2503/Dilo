@@ -18,6 +18,7 @@ final class Voice: ObservableObject {
     enum Phase { case ready, permission, listening, finishing, speaking }
     @Published private(set) var phase = Phase.ready
     @Published private(set) var partial = ""
+    private(set) var listeningCode = ""
     var recording: Bool { phase == .listening || phase == .finishing || phase == .permission }
 
     @Published private(set) var history = AudioHistory()
@@ -31,8 +32,9 @@ final class Voice: ObservableObject {
     private var silenceTimer: Task<Void, Never>?
     private var durationTimer: Task<Void, Never>?
 
-    func listen(in language: Language, completion: @escaping (Result<String, TutorIssue>) -> Void) {
+    func listen(in language: String, completion: @escaping (Result<String, TutorIssue>) -> Void) {
         cancel()
+        listeningCode = language
         onResult = completion
         let ticket = requestID
         phase = .permission
@@ -51,9 +53,9 @@ final class Voice: ObservableObject {
         }
     }
 
-    private func begin(_ language: Language, ticket: UUID) throws {
+    private func begin(_ language: String, ticket: UUID) throws {
         let locales = SFSpeechRecognizer.supportedLocales()
-        let candidates = language.speechTags.compactMap { tag in
+        let candidates = Language.speechTags(for: language).compactMap { tag in
             locales.first { $0.identifier.replacingOccurrences(of: "_", with: "-").lowercased() == tag.lowercased() }
         }
         guard let recognizer = candidates.compactMap({ SFSpeechRecognizer(locale: $0) }).first(where: { $0.isAvailable }) else {
@@ -148,15 +150,27 @@ final class Voice: ObservableObject {
         partial = ""
     }
 
-    @discardableResult func speak(_ text: String, in language: Language, band: Band, onFailure: @escaping () -> Void) -> Bool {
+    @discardableResult func speak(_ line: Line, in language: Language, band: Band, onFailure: @escaping () -> Void) -> Bool {
         cancel()
         let voices = AVSpeechSynthesisVoice.speechVoices()
-        guard let selected = language.speechTags.compactMap({ tag in
-            voices.first { $0.language.caseInsensitiveCompare(tag) == .orderedSame }
-        }).first else { return false }
-        let item = AVSpeechUtterance(string: text)
-        item.voice = selected
-        item.rate = [0.42, 0.44, 0.46, 0.48, 0.5][band.index]
+        var parts = [(line.text, line.helpLanguage ?? language.id)]
+        if let example = line.example { parts.append((example, language.id)) }
+        var queue = [AVSpeechUtterance]()
+        for (text, code) in parts {
+            guard let selected = Language.speechTags(for: code).compactMap({ tag in
+                voices.first { $0.language.caseInsensitiveCompare(tag) == .orderedSame }
+            }).first else { return false }
+            let item = AVSpeechUtterance(string: text)
+            item.voice = selected
+            item.rate = [0.42, 0.44, 0.46, 0.48, 0.5][band.index]
+            queue.append(item)
+        }
+        return play(queue[...], onFailure: onFailure)
+    }
+
+    // Separate renderers also allow the two voices to use different PCM sample rates.
+    private func play(_ queue: ArraySlice<AVSpeechUtterance>, onFailure: @escaping () -> Void) -> Bool {
+        guard let item = queue.first else { return false }
         let ticket = requestID
         let player = SpokenAudio(history: history)
         playback = player
@@ -165,6 +179,10 @@ final class Voice: ObservableObject {
             try player.start(item) { [weak self] success in
                 guard let self, ticket == self.requestID else { return }
                 self.playback = nil
+                if success && queue.count > 1 {
+                    if !self.play(queue.dropFirst(), onFailure: onFailure) { onFailure() }
+                    return
+                }
                 self.phase = .ready
                 if !success { onFailure() }
             }

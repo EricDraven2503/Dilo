@@ -2,12 +2,82 @@ import Foundation
 
 @main
 enum DomainTests {
+    static func checkHelpAndDeletion(_ catalog: Catalog) throws {
+        precondition(Preferences.isPairingCode("Dilo-" + String(repeating: "a", count: 43)))
+        precondition(!Preferences.isPairingCode("Dilo-fake"))
+        precondition(!Preferences.isPairingCode(String(repeating: "a", count: 48)))
+        let questions = [
+            "Dimmi come si dice “ho fame”", "How do you say hello?", "Как сказать «спасибо»?",
+            "生日快乐怎么说？", "早晨點講？", "「ありがとう」って何て言いますか？",
+            "¿Cómo se dice hola?", "Comment dit-on bonjour ?", "Wie sagt man hallo?", "Como se diz olá?",
+            "Hoe zeg je hallo?", "Jak powiedzieć cześć?", "Як сказати «Привіт»?", "Cum se spune salut?",
+            "Hur säger man hej?", "Hvordan siger man hej?", "Hvordan sier man hei?", "Miten sanotaan hei?",
+            "Jak se řekne ahoj?", "Hogyan mondják azt, hogy szia?", "Πώς λέμε γεια;", "Merhaba nasıl denir?"
+        ]
+        precondition(questions.count == catalog.locales.count)
+        for (question, locale) in zip(questions, catalog.locales) {
+            precondition(Wording.asksHowToSay(question), question)
+            precondition(!Language.speechTags(for: locale.id).isEmpty)
+        }
+        for question in ["Mi dici come posso dire «vorrei un tè»?", "Puoi dirmi come si traduce casa?",
+                         "  PER FAVORE, dimmi   come si dice: stazione!", "Come si dice \"ciao\" in inglese?"] {
+            precondition(Wording.asksHowToSay(question), question)
+        }
+        for text in ["Come stai?", "I asked how do you say hello", "Come dire, non lo so", "Come si diceva ieri", "Dimmi come va",
+                     "Come si dice?", "How do you say?", "Dimmi dove sei", "I can say hello",
+                     "Vorrei un caffè", "Come si chiama?", "Rispondi in italiano", "Come si prepara il tè?"] {
+            precondition(!Wording.asksHowToSay(text), text)
+        }
+        var library = Library()
+        var notes = Dialog.free(.english, catalog: catalog)
+        for _ in 0..<2 {
+            notes.lines.append(Line(user: true, text: "Same phrase!"))
+            precondition(library.saveLast(notes, for: .english))
+            precondition(library.saveLast(notes, for: .japanese))
+        }
+        let id = library[.english].phrases[0].id
+        library.deletePhrase(id, for: .english)
+        let restored = try JSONDecoder().decode(Library.self, from: JSONEncoder().encode(library))
+        precondition(restored[.english].phrases.count == 1 && restored[.english].phrases[0].id != id)
+        precondition(restored[.japanese].phrases.count == 2 && restored[.japanese].phrases[0].id == id)
+        precondition(library.saveLast(notes, for: .english))
+        for language in Language.allCases {
+            for lesson in [nil] + catalog.lessons.map(Optional.some) {
+                var dialog = lesson.map { Dialog(lesson: $0) } ?? Dialog.free(language, catalog: catalog)
+                dialog.lines.append(Line(user: true, text: "Good morning"))
+                let first = dialog.request(language: language, level: .a1, translateTo: nil)
+                let normal = Reply(text: "Hello!", translation: "", goalMet: false, levelMet: false,
+                                   independent: false, evidence: [1], focus: 2)
+                precondition(dialog.append(normal, to: first, catalog: catalog))
+                let progress = dialog.covered, focus = dialog.lastFocus, stalls = dialog.stalls
+                let question = questions[0]
+                precondition(dialog.addUser(question, interface: "fr"))
+                let help = dialog.request(language: language, level: .a1, translateTo: "de")
+                precondition(help.explainIn == "fr" && help.target == nil && help.lesson == nil)
+                precondition(help.language == language && help.messages.count == 1 && help.messages[0].text == question)
+                precondition(!help.eligible && help.needsGeneration && !dialog.append(normal, to: help, catalog: catalog))
+                let aside = Reply(text: "C’est familier.", translation: "ignored", goalMet: true,
+                                  levelMet: true, independent: true, evidence: [1,2,3], example: "I'm hungry.")
+                precondition(dialog.append(aside, to: help, catalog: catalog))
+                precondition(!dialog.finished && dialog.covered == progress && dialog.stalls == stalls && dialog.lastFocus == focus)
+                precondition(dialog.lastTutor?.example == aside.example && dialog.lastTutor?.translations.isEmpty == true)
+                precondition(dialog.addUser("Nice to meet you.", interface: "fr"))
+                let next = dialog.request(language: language, level: .a1, translateTo: "de")
+                precondition(next.explainIn == nil && next.target == "de" && next.lesson == lesson?.id)
+                precondition(!next.messages.contains { $0.text == question || $0.text == aside.text })
+                precondition(next.messages.contains { $0.text == "Good morning" })
+            }
+        }
+        print("OK · phrase deletion and persistence · 22 help languages · 505 uninterrupted dialogues")
+    }
+
     static func main() throws {
         let file = URL(fileURLWithPath: CommandLine.arguments[1])
         let catalog = try Catalog.load(file)
         try checkReadings(catalog, directory: file.deletingLastPathComponent())
         checkSignal()
         try ConversationTests.run(catalog)
+        try checkHelpAndDeletion(catalog)
         let pass = Reply(text: "Well done!", translation: "Ben fatto!", goalMet: true, levelMet: true, independent: true,
                          evidence: [1, 2, 3], focus: 0)
         let unfinished = Reply(text: "What else?", translation: "", goalMet: true, levelMet: false, independent: true)
