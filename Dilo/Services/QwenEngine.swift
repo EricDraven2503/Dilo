@@ -47,7 +47,7 @@ actor QwenEngine {
         #endif
     }
 
-    func reply(_ turn: QwenTurn) async throws -> Reply {
+    func generate(_ prompt: TutorPrompt) async throws -> String {
         #if os(iOS) && !targetEnvironment(simulator)
         await acquire()
         defer { release() }
@@ -65,32 +65,21 @@ actor QwenEngine {
             model = try await LLMModelFactory.shared.loadContainer(configuration: config)
         }
         guard let model else { throw TutorIssue.unavailable }
-        func generate(_ prompt: QwenTurn.Prompt, retry: Bool) async throws -> String {
-            try Task.checkCancellation()
-            let parameters = GenerateParameters(maxTokens: prompt.maxTokens,
-                                                temperature: retry ? 0.35 : prompt.temperature,
-                                                topP: 0.8, topK: 20, prefillStepSize: 128)
-            let reminder = retry ? "\nBe concise. Follow the requested language and format exactly." : ""
-            let messages: [Chat.Message] = prompt.history.map {
-                $0.role == "assistant" ? .assistant($0.text) : .user($0.text)
-            }
-            let chat = ChatSession(model, instructions: prompt.instructions + reminder, history: messages,
-                                   generateParameters: parameters, additionalContext: ["enable_thinking": false])
-            let output = try await chat.respond(to: prompt.input)
-            try Task.checkCancellation()
-            return output
+        try Task.checkCancellation()
+        let parameters = GenerateParameters(maxTokens: prompt.maxTokens, temperature: prompt.temperature,
+                                            topP: 0.8, topK: 20, prefillStepSize: 128)
+        func escaped(_ text: String) -> String {
+            text.replacingOccurrences(of: "<|", with: "‹|").replacingOccurrences(of: "|>", with: "|›")
+                .replacingOccurrences(of: "/think", with: "/ think")
         }
-
-        var grade: QwenTurn.Grade?
-        if let assessment = turn.assessment {
-            grade = turn.grade(try await generate(assessment, retry: false))
+        let messages: [Chat.Message] = prompt.history.map {
+            $0.role == "assistant" ? .assistant(escaped($0.text)) : .user(escaped($0.text))
         }
-        let prompt = turn.prompt(after: grade)
-        for attempt in 0..<2 {
-            let output = try await generate(prompt, retry: attempt > 0)
-            if let reply = turn.decode(output, grade: grade) { return reply }
-        }
-        throw TutorIssue.unavailable
+        let chat = ChatSession(model, instructions: prompt.instructions, history: messages,
+                               generateParameters: parameters, additionalContext: ["enable_thinking": false])
+        let output = try await chat.respond(to: escaped(prompt.input))
+        try Task.checkCancellation()
+        return output
         #else
         throw QwenFailure.unsupported
         #endif

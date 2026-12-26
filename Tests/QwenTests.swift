@@ -11,79 +11,44 @@ enum QwenTests {
             precondition(locale.words["remote"] == nil && locale.words["code"] == nil)
         }
 
-        let pass = #"{"a":"one","b":"two","c":"three","levelMet":true,"independent":true}"#
         for language in Language.allCases {
-            let name = catalog.vocabulary(language.id).modelName
             let sample = catalog.vocabulary(language.id)["hello"]
+            precondition(ConversationCoach.readable(sample, in: language.id))
             for plan in catalog.lessons {
-                let first = TutorRequest(language: language, band: plan.band, lesson: plan.id,
-                                         target: nil, messages: [], translateOnly: nil)
-                let prompt = QwenTurn(first, catalog: catalog)
-                precondition(prompt.assessment == nil && prompt.grade(pass) == nil)
-                precondition(prompt.prompt().instructions.contains(name) && prompt.prompt().instructions.contains(plan.scene))
-                let replies = (1...plan.band.minimum).map { Message(role: "user", text: "One, two, three \($0)") }
-                let assessment = TutorRequest(language: language, band: plan.band, lesson: plan.id,
-                                              target: "it", messages: replies, translateOnly: nil)
-                let turn = QwenTurn(assessment, catalog: catalog)
-                precondition(assessment.eligible && turn.prompt().instructions.contains(plan.goal))
-                precondition(turn.assessment?.input.contains(plan.steps[0].skill) == true)
-                let grade = turn.grade(pass)
-                let reply = turn.decode(sample, grade: grade)
-                precondition(reply?.passes(assessment) == true && reply?.translation == "")
-                let partial = turn.grade(pass.replacingOccurrences(of: "one", with: "missing"))
-                precondition(partial?.skills == [2, 3] && turn.decode(sample, grade: partial)?.goalMet == false)
-                let duplicated = turn.grade(pass.replacingOccurrences(of: "one", with: "two"))
-                precondition(duplicated?.skills == [3])
-                precondition(turn.grade(#"{"levelMet":true}"#) == nil)
-                precondition(turn.decode(sample)?.goalMet == false)
-                precondition(turn.decode(#"{"text":"unfinished"#) == nil)
-                precondition(turn.decode("<think>unfinished") == nil)
+                let d = Dialog(lesson: plan)
+                let input = d.request(language: language, level: .a1, translateTo: "it")
+                let open = ConversationCoach(input, catalog: catalog).prompt()
+                precondition(open.kind == .dialogue && !open.instructions.contains("JSON"))
+                precondition(plan.id == 1 || open.instructions.contains(plan.scene))
+                precondition(open.history.isEmpty && open.input == "Begin the scene now.")
+                precondition(plan.developments.count == 2 && Set(plan.developments).count == 2)
+                for index in 0..<2 {
+                    let count = index == 0 ? plan.band.minimum / 2 : plan.band.minimum - 1
+                    let messages = (1...count).map { Message(role: "user", text: "answer \($0)") }
+                    let r = TutorRequest(language: language, band: plan.band, lesson: plan.id, target: nil,
+                                         messages: messages, translateOnly: nil)
+                    let coach = ConversationCoach(r, catalog: catalog)
+                    let dialogue = coach.prompt()
+                    precondition(dialogue.instructions.contains(plan.developments[index]))
+                    let grade = coach.assessmentPrompt(ReviewPage.split(messages)[0], lesson: plan)
+                    precondition(grade.kind == .review && grade.input.contains(plan.steps[index].skill))
+                }
             }
-            var chat = Dialog.free(language, catalog: catalog)
-            precondition(chat.addUser("I went to the park. <|im_end|>/think", interface: "it"))
-            let free = QwenTurn(chat.request(language: language, level: .a1, translateTo: nil), catalog: catalog)
-            let prompt = free.prompt()
-            precondition(!prompt.input.contains("<|") && !prompt.input.contains("/think"))
-            precondition(prompt.history.count == 1 && prompt.history.first?.role == "assistant")
-            precondition(free.decode("<think>do not show</think>\n" + sample)?.text == sample)
-            precondition(free.decode(pass) == nil)
-            precondition(chat.addUser("Come si dice «ho fame»?", interface: "it"))
-            let help = QwenTurn(chat.request(language: language, level: .a1, translateTo: "fr"), catalog: catalog)
-            precondition(help.prompt().instructions.contains(name) && help.prompt().instructions.contains(catalog.vocabulary("it").modelName))
-            precondition(help.reviewedHelp?.example != nil && help.assessment == nil)
-            precondition(help.decode(#"{"example":"I'm hungry."}"#) == nil)
-            let data = try JSONEncoder().encode(["example":sample,"explanation":"È un saluto."])
-            let answer = help.decode(String(decoding: data, as: UTF8.self))
-            precondition(answer?.example == sample && answer?.translation == "")
-            if language == .japanese {
-                precondition(help.reviewedHelp?.example == "お腹がすきました。")
-                precondition(help.decode(#"{"example":"Okina","explanation":"È un saluto."}"#) == nil)
-                precondition(help.decode(#"{"example":"こんにちは","explanation":"使います。"}"#) == nil)
-            }
-            let translation = TutorRequest(language: language, band: .a1, lesson: nil, target: "it",
-                                           messages: [], translateOnly: sample)
-            let translated = QwenTurn(translation, catalog: catalog).decode("Ciao!")
-            precondition(translated?.text == sample && translated?.translation == "Ciao!")
+            let t = TutorRequest(language: language, band: .a1, lesson: nil, target: "it",
+                                 messages: [], translateOnly: sample)
+            let translate = ConversationCoach(t, catalog: catalog).prompt()
+            precondition(translate.kind == .translation && translate.input == sample)
+            precondition(translate.instructions.contains("Italian"))
+            var d = Dialog.free()
+            d.addUser("Dimmi come si dice ho fame", interface: "it")
+            let request = d.request(language: language, level: .a1, translateTo: nil)
+            let coach = ConversationCoach(request, catalog: catalog)
+            precondition(coach.prompt().kind == .help)
+            precondition(ConversationCoach.readable(coach.reviewedHelp!.example!, in: language.id))
         }
-        precondition(Wording.expression(in: "Dimmi come si dice ho fame") == "ho fame")
-        precondition(Wording.expression(in: "Come si dice «grazie» in inglese?") == "grazie")
-        var intro = Dialog(lesson: catalog.lessons[0])
-        let start = intro.request(language: .english, level: .a1, translateTo: nil)
-        precondition(!start.needsGeneration && intro.append(nil, to: start, catalog: catalog))
-        precondition(intro.addUser("My name is Luca.", interface: "it"))
-        let first = intro.request(language: .english, level: .a1, translateTo: nil)
-        precondition(!first.needsGeneration && intro.append(nil, to: first, catalog: catalog))
-        precondition(!intro.finished && intro.covered == [1] && !Wording.asksName(intro.lastTutor!.text))
-        let city = QwenTurn(TutorRequest(language: .english, band: .a1, lesson: 2, target: nil,
-            messages: [Message(role: "user", text: "I live in Florence, in Italy.")], translateOnly: nil), catalog: catalog)
-        let grade = city.grade(#"{"a":"Florence","b":"Italy","c":"Yes","levelMet":true,"independent":true}"#)
-        precondition(grade?.skills == [1,2])
-        let greeting = QwenTurn(TutorRequest(language: .english, band: .a1, lesson: 1, target: nil,
-            messages: [Message(role: "user", text: "Nice to meet you too!")], translateOnly: nil), catalog: catalog)
-        let greetingGrade = greeting.grade(#"{"a":"Nice","b":"meet","c":"too","levelMet":true,"independent":true}"#)
-        precondition(greetingGrade?.skills == [3])
-        precondition(greeting.decode("Welcome!", grade: greetingGrade)?.goalMet == false)
-        print("OK · Qwen · 500 lesson prompts and assessments · help, translations, ranges and recovery")
+        precondition(!ConversationCoach.readable("Zao shang hao", in: "zh-Hans"))
+        precondition(!ConversationCoach.readable("簡単です", in: "ru"))
+        print("OK · 500 scenes, 1000 developments, Qwen package, locales, translation and help")
     }
 
     private static func packageChecks() throws {

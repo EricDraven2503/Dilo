@@ -21,6 +21,34 @@ enum Wording {
         return nameQuestions.contains(where: { value.contains($0) })
     }
 
+    static func directQuestion(_ text: String) -> Bool {
+        if text.contains("?") || text.contains("？") { return true }
+        // Dictation can lose the question mark.
+        return text.range(of: #"(?i)(?:^|[.!]\s*)(?:how|when|where|why|who|what|which|can you|could you|would you|do you|are you|как|куда|когда|почему|где|сколько)\b|(?:吗|呢|咩|ですか|ますか)[。！]*$"#,
+                          options: .regularExpression) != nil
+    }
+
+    static func times(in text: String) -> [String] {
+        let pattern = #"(?i)(?<!\d)(?:[01]?\d|2[0-3])(?::[0-5]\d(?:\s*[ap]\.?m\.?)?|\s*(?:[ap]\.?m\.?|o'clock|時|点|點|час(?:а|ов)?))(?![\d\p{Latin}])"#
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }
+        return regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap {
+            Range($0.range, in: text).map { String(text[$0]) }
+        }
+    }
+
+    // A request to recall a settled time is different from a request to
+    // negotiate a new one. Only constrain the former, with one unambiguous time.
+    static func agreedTime(_ messages: [Message]) -> String? {
+        guard let latest = messages.last?.text, times(in: latest).isEmpty,
+              latest.range(of: #"(?i)(?:what time|when).*(?:agree|say|decide|again|settle|arrange)|во сколько.*(?:договор|решил)|(?:约好|約好|約咗|说好).*(?:几点|幾點)|何時.*(?:決め|約束|だっ)"#,
+                           options: .regularExpression) != nil else { return nil }
+        for message in messages.dropLast().suffix(4).reversed() {
+            let values = times(in: message.text)
+            if !values.isEmpty { return values.count == 1 ? values[0] : nil }
+        }
+        return nil
+    }
+
     private static func questions(_ text: String) -> [String] {
         let sentences = text.components(separatedBy: CharacterSet(charactersIn: ".!。！\n"))
         return sentences.flatMap { sentence in
@@ -59,31 +87,50 @@ enum Wording {
         }
     }
 
-    // These are positive clues for a very short first exchange, never a pass on their own.
-    static func introClues(_ text: String, language: Language) -> Set<Int> {
-        let value = text.lowercased().replacingOccurrences(of: "’", with: "'")
-        var found = Set<Int>()
-        let patterns: (String, String, String)
-        switch language {
-        case .english:
-            patterns = (#"\b(my name('s| is)|call me|(?:i'm|i am)(?!\s+(?:a|an|the|from|fine|well|happy|sorry|here|good|new|not|in|at|ready|doing|tired|glad)\b))\s+\p{L}"#,
-                        #"\b(and you|what about you|yours)\b"#,
-                        #"\b(hi|hello|hey|good (morning|evening|afternoon)|nice to meet|pleased to meet|likewise|you too)\b"#)
-        case .russian:
-            patterns = (#"(меня зовут|мо[её] имя)\s+\p{L}"#, #"а (тебя|вас|ты|вы)\b"#, "привет|здравств|познаком|очень приятно")
-        case .mandarin:
-            patterns = ("我叫|我的名字是|我姓", "你呢|您呢|你叫什么", "你好|您好|认识你|认识您")
-        case .cantonese:
-            patterns = ("我叫|我個名係|我姓", "你呢|你叫咩", "你好|識到你|幸會")
-        case .japanese:
-            patterns = ("と申します|私の名前は|私は.+です", "あなたは|そちらは|お名前", "こんにちは|初めまして|はじめまして|よろしく")
+    // A second question, a speaker label or an echoed question should not cost
+    // the learner an otherwise useful reply. Keep complete sentences only.
+    static func singleTurn(_ answer: String, past: [String], nameGiven: Bool,
+                           question: Bool, closing: Bool) -> String? {
+        var text = answer.replacingOccurrences(
+            of: #"(?i)^\s*(assistant|tutor|partner)\s*:\s*"#, with: "", options: .regularExpression)
+        if let next = text.range(of: #"(?im)^\s*(assistant|user|tutor|student|learner|partner)\s*:"#,
+                                 options: .regularExpression) {
+            text = String(text[..<next.lowerBound])
         }
-        func matches(_ pattern: String) -> Bool { value.range(of: pattern, options: .regularExpression) != nil }
-        if matches(patterns.0) { found.insert(1) }
-        if matches(patterns.1) || asksName(text) { found.insert(2) }
-        if matches(patterns.2) { found.insert(3) }
-        return found
+        text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        var choices = [String]()
+        if let mark = text.firstIndex(where: { "?？".contains($0) }) {
+            let through = String(text[...mark])
+            let prefix = text[..<mark]
+            if let boundary = prefix.lastIndex(where: { ".!。！\n".contains($0) }) {
+                choices.append(String(through[...boundary]).trimmingCharacters(in: .whitespacesAndNewlines))
+            } else if let comma = prefix.lastIndex(of: "，"), ["你呢", "你呢呀", "你呢啊", "您呢"].contains(String(prefix[prefix.index(after: comma)...])) {
+                choices.append(String(prefix[..<comma]) + "。")
+            }
+            let after = String(text[text.index(after: mark)...]).trimmingCharacters(in: .whitespacesAndNewlines)
+            if !closing {
+                if !after.contains("?") && !after.contains("？") { choices.insert(text, at: 0) }
+                else {
+                    // Often the first question merely echoes the student's words.
+                    let followups = after.split(whereSeparator: { "?？".contains($0) })
+                    if let last = followups.last, after.last == "?" || after.last == "？" {
+                        let followup = last.trimmingCharacters(in: .whitespacesAndNewlines) + (after.last == "?" ? "?" : "？")
+                        choices.insert(followup, at: 0)
+                    }
+                    // Preserve the response to their question or concern before a follow-up.
+                    if prefix.contains(where: { ".!。！".contains($0) }) { choices.insert(through, at: 0) }
+                    else { choices.append(through) }
+                }
+            }
+        } else if !question { choices = [text] }
+        return choices.first { value in
+            let key = key(value)
+            return !key.isEmpty && !["hi", "hello", "ok", "okay"].contains(key) &&
+                (!question || value.contains("?") || value.contains("？")) &&
+                (!nameGiven || !asksName(value)) && !repeats(value, in: past)
+        }
     }
+
 }
 
 extension Wording {
@@ -132,181 +179,5 @@ extension Wording {
             #" nasıl (?:denir|söylenir|derim))[？?。.!]*$"#
         return value.range(of: prefix, options: .regularExpression) != nil ||
             value.range(of: suffix, options: .regularExpression) != nil
-    }
-}
-
-extension Dialog {
-    // After two different hints, leave the last prompt visible and invite a new attempt.
-    func needsNewAnswer(_ text: String) -> Bool {
-        guard lesson != nil else { return false }
-        let recent = lines.reversed().lazy.filter { $0.user && $0.helpLanguage == nil }.prefix(3)
-        let key = Wording.key(text)
-        return recent.count == 3 && recent.allSatisfy { Wording.key($0.text) == key }
-    }
-}
-
-extension TutorRequest {
-    private var latest: String? {
-        guard translateOnly == nil, let last = messages.last, last.role == "user" else { return nil }
-        return last.text
-    }
-    private var previousTutor: [String] { messages.filter { $0.role == "assistant" }.map(\.text) }
-    private var attempts: [String] {
-        messages.filter { $0.role == "user" }.map { Wording.key($0.text) }.filter { !$0.isEmpty }
-    }
-    var repeated: Bool {
-        guard let latest else { return false }
-        let key = Wording.key(latest)
-        return key.isEmpty || messages.dropLast().contains { Wording.key($0.text) == key }
-    }
-    var eligible: Bool {
-        lesson != nil && latest != nil && !repeated && Set(attempts).count >= band.minimum
-    }
-
-    private var justGaveName: Bool {
-        guard lesson == 1, language == .english, let latest, !known.contains(2) else { return false }
-        return latest.lowercased().range(of: #"^\s*(my name( is|['’]s)|i am|i['’]m|call me)\s+[\p{L}.’' -]+\s*[!.]?\s*$"#,
-                                       options: .regularExpression) != nil
-    }
-
-    // A name alone has one unambiguous follow-up. Skip inference for that turn.
-    var needsGeneration: Bool {
-        if lesson == nil || translateOnly != nil { return true }
-        if repeated || (lesson == 1 && messages.isEmpty) { return false }
-        return !(justGaveName && known == [1] && covered.isEmpty)
-    }
-
-    var known: [Int] {
-        var result = Set(covered)
-        if lesson == 1, let latest, !repeated {
-            result.formUnion(Wording.introClues(latest, language: language))
-        }
-        return result.sorted()
-    }
-
-    // Preserve the newest reply and both ends of long turns. Bound the text instead of truncating each reply at 115 characters.
-    func boundedMessages(byteBudget: Int) -> [Message] {
-        var remaining = byteBudget
-        var recent: [Message] = []
-        for item in messages.reversed() {
-            if remaining < 72 { break }
-            let limit = min(remaining, recent.isEmpty ? 1200 : (recent.count == 1 ? 430 : 230))
-            let text: String
-            if item.text.utf8.count <= limit {
-                text = item.text
-            } else {
-                let bytes = item.text.utf8
-                let half = (limit - 5) / 2
-                let start = String(decoding: bytes.prefix(half), as: UTF8.self).trimmingCharacters(in: .init(charactersIn: "\u{FFFD}"))
-                let end = String(decoding: bytes.suffix(half), as: UTF8.self).trimmingCharacters(in: .init(charactersIn: "\u{FFFD}"))
-                text = start + " … " + end
-            }
-            recent.append(Message(role: item.role, text: text))
-            remaining -= text.utf8.count
-        }
-        return Array(recent.reversed())
-    }
-
-    func localInput(byteBudget: Int = 2300) throws -> String {
-        String(decoding: try JSONEncoder().encode(boundedMessages(byteBudget: byteBudget)), as: UTF8.self)
-    }
-
-    func instructions(in catalog: Catalog) -> String {
-        var rules = catalog.dialogueRules
-        let languageName = catalog.vocabulary(language.id).modelName
-        rules.append("Use only \(languageName) in text. CEFR \(band.rawValue). \(catalog.standards[band.rawValue] ?? "")")
-        if let plan = catalog.lesson(lesson) {
-            rules += catalog.lessonRules
-            rules.append("Your role: \(plan.scene) Learner goal: \(plan.goal)")
-            let skills = plan.steps.enumerated().map { i, step in
-                "\(i+1). \(known.contains(i+1) ? "DONE" : "check"): \(step.skill)"
-            }
-            rules.append(skills.joined(separator: "\n"))
-            if messages.isEmpty {
-                rules.append("Open in role. Invite ONE concrete response. Mark all skills and assessments false.")
-            } else {
-                rules.append("Continue the same scene. DONE items are settled, never ask them again. Assess the last reply before choosing your next move.")
-                if (repeated || stalls >= 1) && known.count < 3 {
-                    rules.append("The learner may be stuck. Previous focus \(lastFocus). Switch tactics: offer a short sentence starter, choice or clue for a missing skill. Never ask the same thing again.")
-                }
-                if eligible {
-                    rules.append("If all skills are demonstrated and levelMet and independent are true, answer any question, then close with brief specific praise and no question. Otherwise continue naturally.")
-                } else {
-                    rules.append("Record skills now, but do not close yet. More independent evidence is needed. Never ask for details already given.")
-                }
-            }
-        } else {
-            rules.append("Free conversation. Follow their interests and change topic naturally if stuck. No assessment. All flags false, focus 0.")
-        }
-        rules.append(target.map { "Translate the final text faithfully into \(catalog.vocabulary($0).modelName) in translation only." } ?? "Leave translation empty.")
-        return rules.joined(separator: "\n")
-    }
-
-    // Replace unusable turns before speech, display or translation. Never attach the old
-    // translation to a new line. StudyModel translates missing languages in the usual way.
-    func resolve(_ proposed: Reply?, catalog: Catalog) -> Reply? {
-        guard translateOnly == nil, proposed != nil || !needsGeneration else { return nil }
-        let plan = catalog.lesson(lesson)
-        let past = previousTutor
-        var earned = Set(known)
-        if let proposed, plan != nil, latest != nil, !repeated {
-            let reported = proposed.evidence ?? (proposed.goalMet ? [1, 2, 3] : [])
-            if !justGaveName { earned.formUnion(reported.filter { (1...3).contains($0) }) }
-        }
-        let complete = plan != nil && earned.count == 3
-        let passed = complete && eligible && proposed?.levelMet == true &&
-            proposed?.independent == true && proposed?.goalMet == true
-        let intro = lesson == 1
-        let firstNameExchange = intro && !covered.contains(2) && earned.contains(2)
-        let freshName = intro && earned.contains(1) && !earned.contains(2) && !covered.contains(1)
-        let opening = intro && messages.isEmpty
-        if let proposed, needsGeneration, !firstNameExchange, !freshName {
-            let focus = proposed.focus ?? 0
-            let asks = proposed.text.contains("?") || proposed.text.contains("？")
-            let asksAgain = intro && earned.contains(1) && Wording.asksName(proposed.text)
-            let settled = focus != 0 && (earned.contains(focus) || (focus == lastFocus && stalls >= 1))
-            if !asksAgain && !settled && !(passed && asks) && !Wording.repeats(proposed.text, in: past) {
-                return Reply(text: proposed.text, translation: proposed.translation, goalMet: complete && proposed.goalMet,
-                             levelMet: proposed.levelMet, independent: proposed.independent,
-                             evidence: earned.sorted(), focus: focus)
-            }
-        }
-
-        var options = [(String, Int)]()
-        if opening {
-            options.append(("open", 1))
-        } else if passed {
-            if firstNameExchange { options.append(("samDone", 0)) }
-            if intro { options.append(("introDone", 0)) }
-            options.append(("finish", 0))
-        } else if let plan {
-            if firstNameExchange { options.append(("nameReply", 0)) }
-            if intro && earned.contains(1) && !earned.contains(2) {
-                options += [("askName", 2), ("nameHint", 2), ("askAgain", 2)]
-            }
-            for (i, step) in plan.steps.enumerated() where !earned.contains(i+1) {
-                options.append((step.cue, i+1))
-            }
-            let extras: [String]
-            switch band {
-            case .a1: extras = ["simple", "response", "extend"]
-            case .a2: extras = ["shortExample", "reason", "extend"]
-            case .b1: extras = ["example", "alternative", "effect", "revisit"]
-            case .b2: extras = ["counter", "trade", "condition", "revisit"]
-            case .c1: extras = ["qualify", "perspective", "reframe", "revisit"]
-            }
-            let completedCues = Set(earned.map { plan.steps[$0-1].cue })
-            options += extras.filter { !completedCues.contains($0) }.map { ($0, 0) }
-        } else {
-            options = [("extend", 0), ("free", 0), ("example", 0), ("feel", 0)]
-        }
-        for (cue, nextFocus) in options {
-            guard let phrases = catalog.cues[cue], let text = phrases[language.id],
-                  !Wording.repeats(text, in: past) else { continue }
-            return Reply(text: text, translation: target.flatMap { phrases[$0] } ?? "",
-                         goalMet: passed, levelMet: passed, independent: passed,
-                         evidence: earned.sorted(), focus: nextFocus)
-        }
-        return nil
     }
 }

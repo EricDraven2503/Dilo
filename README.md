@@ -37,24 +37,30 @@ Dilo usa la [conversione MLX a 4 bit](https://huggingface.co/mlx-community/Qwen3
 - Il dizionario mantiene intestazione, schede e posizione di scorrimento al cambio tra corso e frasi salvate.
 - Il segnalibro memorizza l’ultima frase del tuo messaggio o della trascrizione, mantenendo punteggiatura e maiuscole. Una frase viene salvata una sola volta per intervento. Il dizionario ABC apre il corso e le frasi della lingua attiva. In **Frasi salvate** scorri da destra a sinistra e tocca **Elimina**. Uno scorrimento completo elimina subito la sola voce selezionata.
 - Il corso comprende 20 conversazioni per livello. Ogni livello accetta le lezioni in ordine libero. Il passaggio al livello seguente avviene dopo aver completato tutte le 20 lezioni del precedente. Le lezioni anticipate rimangono verdi. Dopo la centesima il livello massimo resta C1.
-- Per superare una lezione devi dimostrare le tre abilità della scena, anche in ordine diverso o in una sola risposta. Il tutor valuta inoltre la lingua e l’autonomia. Il conteggio dei messaggi da solo non assegna il superamento. La valutazione è indicativa e non conferisce certificazioni.
-- Il cambio di lingua conserva i dialoghi nella sessione. Impostazioni, risultati e frasi salvate persistono anche dopo la chiusura. Il dialogo libero e quello di studio restano separati. Scegliere una nuova lezione riavvia la pratica guidata.
+- In **Dialogo libero** cominci tu. Puoi cambiare argomento e proseguire senza punteggio o limite di turni. Ogni lingua ha una chat libera e un tentativo separato per ciascuna lezione in corso.
+- Se un passaggio è poco chiaro, tocca **Riformula la domanda**. Il tutor prova a fare una domanda più semplice sullo stesso argomento. In caso di successo sostituisce l’ultima battuta, conservando la bozza e il punteggio. L’altoparlante serve a riascoltare la stessa frase.
+- Durante l’attesa puoi interrompere la risposta con la **×**. Dopo un’interruzione, **Riprova** invia di nuovo il messaggio con istruzioni diverse. Puoi anche chiudere l’avviso e aggiungere una precisazione. Fino alla risposta del tutor, più invii consecutivi contano come un unico intervento. Se manca solo la traduzione, **Riprova** ritenta esclusivamente quella.
+- Apri una lezione con **Riprendi** per tornare alla conversazione in corso. La freccia accanto al contatore permette di ricominciare da capo dopo la conferma. Un tentativo già concluso si può ripetere senza perdere il completamento precedente.
 
 ## Come si svolge una lezione
 
-I 100 scenari sono condivisi tra le lingue. Ogni voce di `Dilo/Resources/Catalog.json` specifica il ruolo, una situazione concreta e tre abilità osservabili. La lezione ricorda quelle già dimostrate anche quando i primi messaggi non rientrano più nel contesto inviato al tutor. I progressi nella singola conversazione sono temporanei. I completamenti restano salvati come prima.
+I 100 scenari di `Dilo/Resources/Catalog.json` contengono ciascuno un ruolo, tre obiettivi osservabili e due possibili sviluppi. La stessa logica guida Apple Intelligence e Qwen sia a voce sia in chat. Il modello genera le battute a partire dalle parole dell’allievo. Per le domande dirette ha priorità la risposta alla domanda. Se propone una battuta ripetuta o inutilizzabile, Dilo riprova con una richiesta più breve e mirata.
 
-| Livello | Minimo di risposte distinte | Come si sviluppa lo scambio |
-| --- | ---: | --- |
-| A1 | 1 | Una richiesta alla volta, parole comuni e frasi brevi. |
-| A2 | 2 | Una scelta, un motivo o un breve racconto collegato. |
-| B1 | 3 | Un imprevisto a cui reagire con una spiegazione. |
-| B2 | 4 | Un’obiezione da discutere, con priorità e compromessi. |
-| C1 | 5 | Una sfumatura implicita, un cambio di prospettiva o di registro. |
+Il contatore mostra gli interventi effettuati e il limite della lezione. Il modello valuta lo scambio in momenti precisi. Le spiegazioni richieste con «Come si dice…?» e le riformulazioni restano fuori dal conteggio.
 
-Le soglie sono minimi. Il tutor può proseguire finché manca un’abilità o serve altra pratica. In caso di domanda ripetuta, la stessa logica in voce e in chat sceglie un aiuto per ciò che manca. Ripetere tre volte la stessa risposta porta a un suggerimento di riformulazione al quarto invio identico. Il dialogo libero resta senza valutazione.
+| Livello | Controlli dopo gli interventi | Obiettivo |
+| --- | --- | --- |
+| A1 | 6, 8, 10 | Usare parole comuni e frasi brevi in una situazione concreta. |
+| A2 | 8, 11, 14 | Collegare una scelta a una ragione o a un breve racconto. |
+| B1 | 12, 15, 18 | Raccontare un’esperienza e reagire a un imprevisto. |
+| B2 | 16, 20, 24 | Discutere un’obiezione e considerare un compromesso. |
+| C1 | 20, 25, 30 | Riconoscere una sfumatura e adattare registro o prospettiva. |
 
-Per collaudare **Presentarsi** in inglese, rispondi “My name is Luca.” Il tutor dovrebbe lasciarti chiedere il suo nome. Se ripeti la risposta, prova a seguire il suggerimento “And you?”. Dopo la risposta del compagno puoi dire “Nice to meet you!”. Per una prova più lunga, apri **Un treno cancellato** e confronta due percorsi prima di spiegare il tuo orario e proporre un’alternativa. Cambia fra voce e chat durante la prova e controlla che le risposte precedenti restino nella stessa conversazione.
+Per passare servono almeno tanti interventi distinti quanti ne indica il primo controllo, con esempi verificabili delle tre abilità, un livello adeguato e risposte autonome. Le ripetizioni identiche e le copie delle battute precedenti fanno avanzare il contatore senza dare credito. Solo una prova superata rende verde la lezione.
+
+Al limite il tentativo si chiude comunque. **Da ripetere** indica che manca almeno un requisito. **Valutazione non disponibile** indica che il tutor non ha potuto produrre una valutazione valida. Quando disponibile, il commento finale appare nella lingua di studio. La valutazione è indicativa e può contenere errori.
+
+Per collaudare **Presentarsi**, rispondi «My name is Luca», saluta il compagno e fagli una domanda pertinente. Segui le sue risposte. Prova anche a chiedere una riformulazione, uscire e rientrare, interrompere la generazione e passare dalla voce alla chat. La prima risposta da sola non può concludere la lezione.
 
 ## Letture e pronuncia
 
@@ -66,15 +72,15 @@ Per il cantonese il progetto include un adattamento dei dati aperti di [rime-can
 
 Il riconoscimento vocale usa Speech e privilegia il dispositivo. Se necessario il sistema può inviare audio ad Apple per il riconoscimento. La disponibilità di dettatura e voci dipende dalla configurazione di iOS, dalla lingua e dalla rete. Se una voce manca, usa la chat o installa la voce nelle impostazioni di accessibilità di iPhone.
 
-Le risposte, le traduzioni e le valutazioni di Qwen vengono generate sul dispositivo. Per ogni risposta Dilo prepara una sessione con una porzione degli ultimi 16 messaggi. Durante il corso valuta separatamente le parole dell’allievo e scarta le citazioni assenti o duplicate. Dopo una semplice presentazione come «My name is Luca» usa un suggerimento del corso. Per sei richieste comuni in italiano, tra cui «ho fame» e «vorrei un tavolo per due», Dilo include esempi già preparati nelle cinque lingue. Per le altre espressioni interroga il modello, che può sbagliare il significato o la lingua.
+Entrambi i tutor generano le risposte sul dispositivo. Per le conversazioni lunghe Dilo conserva nel contesto l’apertura, alcuni passaggi precedenti e i messaggi recenti. Il tutor può dimenticare dettagli o interpretare male un’intenzione. Per valutare legge l’intero tentativo in una o più parti, abbinando le domande alle risposte. Dilo controlla che le citazioni provengano dall’allievo. Per sei richieste comuni in italiano, tra cui «ho fame» e «vorrei un tavolo per due», Dilo include esempi già preparati nelle cinque lingue. Per le altre espressioni interroga il modello, che può sbagliare il significato o la lingua.
 
 Il download contatta Hugging Face e la relativa rete di distribuzione dei file. Il testo delle conversazioni non viene inviato a Hugging Face. Il modello resta nei dati dell’app, escluso dal backup.
 
-**Svuota la cache** rimuove traduzioni e letture temporanee e la cache URL. Per recuperare lo spazio del modello usa **Elimina · Qwen 3**. I dialoghi conservano fino a 80 messaggi ciascuno in memoria. Il passaggio dalla vecchia versione conserva progressi, lingue e frasi e rimuove l’abbinamento precedente dall’iPhone. Eventuali sessioni aperte in precedenza sul computer vanno gestite separatamente.
+**Svuota la cache** rimuove traduzioni e letture temporanee e la cache URL. Per recuperare lo spazio del modello usa **Elimina · Qwen 3**. Dilo salva localmente testo e bozze delle chat libere e delle lezioni in corso in file protetti, esclusi dal backup. Ogni dialogo libero conserva fino a 80 messaggi. Le registrazioni audio e le traduzioni non entrano nei file delle chat. Una lezione conclusa esce dall’archivio. **Impostazioni → Cancella tutte le chat** rimuove le conversazioni di tutte le lingue, lasciando intatti progressi, frasi salvate e modello. Il passaggio dalla vecchia versione conserva progressi, lingue e frasi e rimuove l’abbinamento precedente dall’iPhone. Eventuali sessioni aperte in precedenza sul computer vanno gestite separatamente.
 
 ## Verifiche
 
-Su Mac esegui `sh Tests/check.sh`. Lo script verifica la sintassi, le 500 combinazioni di lingua e lezione, i 1.500 recuperi mirati, le richieste di aiuto in 22 lingue, l’eliminazione delle frasi, la compatibilità con i vecchi dati e le regole di download e valutazione di Qwen. Le prove automatiche usano risposte di esempio. Il simulatore verifica l’interfaccia con il motore MLX disattivato. Per compilare anche l’app completa destinata al dispositivo usa `bash Scripts/build.sh`.
+Su Mac esegui `sh Tests/check.sh`. Lo script verifica la sintassi, le 500 combinazioni di lingua e lezione, 1.500 tentativi simulati con tre esiti, i recuperi da errori e scadenze, la riapertura delle chat, le richieste di aiuto in 22 lingue, l’eliminazione delle frasi, la compatibilità con i vecchi dati e le regole di download e valutazione di Qwen. Le prove automatiche usano risposte di esempio. Il simulatore verifica l’interfaccia con il motore MLX disattivato. Per compilare anche l’app completa destinata al dispositivo usa `bash Scripts/build.sh`.
 
 Su iPhone prova a interrompere e riprendere il download, riavvia l’app, invia un messaggio offline e cambia tutor durante un dialogo. Verifica che l’eliminazione del modello mantenga le frasi e i livelli.
 

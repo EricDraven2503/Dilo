@@ -13,6 +13,7 @@ struct Room: View {
     @State private var started = false
     @State private var lastTutorRevision = 0
     @State private var lastTarget = ""
+    @State private var restartLesson = false
 
     var body: some View {
         GeometryReader { geometry in
@@ -23,6 +24,20 @@ struct Room: View {
                     lessonTitle(lesson)
                 }
                 if vocal { listener(compact: compact) } else { transcript }
+                if model.busy {
+                    HStack(spacing: 10) {
+                        ProgressView()
+                        Text(w["thinking"]).font(.footnote).foregroundStyle(Color.muted)
+                        RoundButton(symbol: "xmark", label: w["stop"], size: 44) { model.stopReply() }
+                    }
+                } else if !recording && model.issue == nil && (model.needsReply || model.dialog.canRephrase) {
+                    Button { model.askAgain() } label: {
+                        Label(w[model.needsReply ? "retry" : "askAgain"],
+                              systemImage: model.needsReply ? "arrow.clockwise" : "arrow.triangle.2.circlepath")
+                            .font(.footnote.weight(.medium)).foregroundStyle(Color.muted)
+                            .frame(minHeight: 44).contentShape(Rectangle())
+                    }.buttonStyle(Press())
+                }
                 if let issue = model.issue { issueView(issue) }
                 if model.dialog.finished {
                     completion
@@ -74,7 +89,13 @@ struct Room: View {
             started = true
             lastTutorRevision = model.tutorRevision
             lastTarget = model.settings.target
-            if vocal { model.replay() }
+            model.resume()
+        }
+        .confirmationDialog(w["restart"], isPresented: $restartLesson, titleVisibility: .visible) {
+            Button(w["restart"], role: .destructive) {
+                if let lesson = model.dialog.lesson { model.start(lesson, restart: true) }
+            }
+            Button(w["no"], role: .cancel) {}
         }
         .sensoryFeedback(.success, trigger: model.book.passed.count)
         .sensoryFeedback(.selection, trigger: model.book.phrases.count)
@@ -102,14 +123,22 @@ struct Room: View {
     }
 
     private func lessonTitle(_ lesson: Lesson) -> some View {
-        Button { typing = false; model.panel = .course } label: {
-            HStack(spacing: 9) {
-                Badge(band: lesson.band, size: 29)
-                Text(String(format: "%02d", lesson.id)).foregroundStyle(Color.muted)
-                Text(w.title(lesson)).lineLimit(2).multilineTextAlignment(.leading)
-                Image(systemName: "chevron.down").font(.caption2)
-            }.font(.subheadline.weight(.medium)).frame(minHeight: 38)
-        }.buttonStyle(Press()).padding(.horizontal, 18)
+        HStack(spacing: 6) {
+            Button { typing = false; model.panel = .course } label: {
+                HStack(spacing: 9) {
+                    Badge(band: lesson.band, size: 29)
+                    Text(String(format: "%02d", lesson.id)).foregroundStyle(Color.muted)
+                    Text(w.title(lesson)).lineLimit(2).multilineTextAlignment(.leading)
+                    Image(systemName: "chevron.down").font(.caption2)
+                }.font(.subheadline.weight(.medium)).frame(minHeight: 38)
+            }.buttonStyle(Press())
+            Spacer(minLength: 0)
+            Text("\(model.dialog.turns)/\(lesson.band.maximum)")
+                .font(.caption.monospacedDigit()).foregroundStyle(Color.muted)
+            if !model.dialog.finished {
+                RoundButton(symbol: "arrow.counterclockwise", label: w["restart"], size: 44) { restartLesson = true }
+            }
+        }.padding(.horizontal, 18)
     }
 
     private func listener(compact: Bool) -> some View {
@@ -123,16 +152,17 @@ struct Room: View {
                         if voice.phase == .listening { voice.stopListening() }
                         else if !recording { model.replay() }
                     }
-                    .disabled(model.busy || voice.phase == .permission || voice.phase == .finishing || model.dialog.lastTutor == nil)
+                    .disabled(model.busy || voice.phase == .permission || voice.phase == .finishing ||
+                              (!recording && model.dialog.lines.last?.user != false))
                     .frame(height: max(68, min(208, geo.size.height * 0.46)))
-                    if model.busy {
-                        ProgressView().frame(height: 50).accessibilityLabel(Text(w["thinking"]))
-                    } else if recording {
+                    if recording {
                         if voice.partial.isEmpty {
                             Text(w["listening"]).font(.title3.weight(.medium))
                         } else {
                             spokenPhrase(voice.partial, translation: nil, code: voice.listeningCode)
                         }
+                    } else if let line = model.dialog.lines.last, line.user {
+                        spokenPhrase(line.text, translation: nil, code: line.helpLanguage)
                     } else if let line = model.dialog.lastTutor {
                         spokenPhrase(line.text, translation: model.translation(for: line), code: line.helpLanguage)
                         if let example = line.example {
@@ -142,8 +172,12 @@ struct Room: View {
                             Image(systemName: voice.phase == .speaking ? "stop.fill" : "speaker.wave.2")
                                 .font(.system(size: 17, weight: .medium)).foregroundStyle(Color.muted)
                                 .frame(width: 44, height: 44).contentShape(Circle())
-                        }.buttonStyle(Press()).accessibilityLabel(Text(w[voice.phase == .speaking ? "stop" : "listen"]))
+                        }.buttonStyle(Press()).disabled(model.busy)
+                            .accessibilityLabel(Text(w[voice.phase == .speaking ? "stop" : "listen"]))
+                    } else if !model.busy && !model.needsReply {
+                        Text(w["tap"]).font(.title3).foregroundStyle(Color.muted)
                     }
+                    reviewNote
                     Spacer(minLength: 0)
                 }
                 .multilineTextAlignment(.center)
@@ -199,7 +233,7 @@ struct Room: View {
                         .frame(maxWidth: .infinity, alignment: line.user ? .trailing : .leading)
                         .textSelection(.enabled)
                     }
-                    if model.busy { ProgressView().frame(maxWidth: .infinity, alignment: .leading) }
+                    reviewNote
                     Color.clear.frame(height: 1).id("end")
                 }.padding(.horizontal, 20).padding(.top, 10)
             }
@@ -227,11 +261,33 @@ struct Room: View {
         }.padding(.horizontal, 18)
     }
 
+    @ViewBuilder private var reviewNote: some View {
+        if model.dialog.finished, let review = model.dialog.review, !review.feedback.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(review.feedback)
+                if let reading = Romanization.reading(review.feedback, code: model.language.id) { Text(reading) }
+            }.font(.subheadline).foregroundStyle(Color.white).padding(14)
+                .background(Color.surface, in: RoundedRectangle(cornerRadius: 18))
+                .padding(.horizontal, 12).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
     private var completion: some View {
-        HStack {
-            Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.complete)
-            Text(w["done"]).font(.headline)
+        let result = model.dialog.outcome ?? .ungraded
+        return HStack(spacing: 9) {
+            Image(systemName: result == .passed ? "checkmark.circle.fill" :
+                    (result == .practice ? "arrow.clockwise.circle" : "questionmark.circle"))
+                .foregroundStyle(result == .passed ? Color.complete : Color.muted)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(w[result.rawValue]).font(.headline)
+                if let review = model.dialog.review {
+                    Text("\(w["skills"]) \(review.evidence.count)/3").font(.caption).foregroundStyle(Color.muted)
+                }
+            }
             Spacer()
+            RoundButton(symbol: "arrow.counterclockwise", label: w["restart"], size: 44) {
+                if let lesson = model.dialog.lesson { model.start(lesson, restart: true) }
+            }
             RoundButton(symbol: "list.bullet", label: w["course"], size: 44) { model.panel = .course }
         }.padding(.horizontal, 24).onAppear { typing = false }
     }
@@ -240,12 +296,12 @@ struct Room: View {
         let settings = issue == .configure || issue == .helpUnavailable || issue == .qMissing || issue == .qUnsupported
         return HStack(spacing: 8) {
             Text(w[issue.rawValue]).font(.footnote).frame(maxWidth: .infinity, alignment: .leading)
-            if settings || model.needsReply || issue == .unavailable {
+            if settings || model.needsReply || issue == .replyInterrupted || issue == .translationFailed || issue == .qMemory {
                 RoundButton(symbol: settings ? "gearshape" : "arrow.clockwise",
                             label: w[settings ? "settings" : "retry"], size: 44) {
                     typing = false
                     if settings { model.panel = .settings } else { model.retry() }
-                }
+                }.disabled(model.busy || recording)
             }
             RoundButton(symbol: "xmark", label: w["close"], size: 44) { model.dismissIssue() }
         }.padding(.horizontal, 20)
@@ -339,9 +395,9 @@ struct Room: View {
     }
     private var hint: String {
         if let result = model.feedback { return w[result] }
-        if model.dialog.finished { return w["done"] }
+        if let result = model.dialog.outcome { return w[result.rawValue] }
         if model.busy { return w["thinking"] }
-        if model.needsReply { return w["retry"] }
+        if recording { return w["stop"] }
         if !vocal { return w["textMode"] }
         if !recording && model.settings.interface != model.language.id { return w["tapHelp"] }
         return w[recording ? "stop" : "tap"]

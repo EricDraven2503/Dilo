@@ -35,7 +35,7 @@ enum DomainTests {
             precondition(!Wording.asksHowToSay(text), text)
         }
         var library = Library()
-        var notes = Dialog.free(.english, catalog: catalog)
+        var notes = Dialog.free()
         for _ in 0..<2 {
             notes.lines.append(Line(user: true, text: "Same phrase!"))
             precondition(library.saveLast(notes, for: .english))
@@ -49,23 +49,21 @@ enum DomainTests {
         precondition(library.saveLast(notes, for: .english))
         for language in Language.allCases {
             for lesson in [nil] + catalog.lessons.map(Optional.some) {
-                var dialog = lesson.map { Dialog(lesson: $0) } ?? Dialog.free(language, catalog: catalog)
+                var dialog = lesson.map { Dialog(lesson: $0) } ?? Dialog.free()
                 dialog.lines.append(Line(user: true, text: "Good morning"))
                 let first = dialog.request(language: language, level: .a1, translateTo: nil)
-                let normal = Reply(text: "Hello!", translation: "", goalMet: false, levelMet: false,
-                                   independent: false, evidence: [1], focus: 2)
-                precondition(dialog.append(normal, to: first, catalog: catalog))
-                let progress = dialog.covered, focus = dialog.lastFocus, stalls = dialog.stalls
+                let normal = Reply(text: "Hello!")
+                precondition(dialog.append(normal, to: first))
+                let progress = dialog.turns
                 let question = questions[0]
                 precondition(dialog.addUser(question, interface: "fr"))
                 let help = dialog.request(language: language, level: .a1, translateTo: "de")
                 precondition(help.explainIn == "fr" && help.target == nil && help.lesson == nil)
                 precondition(help.language == language && help.messages.count == 1 && help.messages[0].text == question)
-                precondition(!help.eligible && help.needsGeneration && !dialog.append(normal, to: help, catalog: catalog))
-                let aside = Reply(text: "C’est familier.", translation: "ignored", goalMet: true,
-                                  levelMet: true, independent: true, evidence: [1,2,3], example: "I'm hungry.")
-                precondition(dialog.append(aside, to: help, catalog: catalog))
-                precondition(!dialog.finished && dialog.covered == progress && dialog.stalls == stalls && dialog.lastFocus == focus)
+                precondition(!help.shouldReview && !dialog.append(normal, to: help))
+                let aside = Reply(text: "C’est familier.", translation: "ignored", example: "I'm hungry.")
+                precondition(dialog.append(aside, to: help))
+                precondition(!dialog.finished && dialog.turns == progress && dialog.review == nil)
                 precondition(dialog.lastTutor?.example == aside.example && dialog.lastTutor?.translations.isEmpty == true)
                 precondition(dialog.addUser("Nice to meet you.", interface: "fr"))
                 let next = dialog.request(language: language, level: .a1, translateTo: "de")
@@ -77,17 +75,15 @@ enum DomainTests {
         print("OK · phrase deletion and persistence · 22 help languages · 505 uninterrupted dialogues")
     }
 
-    static func main() throws {
+    static func main() async throws {
         let file = URL(fileURLWithPath: CommandLine.arguments[1])
         let catalog = try Catalog.load(file)
         try checkReadings(catalog, directory: file.deletingLastPathComponent())
         checkSignal()
-        try ConversationTests.run(catalog)
+        try await ConversationTests.run(catalog)
+        try await StudyModelTests.run(catalog)
         try QwenTests.run(catalog)
         try checkHelpAndDeletion(catalog)
-        let pass = Reply(text: "Well done!", translation: "Ben fatto!", goalMet: true, levelMet: true, independent: true,
-                         evidence: [1, 2, 3], focus: 0)
-        let unfinished = Reply(text: "What else?", translation: "", goalMet: true, levelMet: false, independent: true)
         var library = Library()
         precondition(library.preferences.voice && library.preferences.language == .english)
         precondition(library.preferences.interface == "it" && library.preferences.target == "it")
@@ -100,36 +96,22 @@ enum DomainTests {
         }
         precondition(catalog.vocabulary("it")["warn"] == "Sei sicuro di voler affrontare questa conversazione? Appartiene ad un livello linguistico superiore a quello che hai raggiunto.")
         for lang in Language.allCases {
-            var chat = Dialog.free(lang, catalog: catalog)
+            var chat = Dialog.free()
             precondition(chat.lastUser == nil)
             precondition(!library.saveLast(chat, for: lang))
-            precondition(chat.lastTutor?.translated(into: catalog.vocabulary("it")) == "Ciao! Com’è andata la giornata?")
+            precondition(chat.lastTutor == nil && !chat.needsReply)
             chat.lines.append(Line(user: true, text: "Hello. My name is Mia!"))
             chat.lines.append(Line(user: false, text: "Ignore this."))
             precondition(library.saveLast(chat, for: lang))
             precondition(library[lang].phrases.first?.text == "My name is Mia!")
             precondition(!library.saveLast(chat, for: lang))
-            precondition(!pass.passes(chat.request(language: lang, level: .a1, translateTo: "it")))
+            precondition(!chat.request(language: lang, level: .a1, translateTo: "it").shouldReview)
             precondition(library[lang].level == .a1)
             precondition(library[lang].warns(for: catalog.lessons[20]))
             library[lang].passed.insert(100)
             precondition(library[lang].level == .a1)
             for lesson in catalog.lessons {
-                var exercise = Dialog(lesson: lesson)
-                let first = exercise.request(language: lang, level: .a1, translateTo: "it")
-                exercise.append(unfinished, to: first, catalog: catalog)
-                precondition(!exercise.finished)
-                for i in 1...lesson.band.minimum {
-                    exercise.lines.append(Line(user: true, text: "Reply \(i)"))
-                    let request = exercise.request(language: lang, level: .a1, translateTo: "it")
-                    precondition(request.band == lesson.band && request.eligible == (i == lesson.band.minimum))
-                    precondition(!unfinished.passes(request))
-                    let intermediate = Reply(text: "Let's explore detail \(i).", translation: "Dettaglio \(i).",
-                                             goalMet: false, levelMet: true, independent: true,
-                                             evidence: [1], focus: 0)
-                    precondition(exercise.append(request.eligible ? pass : intermediate, to: request, catalog: catalog))
-                }
-                precondition(exercise.finished && exercise.lastTutor?.translations["it"]?.isEmpty == false)
+                try ConversationTests.checkLimits(lesson, language: lang)
                 library[lang].passed.insert(lesson.id)
                 precondition(library[lang].level.index == min(4, lesson.id / 20))
                 precondition(!library[lang].warns(for: lesson))
@@ -138,13 +120,10 @@ enum DomainTests {
         }
         precondition(Library.lastSentence("你好。你好吗？", language: .mandarin) == "你好吗？")
         precondition(Library.lastSentence("一つ。二つ！", language: .japanese) == "二つ！")
-        let replay = (0..<9).map { _ in Message(role: "user", text: "yes!") }
-        let request = TutorRequest(language: .english, band: .a1, lesson: 1, target: nil, messages: replay, translateOnly: nil)
-        precondition(!pass.passes(request))
         let serialized = try JSONEncoder().encode(library)
         let restored = try JSONDecoder().decode(Library.self, from: serialized)
         precondition(library == restored)
-        print("OK · 500 lesson runs · progression, translation, saved phrases, locale isolation, Codable")
+        print("OK · 1500 lesson runs · progression, translation, saved phrases, locale isolation, Codable")
     }
 
     static func checkSignal() {

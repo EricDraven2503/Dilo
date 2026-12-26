@@ -117,6 +117,7 @@ struct LibraryView: View {
     }
     private func row(_ lesson: Lesson) -> some View {
         let done = model.book.passed.contains(lesson.id)
+        let resume = model.canResume(lesson)
         let color: Color = done ? .complete : .incomplete
         return Button {
             if model.book.warns(for: lesson) { pending = lesson } else { model.start(lesson) }
@@ -124,7 +125,12 @@ struct LibraryView: View {
             HStack(spacing: 13) {
                 Text(String(format: "%02d", lesson.id)).font(.system(.footnote, design: .rounded, weight: .bold))
                     .foregroundStyle(color).frame(width: 33, height: 33).background(color.opacity(0.15), in: Circle())
-                Text(w.title(lesson)).font(.body.weight(.medium)).multilineTextAlignment(.leading)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(w.title(lesson)).font(.body.weight(.medium)).multilineTextAlignment(.leading)
+                    if resume {
+                        Label(w["qResume"], systemImage: "play.fill").font(.caption).foregroundStyle(Color.muted)
+                    }
+                }
                 Spacer(minLength: 4)
                 Image(systemName: done ? "checkmark.circle.fill" : "circle").foregroundStyle(color)
             }
@@ -161,6 +167,7 @@ struct LibraryView: View {
 struct SettingsView: View {
     @ObservedObject var model: StudyModel
     @State private var tutorEditor = false
+    @State private var confirmClear = false
     private var w: Vocabulary { model.words }
     var body: some View {
         VStack(spacing: 0) {
@@ -200,6 +207,13 @@ struct SettingsView: View {
                         }
                     }
                     .accessibilityValue(Text(model.feedback == "cleared" ? w["cleared"] : ""))
+                    Button(role: .destructive) { confirmClear = true } label: {
+                        Label(w["clearChats"], systemImage: "bubble.left.and.bubble.right")
+                    }
+                    .confirmationDialog(w["clearChats"], isPresented: $confirmClear, titleVisibility: .visible) {
+                        Button(w["delete"], role: .destructive) { model.clearChats() }
+                        Button(w["no"], role: .cancel) {}
+                    }
                 }.listRowBackground(Color.surface)
             }.scrollContentBackground(.hidden).listSectionSpacing(20)
         }.sheet(isPresented: $tutorEditor) {

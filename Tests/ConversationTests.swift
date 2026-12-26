@@ -1,126 +1,188 @@
 import Foundation
 
+private actor Script {
+    private var outputs: [String]
+    private(set) var prompts: [TutorPrompt] = []
+    init(_ values: [String]) { outputs = values }
+    func generate(_ prompt: TutorPrompt) throws -> String {
+        prompts.append(prompt)
+        guard !outputs.isEmpty else { throw ConversationFailure.invalidResponse }
+        return outputs.removeFirst()
+    }
+}
+
 enum ConversationTests {
-    static func reply(_ text: String, _ evidence: [Int] = [], focus: Int = 0, pass: Bool = false) -> Reply {
-        Reply(text: text, translation: "Original translation", goalMet: pass, levelMet: pass,
-              independent: pass, evidence: evidence, focus: focus)
+    private static let pass = LessonReview(evidence: [1:1, 2:2, 3:3], levelMet: true, independent: true, feedback: "")
+    private static let partial = LessonReview(evidence: [1:1, 2:2], levelMet: true, independent: true, feedback: "")
+
+    static func checkLimits(_ lesson: Lesson, language: Language) throws {
+        for expected in [LessonOutcome.passed, .practice, .ungraded] {
+            var d = Dialog(lesson: lesson)
+            let start = d.request(language: language, level: .c1, translateTo: nil)
+            precondition(start.turns == 0 && d.append(Reply(text: "Opening?", review: pass), to: start))
+            precondition(d.review == nil && !d.finished)
+            let end = expected == .passed ? lesson.band.minimum : lesson.band.maximum
+            var checks = 0
+            for n in 1...end {
+                precondition(d.addUser("Reply \(n)", interface: "it"))
+                let request = d.request(language: language, level: .c1, translateTo: nil)
+                precondition(request.turns == n && request.band == lesson.band)
+                if request.shouldReview { checks += 1 }
+                let mark = expected == .ungraded ? nil : (expected == .passed ? pass : partial)
+                precondition(d.append(Reply(text: n == end ? "" : "Detail \(n)?", review: mark), to: request))
+                precondition(d.finished == (n == end))
+            }
+            precondition(d.outcome == expected && checks == (expected == .passed ? 1 : 3))
+            precondition(!d.addUser("Another message", interface: "it") && !d.canRephrase)
+            let restored = try JSONDecoder().decode(Dialog.self, from: JSONEncoder().encode(d))
+            precondition(restored.outcome == expected && restored.lastUser?.id == d.lastUser?.id)
+        }
     }
 
-    static func run(_ catalog: Catalog) throws {
-        precondition(Band.allCases.map(\.minimum) == [1, 2, 3, 4, 5])
+    static func run(_ catalog: Catalog) async throws {
+        precondition(Band.allCases.map(\.minimum) == [6, 8, 12, 16, 20])
+        precondition(Band.allCases.map(\.maximum) == [10, 14, 18, 24, 30])
         precondition(Set(catalog.lessons.map(\.scene)).count == 100)
-        try introduction(catalog)
-        try longConversation(catalog)
-        for lang in Language.allCases {
-            for lesson in catalog.lessons {
-                let opener = "Opening \(lesson.id)?"
-                for index in 1...3 {
-                    // Supply a different pair of covered skills; a repeated prompt must target the missing one.
-                    let previous = [1,2,3].filter { $0 != index }
-                    let r = TutorRequest(language: lang, band: lesson.band, lesson: lesson.id, target: "it",
-                        messages: [Message(role: "assistant", text: opener), Message(role: "user", text: "Example")],
-                        translateOnly: nil, covered: previous, stalls: 1, lastFocus: previous[0])
-                    let prompt = r.instructions(in: catalog)
-                    precondition(prompt.contains(lesson.scene) && prompt.contains(lesson.steps[index-1].skill))
-                    precondition(prompt.contains("DONE") && prompt.contains("Switch tactics"))
-                    let repair = r.resolve(reply("Hi. \(opener)"), catalog: catalog)
-                    precondition(repair != nil && repair?.focus == index, "lesson \(lesson.id), focus \(index)")
-                    precondition(repair?.translation != "Original translation" && repair?.translation.isEmpty == false)
-                    precondition(repair?.text == catalog.cues[lesson.steps[index-1].cue]?[lang.id])
-                    precondition(repair?.passes(r) == false && repair?.evidence == previous)
-                }
+        try await recovery(catalog)
+        try await review(catalog)
+        try longContext(catalog)
+        print("OK · real conversation state, retries, rephrasing, malformed output, evidence and context")
+    }
+
+    static func recovery(_ catalog: Catalog) async throws {
+        var d = Dialog(lesson: catalog.lesson(1))
+        let first = d.request(language: .english, level: .c1, translateTo: nil)
+        precondition(d.append(Reply(text: "Hi, I'm Sam. What is your name?"), to: first))
+        precondition(d.addUser("My name is Luca.", interface: "it"))
+        let request = d.request(language: .english, level: .a1, translateTo: nil)
+        let script = Script(["Hello! What's your name?", "What should I call you?", "Hi Luca. Shall we sit together?"])
+        let answer = try await ConversationCoach(request, catalog: catalog).respond { try await script.generate($0) }
+        let prompts = await script.prompts
+        precondition(Set(prompts.map(\.instructions)).count == 3)
+        precondition(prompts.allSatisfy { $0.input == "My name is Luca." && $0.kind == .dialogue })
+        precondition(answer.text == "Hi Luca. Shall we sit together?" && d.append(answer, to: request))
+        precondition(!d.finished && !d.append(answer, to: request))
+        d.draft = "A draft"
+        let revised = d.rephraseRequest(language: .english, level: .c1, translateTo: nil)!
+        let new = Script(["Shall we sit together?", "Do you want the seat near the window?"])
+        let replacement = try await ConversationCoach(revised, catalog: catalog).respond { try await new.generate($0) }
+        precondition(!revised.shouldReview && d.append(replacement, to: revised))
+        precondition(d.draft == "A draft" && d.turns == 1 && d.lines.count == 3)
+        precondition(d.lastTutor?.text.contains("window") == true && !d.append(replacement, to: revised))
+        precondition(d.addUser("I prefer the back.", interface: "it"))
+        let failed = d.request(language: .english, level: .a1, translateTo: nil)
+        let broken = Script(["", "<think>Truncated", "这是中文。"])
+        do {
+            _ = try await ConversationCoach(failed, catalog: catalog).respond { try await broken.generate($0) }
+            preconditionFailure("An unusable response advanced the dialogue")
+        } catch ConversationFailure.invalidResponse {}
+        precondition(d.needsReply && d.turns == 2 && d.addUser("Near the door.", interface: "it"))
+        precondition(!d.append(answer, to: failed))
+        let recovery = d.request(language: .english, level: .a1, translateTo: nil)
+        precondition(recovery.turns == 2 && recovery.messages.last?.text == "I prefer the back.\nNear the door.")
+        precondition(d.append(Reply(text: "There are two seats by the door."), to: recovery))
+        precondition(d.addUser("Come si dice ho fame?", interface: "it"))
+        let help = d.request(language: .english, level: .a1, translateTo: "de")
+        let tip = try await ConversationCoach(help, catalog: catalog).respond { _ in preconditionFailure("Known example") }
+        precondition(d.append(tip, to: help) && d.canRephrase && d.turns == 2)
+        let after = d.rephraseRequest(language: .english, level: .a1, translateTo: nil)!
+        precondition(after.messages == recovery.messages && after.rephrase?.text.contains("two seats") == true)
+        precondition(d.append(Reply(text: "Would you like the seat on the left?"), to: after))
+        precondition(d.turns == 2 && d.lastTutor?.text.contains("left") == true)
+        let cancelled = Task { () throws -> Reply in
+            try await ConversationCoach(request, catalog: catalog).respond { _ in
+                try await Task.sleep(for: .seconds(1))
+                return "Unwanted response"
             }
         }
-        let free = Dialog.free(.english, catalog: catalog)
-        var conversation = free
-        conversation.lines.append(Line(user: true, text: "It was fine."))
-        let input = conversation.request(language: .english, level: .b2, translateTo: nil)
-        precondition(conversation.append(reply(free.lastTutor!.text, [1,2,3], pass: true), to: input, catalog: catalog))
-        precondition(!conversation.finished && conversation.covered.isEmpty && conversation.lastTutor?.text != free.lastTutor?.text)
+        cancelled.cancel()
+        do { _ = try await cancelled.value; preconditionFailure("Ignored cancellation") }
+        catch is CancellationError {}
         let translation = TutorRequest(language: .english, band: .a1, lesson: nil, target: "it",
-                                       messages: [], translateOnly: "How was your day?")
-        precondition(translation.resolve(reply("Translated"), catalog: catalog) == nil)
-        print("OK · 1,500 targeted repairs · 5 languages · introductions, long context, free chat and translation")
+                                       messages: [], translateOnly: "How are you?")
+        let translated = try await ConversationCoach(translation, catalog: catalog).respond { _ in "Come stai?" }
+        precondition(translated.translation == "Come stai?" && !d.append(translated, to: translation))
+        let asked = Wording.singleTurn("Assistant: Good. Are we ready?\nUser: Yes", past: [], nameGiven: false,
+                                       question: false, closing: false)
+        precondition(asked == "Good. Are we ready?")
+        precondition(Wording.singleTurn("今天去公园了吗？好玩吗？", past: [], nameGiven: false,
+                                        question: false, closing: false) == "好玩吗？")
+        precondition(!Wording.repeats("Would 8 work?", in: ["Would 7 work?"]))
+        let plan = TutorRequest(language: .english, band: .a2, lesson: 25, target: nil, messages: [
+            Message(role: "assistant", text: "What about 4 pm?"),
+            Message(role: "user", text: "I'm working until six."),
+            Message(role: "assistant", text: "Let's say 7 pm then."),
+            Message(role: "user", text: "Yes. What time did we agree on again?")
+        ], translateOnly: nil)
+        let times = Script(["We agreed on 6 pm.", "Let's meet at 7 pm."])
+        let actual = try await ConversationCoach(plan, catalog: catalog).respond { try await times.generate($0) }
+        precondition(actual.text == "Let's meet at 7 pm.")
+        precondition(Wording.agreedTime([Message(role: "assistant", text: "6 pm or 7 pm?"), plan.messages.last!]) == nil)
+        precondition(Wording.singleTurn("我叫萨姆，你呢？", past: [], nameGiven: true,
+                                        question: false, closing: true) == "我叫萨姆。")
     }
 
-    static func introduction(_ catalog: Catalog) throws {
+    static func review(_ catalog: Catalog) async throws {
         var d = Dialog(lesson: catalog.lesson(1))
-        func turn(_ learner: String?, _ proposal: Reply) -> String {
-            if let learner { d.lines.append(Line(user: true, text: learner)) }
-            let r = d.request(language: .english, level: .c1, translateTo: "it")
-            let old = d.lines.filter { !$0.user }.map(\.text)
-            precondition(r.needsGeneration == (learner != nil && learner != "My name is Luca." && !r.repeated))
-            precondition(d.append(r.needsGeneration ? proposal : nil, to: r, catalog: catalog))
-            let line = d.lastTutor!
-            precondition(!old.contains(line.text))
-            return line.text
+        let inputs = ["My name is Luca.", "And you?", "Nice to meet you.", "I like art.", "I draw cats.", "Let's sit together."]
+        for (i, text) in inputs.enumerated() {
+            d.lines.append(Line(user: false, text: "Partner \(i)?"))
+            d.addUser(text, interface: "it")
         }
-        let spam = reply("Hello, I am Hannah. What is your name?", focus: 1)
-        precondition(turn(nil, spam) == catalog.cues["open"]?["en"])
-        let answer = turn("My name is Luca.", reply("Hi! I'm Paul, what’s your name?", [1,2,3], focus: 1, pass: true))
-        precondition(answer == catalog.cues["askName"]?["en"] && d.covered == [1] && !d.finished)
-        precondition(d.lastTutor?.translations["it"] == catalog.cues["askName"]?["it"])
-        for s in ["My name is Luca", "MY NAME IS LUCA!"] {
-            precondition(!d.needsNewAnswer(s))
-            let answer = turn(s, spam)
-            precondition(!answer.lowercased().contains("your name"))
-            precondition(!d.finished && d.covered == [1])
-        }
-        precondition(d.needsNewAnswer("My name is Luca!") && !d.needsNewAnswer("And you?"))
-        precondition(!Dialog.free(.english, catalog: catalog).needsNewAnswer("My name is Luca!"))
-        let response = turn("And you?", reply("What can I call you?", [2]))
-        precondition(response.contains("Sam") && d.covered == [1,2] && !d.finished)
-        let closing = turn("Nice to meet you!", reply("What is your name?", [3], focus: 1, pass: true))
-        precondition(d.finished && !closing.contains("?") && d.covered == [1,2,3])
-        precondition(Dialog(lesson: catalog.lesson(1)).covered.isEmpty)
-        let full = TutorRequest(language: .english, band: .a1, lesson: 1, target: "fr",
-                                messages: [Message(role:"assistant",text:"Hi!"), Message(role:"user",text:"Hi, I'm Alex. And you?")],
-                                translateOnly:nil)
-        let complete = full.resolve(reply("More?", [1,2,3], pass: true), catalog: catalog)!
-        precondition(complete.passes(full) && complete.text.contains("Sam") && complete.translation.isEmpty)
-        let incomplete = full.resolve(reply("Try once more.", [1,2,3]), catalog: catalog)!
-        precondition(!incomplete.passes(full))
-        let legacy = try JSONDecoder().decode(Reply.self, from: Data(#"{"text":"Hi!","translation":"","goalMet":false,"levelMet":false,"independent":false}"#.utf8))
-        precondition(legacy.evidence == nil && !legacy.passes(full))
-        let pairs: [(Language, String)] = [(.english,"My name is Luca."), (.russian,"Меня зовут Саша."),
-            (.mandarin,"我叫小明。"), (.cantonese,"我叫阿明。"), (.japanese,"私はゆきです。")]
-        for (lang, text) in pairs {
-            let r = TutorRequest(language: lang, band: .a1, lesson:1, target:nil,
-                messages:[Message(role:"assistant",text:catalog.cues["open"]![lang.id]!), Message(role:"user",text:text)],
-                translateOnly:nil)
-            precondition(r.known == [1])
-            precondition(r.resolve(spam, catalog:catalog)?.text == catalog.cues["askName"]?[lang.id])
-        }
+        let req = d.request(language: .english, level: .a1, translateTo: nil)
+        let coach = ConversationCoach(req, catalog: catalog)
+        let mark = #"{"a":"Luca","b":"And you?","c":"Nice to meet you","levelMet":true,"independent":true,"feedback":"A friendly introduction."}"#
+        let script = Script(["bad JSON", mark, "Goodbye, Luca."])
+        let answer = try await coach.respond { try await script.generate($0) }
+        let prompts = await script.prompts
+        precondition(prompts.map(\.kind) == [.review, .review, .dialogue] && prompts[0].input.contains("Partner 1?"))
+        precondition(answer.review?.evidence == pass.evidence && req.result(for: answer.review) == .passed)
+        let poor = Script(["{}", "invalid", "Let's sit by the door."])
+        let next = try await coach.respond { try await poor.generate($0) }
+        precondition(next.review == nil && d.append(next, to: req) && !d.finished)
+        let alt = d.rephraseRequest(language: .english, level: .a1, translateTo: nil)!
+        precondition(!alt.shouldReview && alt.result(for: pass) == nil)
+        let forged = ReviewPage.Assessment(a: "Partner", b: "nice", c: "ghost", levelMet: true,
+                                           independent: true, feedback: nil)
+        precondition(ReviewPage.split(req.messages)[0].verify(forged, request: req).isEmpty)
+        let fake = LessonReview(evidence: [1:1,2:2,3:18], levelMet: true, independent: true, feedback: "")
+        precondition(req.result(for: fake) == nil)
+        let duplicated = TutorRequest(language: .english, band: .a1, lesson: 1, target: nil,
+            messages: (1...10).map { _ in Message(role: "user", text: "YES!") }, translateOnly: nil)
+        precondition(duplicated.result(for: pass) == .practice)
+        let repeated = Script(["See you later."])
+        let retry = try await ConversationCoach(duplicated, catalog: catalog).respond { try await repeated.generate($0) }
+        precondition(duplicated.result(for: retry.review) == .practice)
+        let failure = Script(["bad", "invalid", "What now?", "Another question?"])
+        var atLimit = req
+        atLimit.messages += (7...10).map { Message(role: "user", text: "Response \($0)") }
+        let ungraded = try await ConversationCoach(atLimit, catalog: catalog).respond { try await failure.generate($0) }
+        precondition(ungraded.text.isEmpty && atLimit.result(for: ungraded.review) == .ungraded)
+        let farewell = Script([mark, "More questions?", "One more?"])
+        let done = try await coach.respond { try await farewell.generate($0) }
+        precondition(done.text.isEmpty && req.result(for: done.review) == .passed)
     }
 
-    static func longConversation(_ catalog: Catalog) throws {
+    static func longContext(_ catalog: Catalog) throws {
         var d = Dialog(lesson: catalog.lesson(100))
-        let first = d.request(language: .english, level: .a1, translateTo: nil)
-        d.append(reply("What did I leave unsaid?"), to: first, catalog: catalog)
-        for n in 1...46 {
-            d.lines.append(Line(user: true, text: "My point \(n) is about our shared plan."))
-            let r = d.request(language: .english, level: .a1, translateTo: nil)
-            precondition(r.messages.count <= 16 && r.band == .c1)
-            let ids = n == 1 ? [1] : n == 25 ? [2] : n == 46 ? [3] : []
-            precondition(d.append(reply("New detail \(n).", ids, pass: n == 46), to:r, catalog:catalog))
-            precondition(d.lines.count <= 80 && d.covered.contains(1) && d.finished == (n == 46))
+        for n in 1...29 {
+            d.lines.append(Line(user: false, text: "Question \(n)?"))
+            d.addUser("Student \(n) " + String(repeating: "日本語", count: 70), interface: "it")
         }
-        precondition(d.covered == [1,2,3])
-        var long = Dialog(lesson: catalog.lesson(61))
-        let text = String(repeating:"I can agree to that. ", count:20) + "My final offer is Friday."
-        long.lines.append(Line(user:true,text:text))
-        let r = long.request(language:.english,level:.a1,translateTo:nil)
-        let json = try r.localInput()
-        precondition(json.contains("My final offer is Friday.") && !r.eligible)
-        let same = TutorRequest(language:.english,band:.a2,lesson:21,target:nil,messages:[
-            Message(role:"assistant",text:"Hi Mia. What did you do on Sunday?"),
-            Message(role:"user",text:"I went cycling.")], translateOnly:nil)
-        let newLine = same.resolve(reply("Hi Alex! What did you do on Sunday?",[1]),catalog:catalog)
-        precondition(newLine?.focus == 2 && newLine?.text != nil)
-        let paraphrase = same.resolve(reply("How did you spend your weekend?",[1],focus:1),catalog:catalog)
-        precondition(paraphrase?.focus == 2)
-        let echo = TutorRequest(language:.english,band:.a1,lesson:2,target:nil,messages:[
-            Message(role:"assistant",text:"Where are you from?"),Message(role:"user",text:"Where are you from!")],translateOnly:nil)
-        precondition(!echo.eligible)
+        let r = d.request(language: .japanese, level: .a1, translateTo: nil)
+        let pages = ReviewPage.split(r.messages)
+        let pairs = pages.flatMap(\.exchanges)
+        precondition(pages.count > 1 && pairs.map(\.number) == Array(1...29))
+        precondition(pairs.enumerated().allSatisfy { $1.partner == "Question \($0+1)?" && $1.learner.hasSuffix("日本語") })
+        let prompt = ConversationCoach(r, catalog: catalog).prompt()
+        precondition(prompt.history.first?.text == "Question 1?" && prompt.history.last?.text == "Question 29?")
+        precondition(prompt.input == d.lastUser?.text && prompt.history.count < r.messages.count - 1)
+        var free = Dialog.free()
+        for i in 1...60 {
+            free.addUser("Talk \(i)", interface: "it")
+            let input = free.request(language: .russian, level: .c1, translateTo: nil)
+            precondition(!input.shouldReview && free.append(Reply(text: "Next \(i)", review: pass), to: input))
+        }
+        precondition(!free.finished && free.lines.count == 80 && free.turns == 40)
     }
 }

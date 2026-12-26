@@ -1,9 +1,62 @@
 import Foundation
+#if canImport(Combine)
 import Combine
+#else
+import FoundationNetworking
+#endif
 
 enum Panel: String, Identifiable {
     case library, course, settings, language
     var id: String { rawValue }
+}
+
+// One small protected file per open chat. Never archive audio, translations,
+// or completed exercises. Keep progress and bookmarks in the separate Library.
+private struct OpenChats {
+    let root: URL
+
+    func file(_ language: Language, _ lesson: Int?) -> URL {
+        root.appendingPathComponent("\(language.id)-\(lesson ?? 0).json")
+    }
+
+    private func current(_ language: Language) -> URL {
+        root.appendingPathComponent("\(language.id).active")
+    }
+
+    func save(_ input: Dialog, for language: Language) throws {
+        var folder = root
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        #if os(iOS)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try folder.setResourceValues(values)
+        #endif
+        let url = file(language, input.lesson?.id)
+        let options: Data.WritingOptions = [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
+        if input.finished || (input.lesson == nil && input.lines.isEmpty && input.draft.isEmpty) {
+            if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
+        } else {
+            var copy = input
+            for i in copy.lines.indices { copy.lines[i].translations = [:] }
+            try JSONEncoder().encode(copy).write(to: url, options: options)
+        }
+        let id = input.finished ? 0 : (input.lesson?.id ?? 0)
+        try Data(String(id).utf8).write(to: current(language), options: options)
+    }
+
+    func load(_ language: Language, lesson: Lesson?) -> Dialog {
+        guard let data = try? Data(contentsOf: file(language, lesson?.id)),
+              let chat = try? JSONDecoder().decode(Dialog.self, from: data),
+              !chat.finished, chat.lesson?.id == lesson?.id, chat.lesson?.band == lesson?.band else {
+            return Dialog(lesson: lesson)
+        }
+        return chat
+    }
+
+    func recent(_ language: Language, catalog: Catalog) -> Dialog {
+        let id = (try? String(contentsOf: current(language), encoding: .utf8)).flatMap(Int.init)
+        return load(language, lesson: catalog.lesson(id))
+    }
 }
 
 @MainActor
@@ -21,10 +74,15 @@ final class StudyModel: ObservableObject {
     @Published var feedback: String?
     @Published var foreground = true
     let qwen: QwenDownload
-    private var resumeQwen = false
+    private var interrupted = false
+    private var rephrasing = false
+    private var retryIndex = 0
+    private var deadline: Task<Void, Never>?
+    private let chats: OpenChats
+    typealias Respond = @Sendable (TutorRequest, TutorKind) async throws -> Reply
+    private let answer: Respond
+    private let timeout: Duration
     @Published private(set) var tutorRevision = 0
-    private var freeChats = [Language: Dialog]()
-    private var exercises = [Language: Dialog]()
     private var pending: Task<Void, Never>?
     private var translationTask: Task<Void, Never>?
     private var toastTask: Task<Void, Never>?
@@ -40,16 +98,22 @@ final class StudyModel: ObservableObject {
         guard let id = dialog.lastUser?.id else { return false }
         return book.phrases.contains { $0.id == id }
     }
-    var needsReply: Bool { !dialog.finished && (dialog.lines.isEmpty || dialog.lines.last?.user == true) }
+    var needsReply: Bool { dialog.needsReply }
     var wantsTarget: String? { settings.translating ? settings.target : nil }
-    var canSend: Bool { !busy && !dialog.finished && !needsReply }
+    var canSend: Bool { !busy && !dialog.finished }
     var localStatus: String { Tutor.localStatus(language, target: wantsTarget) }
     var isConfigured: Bool { settings.tutor == .qwen ? qwen.installed : localStatus == "ready" }
 
-    init(catalog: Catalog, directory: URL = URL.applicationSupportDirectory) {
+    init(catalog: Catalog, directory: URL = URL.applicationSupportDirectory,
+         timeout: Duration = .seconds(100), answer: Respond? = nil) {
         self.catalog = catalog
         let package = QwenPackage(root: directory)
-        self.tutor = Tutor(catalog: catalog, engine: QwenEngine(package: package))
+        let provider = Tutor(catalog: catalog, engine: QwenEngine(package: package))
+        self.tutor = provider
+        self.answer = answer ?? { request, kind in try await provider.reply(to: request, using: kind) }
+        self.timeout = timeout
+        let store = OpenChats(root: directory.appendingPathComponent("OpenChats-v1", isDirectory: true))
+        chats = store
         self.qwen = QwenDownload(package: package)
         file = directory.appendingPathComponent("Library-v1.json")
         let stored = try? Data(contentsOf: file)
@@ -58,7 +122,7 @@ final class StudyModel: ObservableObject {
         let missingModel = data.preferences.tutor == .qwen && !package.installed
         if missingModel { data.preferences.tutor = .apple }
         library = data
-        dialog = .free(data.preferences.language, catalog: catalog)
+        dialog = store.recent(data.preferences.language, catalog: catalog)
         if let stored, decoded != nil {
             let old = (try? JSONSerialization.jsonObject(with: stored)) as? [String: Any]
             if (old?["preferences"] as? [String: Any])?["server"] != nil {
@@ -81,48 +145,81 @@ final class StudyModel: ObservableObject {
     }
 
     private func keepCurrent() {
-        if dialog.lesson == nil { freeChats[language] = dialog }
-        else { exercises[language] = dialog }
+        do { try chats.save(dialog, for: language) }
+        catch { issue = .storage }
     }
+
+    func canResume(_ lesson: Lesson) -> Bool {
+        if dialog.lesson?.id == lesson.id { return !dialog.finished }
+        return FileManager.default.fileExists(atPath: chats.file(language, lesson.id).path)
+    }
+
+    func clearChats() {
+        interrupt()
+        do {
+            if FileManager.default.fileExists(atPath: chats.root.path) {
+                try FileManager.default.removeItem(at: chats.root)
+            }
+            dialog = .free()
+            show("cleared")
+        } catch { issue = .storage }
+    }
+
     private func interrupt() {
         requestID = UUID()
         pending?.cancel()
+        deadline?.cancel()
         translationTask?.cancel()
+        toastTask?.cancel()
         busy = false
         voice.cancel()
         issue = nil
         feedback = nil
+        retryIndex = 0
+        rephrasing = false
     }
+
     func switchLanguage(_ to: Language) {
         panel = nil
         guard language != to else { return }
         interrupt()
         keepCurrent()
         library.preferences.language = to
-        dialog = exercises[to] ?? freeChats[to] ?? .free(to, catalog: catalog)
+        dialog = chats.recent(to, catalog: catalog)
         resume()
     }
+
     func free() {
         guard dialog.lesson != nil else { return }
         interrupt()
-        exercises[language] = nil
-        dialog = freeChats[language] ?? .free(language, catalog: catalog)
+        keepCurrent()
+        dialog = chats.load(language, lesson: nil)
+        keepCurrent()
         resume()
     }
-    func start(_ lesson: Lesson) {
-        interrupt()
-        if dialog.lesson == nil { freeChats[language] = dialog }
+
+    func start(_ lesson: Lesson, restart: Bool = false) {
         panel = nil
-        dialog = Dialog(lesson: lesson)
-        respond()
+        if !restart && dialog.lesson?.id == lesson.id && !dialog.finished {
+            if !busy { resume() }
+            return
+        }
+        interrupt()
+        keepCurrent()
+        dialog = restart ? Dialog(lesson: lesson) : chats.load(language, lesson: lesson)
+        keepCurrent()
+        resume()
     }
+
     func resume() {
-        if needsReply { respond() }
+        guard !busy else { return }
+        if needsReply { respond(retrying: dialog.lastUser != nil) }
         else {
             refreshTranslations()
             if settings.voice { replay() }
         }
     }
+
     func switchMode() {
         voice.cancel()
         library.preferences.voice.toggle()
@@ -143,8 +240,8 @@ final class StudyModel: ObservableObject {
         }
     }
     func replay() {
-        guard foreground, panel == nil, settings.voice, !voice.recording,
-              let line = dialog.lastTutor else { return }
+        guard foreground, panel == nil, settings.voice, !voice.recording, !busy,
+              let line = dialog.lines.last, !line.user else { return }
         if voice.phase == .speaking { voice.cancel(); return }
         let started = voice.speak(line, in: language, band: currentBand) { [weak self] in
             self?.issue = .speech
@@ -162,54 +259,101 @@ final class StudyModel: ObservableObject {
         dialog.draft = ""
         respond()
     }
-    func respond() {
-        guard needsReply, !busy else { return }
+    func askAgain() {
+        guard !busy, !voice.recording else { return }
+        if needsReply { respond(retrying: true) }
+        else if dialog.canRephrase { respond(rephrase: true) }
+    }
+
+    private func respond(rephrase: Bool = false, retrying: Bool = false) {
+        guard !busy, !dialog.finished else { return }
+        var request: TutorRequest
+        if rephrase {
+            guard let replacement = dialog.rephraseRequest(language: language, level: book.level,
+                                                          translateTo: wantsTarget) else { return }
+            request = replacement
+        } else {
+            guard needsReply else { return }
+            request = dialog.request(language: language, level: book.level, translateTo: wantsTarget)
+        }
+        retryIndex = retrying ? retryIndex + 1 : 0
+        request.retryIndex = retryIndex
+        rephrasing = rephrase
+        voice.cancel()
         issue = nil
         busy = true
+        keepCurrent()
         translationTask?.cancel()
         let ticket = UUID()
         requestID = ticket
-        let request = dialog.request(language: language, level: book.level, translateTo: wantsTarget)
         let kind = settings.tutor
-        pending = Task { [weak self, tutor] in
+        deadline = Task { [weak self, timeout, request] in
+            do { try await Task.sleep(for: timeout) } catch { return }
+            guard let self, self.requestID == ticket, self.busy else { return }
+            self.pending?.cancel()
+            self.fail(.replyInterrupted, request: request)
+        }
+        pending = Task { [weak self, answer, request] in
             do {
-                let reply = request.needsGeneration ? try await tutor.reply(to: request, using: kind) : nil
+                let reply = try await answer(request, kind)
                 guard !Task.isCancelled, let self, self.requestID == ticket else { return }
-                self.busy = false
-                guard self.dialog.append(reply, to: request, catalog: self.catalog) else {
-                    self.issue = .unavailable
+                guard self.dialog.append(reply, to: request) else {
+                    self.fail(.replyInterrupted, request: request)
                     return
                 }
-                if self.dialog.finished, let lesson = self.dialog.lesson {
+                self.finishRequest()
+                self.rephrasing = false
+                self.retryIndex = 0
+                if self.dialog.outcome == .passed, let lesson = self.dialog.lesson {
                     self.library[self.language].passed.insert(lesson.id)
                 }
-                if self.settings.voice { self.replay() }
+                self.keepCurrent()
+                if self.settings.voice && !reply.text.isEmpty { self.replay() }
                 self.refreshTranslations()
             } catch {
                 guard !Task.isCancelled, let self, self.requestID == ticket else { return }
-                self.busy = false
-                self.issue = TutorIssue.issue(for: error)
+                let cause = TutorIssue.issue(for: error)
+                self.fail(cause == .unavailable ? .replyInterrupted : cause, request: request)
             }
         }
     }
-    func dismissIssue() {
-        if needsReply && !busy {
-            if dialog.lines.last?.user == true {
-                dialog.draft = dialog.lines.removeLast().text
-            } else if dialog.lines.isEmpty { free() }
-        }
-        issue = nil
+
+    private func finishRequest() {
+        deadline?.cancel()
+        requestID = UUID()
+        busy = false
     }
+
+    private func fail(_ cause: TutorIssue, request: TutorRequest) {
+        finishRequest()
+        if request.result(for: nil) == .ungraded, dialog.append(Reply(text: ""), to: request) {
+            keepCurrent()
+        } else { issue = cause }
+    }
+
+    func stopReply() {
+        guard busy else { return }
+        pending?.cancel()
+        finishRequest()
+        issue = .replyInterrupted
+    }
+
+    func dismissIssue() { issue = nil }
+
     func retry() {
+        guard !busy, !voice.recording else { return }
+        let translating = issue == .translationFailed
         issue = nil
-        if needsReply { respond() }
-        else { refreshTranslations() }
+        if translating { refreshTranslations() }
+        else if needsReply || (rephrasing && dialog.canRephrase) {
+            respond(rephrase: !needsReply, retrying: true)
+        } else { refreshTranslations() }
     }
 
     func toggleTranslation() {
         library.preferences.translating.toggle()
-        if !settings.translating && issue == .configure { issue = nil }
-        if needsReply && !busy { respond() } else { refreshTranslations() }
+        if issue == .translationFailed { issue = nil }
+        refreshTranslations()
     }
     func translation(for line: Line) -> String? {
         guard settings.translating, !line.user, line.helpLanguage == nil else { return nil }
@@ -220,21 +364,21 @@ final class StudyModel: ObservableObject {
         guard settings.translating, !busy, settings.target != language.id else { return }
         let lines = dialog.lines.reversed().filter { !$0.user }.prefix(settings.voice ? 1 : dialog.lines.count)
         let missing = lines.filter { $0.helpLanguage == nil && translation(for: $0) == nil }
-        guard !missing.isEmpty else { return }
+        guard !missing.isEmpty, !needsReply else { return }
         let target = settings.target, kind = settings.tutor, language = self.language
-        translationTask = Task { [weak self, tutor] in
+        translationTask = Task { [weak self, answer] in
             for line in missing {
                 guard !Task.isCancelled else { return }
                 let request = TutorRequest(language: language, band: .a1, lesson: nil,
                                            target: target, messages: [], translateOnly: line.text)
                 do {
-                    let result = try await tutor.reply(to: request, using: kind)
+                    let result = try await answer(request, kind)
                     guard !Task.isCancelled, let self, self.language == language,
                           let index = self.dialog.lines.firstIndex(where: { $0.id == line.id }) else { return }
                     self.dialog.lines[index].translations[target] = result.translation
                 } catch {
                     guard !Task.isCancelled else { return }
-                    self?.issue = TutorIssue.issue(for: error)
+                    self?.issue = .translationFailed
                     return
                 }
             }
@@ -261,8 +405,6 @@ final class StudyModel: ObservableObject {
             return copy
         }
         dialog = clear(dialog)
-        freeChats = freeChats.mapValues(clear)
-        exercises = exercises.mapValues(clear)
         show("cleared")
     }
     func selectTutor(_ kind: TutorKind) {
@@ -292,16 +434,20 @@ final class StudyModel: ObservableObject {
     func suspend() {
         voice.cancel()
         qwen.pause()
-        if settings.tutor == .qwen {
-            resumeQwen = busy || (settings.translating && !needsReply)
-            if resumeQwen { interrupt() }
-            releaseQwen()
+        interrupted = busy
+        if busy {
+            pending?.cancel()
+            finishRequest()
         }
+        translationTask?.cancel()
+        keepCurrent()
+        if settings.tutor == .qwen { releaseQwen() }
     }
 
     func becameActive() {
-        guard resumeQwen else { return }
-        resumeQwen = false
-        if settings.tutor == .qwen { retry() }
+        if interrupted {
+            interrupted = false
+            retry()
+        } else if issue == nil { refreshTranslations() }
     }
 }

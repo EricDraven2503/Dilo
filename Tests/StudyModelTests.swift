@@ -1,0 +1,161 @@
+import Foundation
+#if !canImport(Combine)
+protocol ObservableObject {}
+@propertyWrapper struct Published<Value> { var wrappedValue: Value }
+extension URL {
+    static var applicationSupportDirectory: URL { FileManager.default.temporaryDirectory }
+}
+#endif
+
+// Compile the production StudyModel and its actual persistence and retry paths.
+// Substitute only the two iPhone-only services that are not used by these tests.
+@MainActor final class Voice {
+    enum Phase { case ready, listening, speaking }
+    var phase = Phase.ready
+    var recording = false
+    func cancel() {}
+    func stopListening() {}
+    func listen(in language: String, completion: @escaping (Result<String, TutorIssue>) -> Void) {}
+    func speak(_ text: Line, in language: Language, band: Band, onFailure: @escaping () -> Void) -> Bool { true }
+}
+@MainActor final class QwenDownload {
+    let package: QwenPackage
+    var installed: Bool { package.installed }
+    init(package: QwenPackage) { self.package = package }
+    func pause() {}
+    func start(whenReady: @escaping @MainActor () -> Void) {}
+    func remove() {}
+}
+
+private actor FakeProvider {
+    var requests: [TutorRequest] = []
+    var attempts: [String: Int] = [:]
+    func answer(_ request: TutorRequest) async throws -> Reply {
+        requests.append(request)
+        let key = request.translateOnly ?? request.rephrase?.text ?? request.messages.last?.text ?? "opening"
+        attempts[key, default: 0] += 1
+        if key == "wait" || key == "stale" {
+            try? await Task.sleep(for: .seconds(1))
+            return Reply(text: "Too late")
+        }
+        if key == "fail" || (attempts[key] == 1 && ["retry", "Ready?", "Translate this"].contains(key)) {
+            throw ConversationFailure.invalidResponse
+        }
+        if request.translateOnly != nil { return Reply(text: key, translation: "Traduzione") }
+        if request.rephrase != nil { return Reply(text: "Would you like to start?") }
+        if key == "translate" { return Reply(text: "Translate this") }
+        return Reply(text: request.turns == 0 ? "Welcome!" : "Ready?")
+    }
+}
+
+@MainActor enum StudyModelTests {
+    static func settle(_ model: StudyModel) async throws {
+        for _ in 0..<250 {
+            if !model.busy { return }
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        preconditionFailure("Request never returned")
+    }
+
+    static func run(_ catalog: Catalog) async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("Dilo-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let service = FakeProvider()
+        let answer: StudyModel.Respond = { request, _ in try await service.answer(request) }
+        let m = StudyModel(catalog: catalog, directory: root, timeout: .milliseconds(250), answer: answer)
+        m.switchMode()
+        let lesson = catalog.lessons[0]
+        m.start(lesson)
+        try await settle(m)
+        m.send("retry")
+        try await settle(m)
+        precondition(m.issue == .replyInterrupted && m.needsReply && m.canSend)
+        let user = m.dialog.lastUser?.id
+        m.retry()
+        m.retry()
+        try await settle(m)
+        let attempts = await service.requests
+        precondition(attempts.count == 3 && attempts.last?.retryIndex == 1)
+        precondition(m.dialog.lastUser?.id == user && m.dialog.turns == 1 && !m.needsReply && m.issue == nil)
+        m.askAgain()
+        try await settle(m)
+        precondition(m.dialog.lastTutor?.text == "Ready?" && m.canSend && m.issue == .replyInterrupted)
+        m.retry()
+        try await settle(m)
+        precondition(m.dialog.lastTutor?.text == "Would you like to start?" && m.dialog.turns == 1)
+        m.send("fail")
+        try await settle(m)
+        m.dismissIssue()
+        precondition(m.issue == nil && m.dialog.lastUser?.text == "fail" && m.canSend)
+        m.send("a clarification")
+        try await settle(m)
+        precondition(m.dialog.turns == 2 && !m.needsReply)
+        m.dialog.draft = "My draft"
+        m.free()
+        precondition(m.canResume(lesson) && m.dialog.lines.isEmpty)
+        m.start(catalog.lessons[1])
+        try await settle(m)
+        m.start(lesson)
+        precondition(m.dialog.draft == "My draft" && m.dialog.turns == 2)
+        m.switchLanguage(.russian)
+        precondition(!m.canResume(lesson) && m.dialog.lines.isEmpty)
+        m.switchLanguage(.english)
+        precondition(m.dialog.draft == "My draft" && m.dialog.turns == 2)
+        m.send("stale")
+        m.free()
+        try await Task.sleep(for: .milliseconds(25))
+        precondition(!m.busy && m.dialog.lines.isEmpty)
+        m.send("wait")
+        try await settle(m)
+        precondition(m.canSend && m.needsReply && m.issue == .replyInterrupted)
+        m.retry()
+        m.stopReply()
+        precondition(!m.busy && m.dialog.lastUser?.text == "wait")
+        m.send("continue")
+        try await settle(m)
+        precondition(m.dialog.turns == 1 && m.dialog.lastTutor?.text == "Ready?")
+        m.send("translate")
+        try await settle(m)
+        m.toggleTranslation()
+        for _ in 0..<100 where m.issue == nil { try await Task.sleep(for: .milliseconds(5)) }
+        precondition(m.issue == .translationFailed && !m.needsReply && m.canSend)
+        let count = m.dialog.lines.count
+        m.retry()
+        for _ in 0..<100 where m.dialog.lastTutor?.translations["it"] == nil {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        precondition(m.dialog.lines.count == count && m.dialog.lastTutor?.translations["it"] == "Traduzione")
+        m.toggleTranslation()
+        m.start(lesson, restart: true)
+        try await settle(m)
+        precondition(m.dialog.turns == 0 && m.dialog.draft.isEmpty)
+        m.send("fail")
+        try await settle(m)
+        m.save()
+        m.suspend()
+        let restored = StudyModel(catalog: catalog, directory: root, answer: { _, _ in Reply(text: "Recovered") })
+        precondition(restored.dialog.lesson?.id == 1 && restored.dialog.lastUser?.text == "fail")
+        restored.resume()
+        try await settle(restored)
+        precondition(restored.dialog.turns == 1 && restored.dialog.lastTutor?.text == "Recovered")
+        restored.clearChats()
+        precondition(restored.book.phrases.count == 1 && !restored.canResume(lesson) && restored.dialog.lines.isEmpty)
+        let grade = StudyModel(catalog: catalog, directory: root, answer: { request, _ in
+            let mark = LessonReview(evidence: [1:1, 2:2, 3:3], levelMet: true, independent: true, feedback: "")
+            if request.turns >= 10 { throw ConversationFailure.invalidResponse }
+            return Reply(text: "Question \(request.turns)?", review: mark)
+        })
+        for attempt in 1...2 {
+            grade.start(lesson)
+            try await settle(grade)
+            for i in 1...(attempt == 1 ? 6 : 10) {
+                grade.send(attempt == 1 ? "My answer \(i)" : "Same")
+                try await settle(grade)
+                if i < 6 { precondition(!grade.dialog.finished) }
+            }
+            precondition(grade.dialog.outcome == (attempt == 1 ? .passed : .ungraded))
+            precondition(grade.book.passed == [1] && !grade.canResume(lesson))
+        }
+        print("OK · StudyModel retry, cancellation, timeout, stale responses, resume, restart and progress")
+    }
+}
