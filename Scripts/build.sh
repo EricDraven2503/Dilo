@@ -18,7 +18,7 @@ test -s "$app/Catalog.json"
 test "$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$app/Info.plist")" = '18.0'
 /usr/libexec/PlistBuddy -c 'Print :NSMicrophoneUsageDescription' "$app/Info.plist"
 /usr/libexec/PlistBuddy -c 'Print :NSSpeechRecognitionUsageDescription' "$app/Info.plist"
-xcrun lipo -verify_arch arm64 "$app/Dilo"
+xcrun lipo "$app/Dilo" -verify_arch arm64
 
 stage="$(mktemp -d "$root/unsigned.XXXXXX")"
 mkdir "$stage/Payload"
