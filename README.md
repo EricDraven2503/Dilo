@@ -19,7 +19,7 @@ L’anteprima HTML fornita separatamente usa il microfono del browser su autoriz
 
 **Sul dispositivo** — Il tutor locale viene scelto in partenza. Su iOS 26 o successivo Dilo verifica la disponibilità di Apple Intelligence e delle lingue richieste. Per il cantonese verifica il supporto specifico di yue, così da evitare una risposta in mandarino. Per la traduzione deve essere supportata anche la lingua di arrivo. In questa modalità il tutor utilizza il modello del sistema. L’app non include i pesi di un modello.
 
-**Server privato** — Su iOS 18 o su un dispositivo o una coppia linguistica non supportati, i dialoghi generativi, la valutazione e le traduzioni richiedono il servizio incluso. A server attivato tutte le richieste al tutor usano quel servizio. Il catalogo, la consultazione delle frasi e il saluto iniziale sono disponibili senza server. Il tutor simula una conversazione quotidiana e non possiede coscienza.
+**Server privato** — Su iOS 18 o su un dispositivo o una coppia linguistica non supportati, i dialoghi generativi, la valutazione e le traduzioni richiedono il servizio incluso. A server attivato tutte le richieste generative usano quel servizio. Il controllo delle ripetizioni e i suggerimenti predefiniti restano sull’iPhone. Il catalogo, la consultazione delle frasi e il saluto iniziale sono disponibili senza server. Il tutor simula una conversazione quotidiana e non possiede coscienza.
 
 Il servizio è pensato per uso personale. Richiede un host con HTTPS e una chiave API OpenAI con fatturazione attiva. Le richieste possono comportare costi. Il progetto non include credenziali, un abbonamento o un server già pubblicato.
 
@@ -51,8 +51,26 @@ In alternativa, dietro un reverse proxy HTTPS già disponibile, esporta le varia
 - Il dizionario mantiene intestazione, schede e posizione di scorrimento al cambio tra corso e frasi salvate.
 - Il segnalibro memorizza l’ultima frase del tuo messaggio o della trascrizione, mantenendo punteggiatura e maiuscole. Una frase viene salvata una sola volta per intervento. Il dizionario ABC apre il corso e le frasi della lingua attiva.
 - Il corso comprende 20 conversazioni per livello. Ogni livello accetta le lezioni in ordine libero. Il passaggio al livello seguente avviene dopo aver completato tutte le 20 lezioni del precedente. Le lezioni anticipate rimangono verdi. Dopo la centesima il livello massimo resta C1.
-- Il tutor verifica obiettivo della situazione, adeguatezza linguistica e autonomia. Richiede anche un minimo di risposte distinte, rispettivamente 3, 3, 4, 5 e 6 da A1 a C1. Il conteggio da solo non assegna il superamento. La valutazione didattica è indicativa e non conferisce certificazioni.
+- Per superare una lezione devi dimostrare le tre abilità della scena, anche in ordine diverso o in una sola risposta. Il tutor valuta inoltre la lingua e l’autonomia. Il conteggio dei messaggi da solo non assegna il superamento. La valutazione è indicativa e non conferisce certificazioni.
 - Il cambio di lingua conserva i dialoghi nella sessione. Impostazioni, risultati e frasi salvate persistono anche dopo la chiusura. Il dialogo libero e quello di studio restano separati. Scegliere una nuova lezione riavvia la pratica guidata.
+
+## Come si svolge una lezione
+
+I 100 scenari sono condivisi tra le lingue. Ogni voce di `Dilo/Resources/Catalog.json` specifica il ruolo, una situazione concreta e tre abilità osservabili. La lezione ricorda quelle già dimostrate anche quando i primi messaggi non rientrano più nel contesto inviato al tutor. I progressi nella singola conversazione sono temporanei. I completamenti restano salvati come prima.
+
+| Livello | Minimo di risposte distinte | Come si sviluppa lo scambio |
+| --- | ---: | --- |
+| A1 | 1 | Una richiesta alla volta, parole comuni e frasi brevi. |
+| A2 | 2 | Una scelta, un motivo o un breve racconto collegato. |
+| B1 | 3 | Un imprevisto a cui reagire con una spiegazione. |
+| B2 | 4 | Un’obiezione da discutere, con priorità e compromessi. |
+| C1 | 5 | Una sfumatura implicita, un cambio di prospettiva o di registro. |
+
+Le soglie sono minimi. Il tutor può proseguire finché manca un’abilità o serve altra pratica. In caso di domanda ripetuta, la stessa logica in voce e in chat sceglie un aiuto per ciò che manca. Ripetere tre volte la stessa risposta porta a un suggerimento di riformulazione al quarto invio identico. Il dialogo libero resta senza valutazione.
+
+Per collaudare **Presentarsi** in inglese, rispondi “My name is Luca.” Il tutor dovrebbe lasciarti chiedere il suo nome. Se ripeti la risposta, prova a seguire il suggerimento “And you?”. Dopo la risposta del compagno puoi dire “Nice to meet you!”. Per una prova più lunga, apri **Un treno cancellato** e confronta due percorsi prima di spiegare il tuo orario e proporre un’alternativa. Cambia fra voce e chat durante la prova e controlla che le risposte precedenti restino nella stessa conversazione.
+
+**Se usi il server privato**, aggiorna anche `Server/server.mjs` e `Dilo/Resources/Catalog.json` sull’host. Con Docker Compose esegui `docker compose up -d --build tutor` nella cartella del progetto. Il push per la compilazione iOS non distribuisce il server. Il tutor su iPhone richiede soltanto la nuova app.
 
 ## Letture e pronuncia
 
@@ -64,13 +82,13 @@ Per il cantonese il progetto include un adattamento dei dati aperti di [rime-can
 
 Il riconoscimento vocale usa Speech e privilegia il dispositivo. Se necessario il sistema può inviare audio ad Apple per il riconoscimento. La disponibilità di dettatura e voci dipende dalla configurazione di iOS, dalla lingua e dalla rete. Se una voce manca, usa la chat o installa la voce nelle impostazioni di accessibilità di iPhone.
 
-Il server del tutor riceve solo testo. Per un turno usa al massimo gli ultimi 16 messaggi, l’identificativo dello scenario, il livello e le lingue. Se attivi la traduzione su un dialogo già avviato, le risposte precedenti da tradurre possono essere inviate singolarmente. Il servizio inoltra il testo a OpenAI con `store: false`. Il codice del servizio non archivia i dialoghi. Restano applicabili le condizioni di trattamento del fornitore e dell’host. Evita dati personali reali negli esercizi.
+Il server del tutor riceve al massimo gli ultimi 16 messaggi di testo, l’identificativo dello scenario, il livello e le lingue. Riceve anche i numeri delle abilità già dimostrate, l’ultimo obiettivo proposto e un contatore di scambi senza nuovi progressi. Se attivi la traduzione su un dialogo già avviato, le risposte precedenti da tradurre possono essere inviate singolarmente. Il servizio inoltra il testo a OpenAI con `store: false`. Il codice del servizio non archivia i dialoghi. Restano applicabili le condizioni di trattamento del fornitore e dell’host. Evita dati personali reali negli esercizi.
 
 **Svuota la cache** cancella le traduzioni e le letture temporanee e la cache URL dell’app. Non tocca progressi, frasi, credenziali, voci e modelli di sistema. I dialoghi vengono tenuti in memoria fino a 80 messaggi ciascuno. Prima di una distribuzione pubblica servono autenticazione per utente, controlli di spesa, una verifica delle informative privacy e il collaudo sui dispositivi di destinazione.
 
 ## Verifiche
 
-Su Mac, dalla cartella del progetto, esegui `sh Tests/check.sh` con Xcode e Node.js 22 o successivo. Lo script controlla la sintassi, compila la logica, verifica 500 combinazioni di lingua e lezione, esegue i test HTTP con risposte simulate e avvia la compilazione per simulatore quando trova Xcode. Per i soli test del servizio usa `node --test Tests/ServiceTests.mjs`.
+Su Mac, dalla cartella del progetto, esegui `sh Tests/check.sh` con Xcode e Node.js 22 o successivo. Lo script controlla la sintassi, compila la logica, verifica 500 combinazioni di lingua e lezione, simula 1.500 recuperi mirati, controlla gli scambi prolungati, esegue i test HTTP con risposte simulate e avvia la compilazione per simulatore quando trova Xcode. Per i soli test del servizio usa `node --test Tests/ServiceTests.mjs`.
 
 Prima di distribuire prova su un iPhone con iOS 18 e su uno con l’ultima versione. Verifica un rifiuto dei permessi, un’interruzione audio, l’avviso di livello, la chiusura di una lezione, il cambio lingua durante una risposta, il riavvio dopo il salvataggio, l’assenza di rete e la lettura con VoiceOver. Confronta in particolare pronuncia e lessico di mandarino e cantonese.
 

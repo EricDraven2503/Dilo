@@ -7,7 +7,9 @@ enum DomainTests {
         let catalog = try Catalog.load(file)
         try checkReadings(catalog, directory: file.deletingLastPathComponent())
         checkSignal()
-        let pass = Reply(text: "Well done!", translation: "Ben fatto!", goalMet: true, levelMet: true, independent: true)
+        try ConversationTests.run(catalog)
+        let pass = Reply(text: "Well done!", translation: "Ben fatto!", goalMet: true, levelMet: true, independent: true,
+                         evidence: [1, 2, 3], focus: 0)
         let unfinished = Reply(text: "What else?", translation: "", goalMet: true, levelMet: false, independent: true)
         var library = Library()
         precondition(library.preferences.voice && library.preferences.language == .english)
@@ -38,16 +40,19 @@ enum DomainTests {
             for lesson in catalog.lessons {
                 var exercise = Dialog(lesson: lesson)
                 let first = exercise.request(language: lang, level: .a1, translateTo: "it")
-                exercise.append(pass, to: first)
+                exercise.append(unfinished, to: first, catalog: catalog)
                 precondition(!exercise.finished)
                 for i in 1...lesson.band.minimum {
                     exercise.lines.append(Line(user: true, text: "Reply \(i)"))
                     let request = exercise.request(language: lang, level: .a1, translateTo: "it")
                     precondition(request.band == lesson.band && request.eligible == (i == lesson.band.minimum))
                     precondition(!unfinished.passes(request))
-                    exercise.append(pass, to: request)
+                    let intermediate = Reply(text: "Let's explore detail \(i).", translation: "Dettaglio \(i).",
+                                             goalMet: false, levelMet: true, independent: true,
+                                             evidence: [1], focus: 0)
+                    precondition(exercise.append(request.eligible ? pass : intermediate, to: request, catalog: catalog))
                 }
-                precondition(exercise.finished && exercise.lastTutor?.translations["it"] == "Ben fatto!")
+                precondition(exercise.finished && exercise.lastTutor?.translations["it"]?.isEmpty == false)
                 library[lang].passed.insert(lesson.id)
                 precondition(library[lang].level.index == min(4, lesson.id / 20))
                 precondition(!library[lang].warns(for: lesson))

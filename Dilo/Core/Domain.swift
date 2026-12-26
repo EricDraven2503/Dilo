@@ -30,7 +30,7 @@ enum Band: String, CaseIterable, Codable, Identifiable, Sendable {
     case a1 = "A1", a2 = "A2", b1 = "B1", b2 = "B2", c1 = "C1"
     var id: String { rawValue }
     var index: Int { Self.allCases.firstIndex(of: self) ?? 0 }
-    var minimum: Int { [3, 3, 4, 5, 6][index] }
+    var minimum: Int { [1, 2, 3, 4, 5][index] }
     var numbers: ClosedRange<Int> { (index * 20 + 1)...(index * 20 + 20) }
 }
 
@@ -38,6 +38,13 @@ struct Lesson: Codable, Identifiable, Sendable {
     let id: Int
     let band: Band
     let goal: String
+    let scene: String
+    let steps: [Step]
+
+    struct Step: Codable, Sendable {
+        let skill: String
+        let cue: String
+    }
 }
 
 struct Vocabulary: Decodable, Identifiable, Sendable {
@@ -55,12 +62,22 @@ struct Catalog: Decodable, Sendable {
     let lessons: [Lesson]
     let locales: [Vocabulary]
     let standards: [String: String]
+    let dialogueRules: [String]
+    let lessonRules: [String]
+    let cues: [String: [String: String]]
     func vocabulary(_ id: String) -> Vocabulary { locales.first { $0.id == id } ?? locales[0] }
     func lesson(_ id: Int?) -> Lesson? { lessons.first { $0.id == id } }
     static func load(_ url: URL) throws -> Catalog {
         let catalog = try JSONDecoder().decode(Catalog.self, from: Data(contentsOf: url))
         guard catalog.lessons.map(\.id) == Array(1...100),
               catalog.lessons.allSatisfy({ $0.band.numbers.contains($0.id) }),
+              catalog.lessons.allSatisfy({ lesson in
+                  lesson.steps.count == 3 && !lesson.scene.isEmpty &&
+                  lesson.steps.allSatisfy { !($0.skill.isEmpty) && catalog.cues[$0.cue] != nil }
+              }),
+              catalog.cues.values.allSatisfy({ line in
+                  Language.allCases.allSatisfy { line[$0.id]?.isEmpty == false }
+              }),
               catalog.locales.first?.id == "it",
               catalog.locales.allSatisfy({ $0.titles.count == 100 }) else {
             throw CocoaError(.fileReadCorruptFile)
@@ -150,6 +167,10 @@ struct Dialog {
     var lines: [Line] = []
     var finished = false
     var draft = ""
+    // Skills belong to this attempt only. No learner text beyond the normal chat window is sent.
+    private(set) var covered: [Int] = []
+    private(set) var stalls = 0
+    private(set) var lastFocus = 0
 
     static func free(_ language: Language, catalog: Catalog) -> Dialog {
         Dialog(lesson: nil, lines: [Line(user: false, text: catalog.vocabulary(language.id)["hello"], greeting: true)])
@@ -160,15 +181,25 @@ struct Dialog {
     func request(language: Language, level: Band, translateTo: String?) -> TutorRequest {
         let recent = lines.suffix(16).map { Message(role: $0.user ? "user" : "assistant", text: $0.text) }
         return TutorRequest(language: language, band: lesson?.band ?? level, lesson: lesson?.id,
-                            target: translateTo, messages: recent, translateOnly: nil)
+                            target: translateTo, messages: recent, translateOnly: nil,
+                            covered: covered, stalls: stalls, lastFocus: lastFocus)
     }
-    mutating func append(_ response: Reply, to request: TutorRequest) {
-        guard !finished else { return }
+    @discardableResult
+    mutating func append(_ candidate: Reply?, to request: TutorRequest, catalog: Catalog) -> Bool {
+        guard !finished, lesson?.id == request.lesson, request.translateOnly == nil,
+              let response = request.resolve(candidate, catalog: catalog) else { return false }
+        if lesson != nil, !request.messages.isEmpty {
+            let updated = response.evidence ?? []
+            stalls = updated.count > covered.count ? 0 : min(stalls + 1, 8)
+            covered = updated
+        }
+        lastFocus = lesson == nil ? 0 : response.focus ?? 0
         var line = Line(user: false, text: response.text)
         if let target = request.target, !response.translation.isEmpty { line.translations[target] = response.translation }
         lines.append(line)
         if lines.count > 80 { lines.removeFirst(lines.count - 80) }
-        finished = lesson != nil && lesson?.id == request.lesson && response.passes(request)
+        finished = lesson != nil && response.passes(request)
+        return true
     }
 }
 
@@ -183,13 +214,9 @@ struct TutorRequest: Codable, Sendable {
     let target: String?
     let messages: [Message]
     let translateOnly: String?
-    var eligible: Bool {
-        guard lesson != nil, translateOnly == nil, messages.last?.role == "user" else { return false }
-        let attempts = messages.filter { $0.role == "user" }.map {
-            $0.text.lowercased().filter { $0.isLetter || $0.isNumber }
-        }.filter { !$0.isEmpty }
-        return Set(attempts).count >= band.minimum
-    }
+    var covered: [Int] = []
+    var stalls: Int = 0
+    var lastFocus: Int = 0
 }
 
 struct Reply: Codable, Sendable {
@@ -198,7 +225,11 @@ struct Reply: Codable, Sendable {
     let goalMet: Bool
     let levelMet: Bool
     let independent: Bool
+    // Optional for deployed versions of the private service predating the checklist.
+    var evidence: [Int]? = nil
+    var focus: Int? = nil
     func passes(_ request: TutorRequest) -> Bool {
-        request.eligible && goalMet && levelMet && independent
+        request.eligible && goalMet && levelMet && independent &&
+            (evidence == nil || Set(evidence ?? []).isSuperset(of: [1, 2, 3]))
     }
 }

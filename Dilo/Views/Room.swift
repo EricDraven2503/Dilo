@@ -27,6 +27,10 @@ struct Room: View {
                 if model.dialog.finished {
                     completion
                 } else if !vocal {
+                    if typing && model.feedback == "rephrase" {
+                        Text(w["rephrase"]).font(.footnote).foregroundStyle(Color.muted)
+                            .multilineTextAlignment(.center).padding(.horizontal, 18)
+                    }
                     composer
                 }
                 if !typing {

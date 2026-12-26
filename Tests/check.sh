@@ -5,7 +5,7 @@ TEMP_DIR="$(mktemp -d)"
 trap 'rm -f "$TEMP_DIR/DomainTests"; rmdir "$TEMP_DIR"' EXIT
 swiftc -frontend -parse Dilo/*.swift Dilo/*/*.swift
 python3 Tests/test_profile.py
-swiftc Dilo/Core/*.swift Tests/DomainTests.swift -o "$TEMP_DIR/DomainTests"
+swiftc Dilo/Core/*.swift Tests/DomainTests.swift Tests/ConversationTests.swift -o "$TEMP_DIR/DomainTests"
 "$TEMP_DIR/DomainTests" Dilo/Resources/Catalog.json
 if command -v node >/dev/null 2>&1; then
   node --test Tests/ServiceTests.mjs

@@ -141,6 +141,8 @@ final class StudyModel: ObservableObject {
         guard canSend, !clean.isEmpty else { return }
         guard clean.unicodeScalars.count <= 1200 else { issue = .limit; return }
         voice.cancel()
+        guard !dialog.needsNewAnswer(clean) else { show("rephrase"); return }
+        if feedback == "rephrase" { feedback = nil }
         dialog.draft = ""
         dialog.lines.append(Line(user: true, text: clean))
         respond()
@@ -156,10 +158,13 @@ final class StudyModel: ObservableObject {
         let server = settings.server
         pending = Task { [weak self, tutor] in
             do {
-                let reply = try await tutor.reply(to: request, server: server)
+                let reply = request.needsGeneration ? try await tutor.reply(to: request, server: server) : nil
                 guard !Task.isCancelled, let self, self.requestID == ticket else { return }
                 self.busy = false
-                self.dialog.append(reply, to: request)
+                guard self.dialog.append(reply, to: request, catalog: self.catalog) else {
+                    self.issue = .unavailable
+                    return
+                }
                 if self.dialog.finished, let lesson = self.dialog.lesson {
                     self.library[self.language].passed.insert(lesson.id)
                 }
