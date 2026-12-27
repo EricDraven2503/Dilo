@@ -8,24 +8,33 @@ struct SystemTranslation: View {
     let batch: TranslationBatch
     @State private var configuration: TranslationSession.Configuration?
     @State private var needsDownload = false
+    @State private var viaEnglish = false
 
     var body: some View {
         Color.clear
             .allowsHitTesting(false)
             .accessibilityHidden(true)
             .task {
-                let source = Locale.Language(identifier: batch.language.id)
+                var source = Locale.Language(identifier: batch.language.id)
                 let target = Locale.Language(identifier: batch.target)
                 let availability = LanguageAvailability()
+                var supported = true
                 // Do not silently interpret a Cantonese request as Mandarin.
                 if batch.language == .cantonese || batch.target == "yue" {
                     let languages = await availability.supportedLanguages
-                    if !languages.contains(where: { $0.languageCode?.identifier == "yue" }) {
-                        if !Task.isCancelled { model.finishSystemTranslation(batch) }
-                        return
+                    supported = languages.contains(where: { $0.languageCode?.identifier == "yue" })
+                }
+                var status: LanguageAvailability.Status = .unsupported
+                if supported { status = await availability.status(from: source, to: target) }
+                // The second leg can use an already installed system pair. Do
+                // not request extra downloads just for this indirect route.
+                if case .unsupported = status, batch.canBridge, batch.target != "yue" {
+                    source = Locale.Language(identifier: "en")
+                    if case .installed = await availability.status(from: source, to: target) {
+                        status = .installed
+                        viaEnglish = true
                     }
                 }
-                let status = await availability.status(from: source, to: target)
                 guard !Task.isCancelled, model.current(batch) else { return }
                 switch status {
                 case .installed: break
@@ -53,8 +62,15 @@ struct SystemTranslation: View {
                 for item in batch.items {
                     guard !Task.isCancelled, model.current(batch) else { return }
                     do {
-                        let response = try await session.translate(item.source)
+                        var input = item.source
+                        if viaEnglish {
+                            guard let english = try await model.englishBridge(item, batch: batch) else { continue }
+                            input = english
+                        }
                         guard !Task.isCancelled, model.current(batch) else { return }
+                        let response = try await session.translate(input)
+                        guard !Task.isCancelled, model.current(batch) else { return }
+                        if viaEnglish && Wording.key(response.targetText) == Wording.key(input) { continue }
                         model.receiveTranslation(response.targetText, for: item, batch: batch)
                     } catch {
                         if Task.isCancelled { return }

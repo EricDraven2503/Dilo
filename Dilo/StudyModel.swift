@@ -400,6 +400,13 @@ final class StudyModel: ObservableObject {
         !declinedPairs.contains(batch.language.id + "/" + batch.target)
     }
 
+    func englishBridge(_ item: TranslationBatch.Item, batch: TranslationBatch) async throws -> String? {
+        guard current(batch), batch.canBridge else { return nil }
+        let reply = try await answer(batch.request(for: item, into: "en"), batch.tutor)
+        guard !Task.isCancelled, current(batch) else { return nil }
+        return TranslationQuality.cleaned(reply.translation, source: item.source, target: "en")
+    }
+
     private func missing(_ item: TranslationBatch.Item, target: String) -> Bool {
         guard let id = item.lineID else { return reviewTranslation == nil }
         guard let line = dialog.lines.first(where: { $0.id == id && $0.text == item.source }) else { return false }

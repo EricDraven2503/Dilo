@@ -165,6 +165,23 @@ private actor FakeProvider {
         precondition(TranslationQuality.cleaned("How are you today?", source: "How are you today?", target: "it") == nil)
         precondition(TranslationQuality.cleaned("失礼します。", source: "你好", target: "it") == nil)
         precondition(TranslationQuality.cleaned("Je serai là dans十五分钟.", source: "I'll be there in 15 minutes.", target: "fr") == nil)
+        let bridge = StudyModel(catalog: catalog, directory: root, answer: { r, _ in
+            precondition(r.target == "en" && r.language == .cantonese && r.translateOnly == "行到路口轉左。")
+            return Reply(text: "行到路口轉左。", translation: "Turn left at the junction.")
+        })
+        bridge.library.preferences.target = "it"
+        bridge.switchLanguage(.cantonese)
+        bridge.dialog.lines = [Line(user: false, text: "行到路口轉左。")]
+        if !bridge.settings.translating { bridge.toggleTranslation() } else { bridge.refreshTranslations() }
+        let pair = bridge.translationBatch!
+        let english = try await bridge.englishBridge(pair.items[0], batch: pair)
+        precondition(english == "Turn left at the junction." && bridge.reviewTranslation == nil)
+        precondition(bridge.dialog.lines[0].translations.isEmpty)
+        precondition(bridge.receiveTranslation("Gira a sinistra all’incrocio.", for: pair.items[0], batch: pair))
+        bridge.finishSystemTranslation(pair)
+        precondition(bridge.dialog.lines[0].translations == ["it": "Gira a sinistra all’incrocio."])
+        bridge.switchLanguage(.english)
+        if bridge.settings.translating { bridge.toggleTranslation() }
         let grade = StudyModel(catalog: catalog, directory: root, answer: { request, _ in
             let mark = LessonReview(evidence: [1:1, 2:2, 3:3], levelMet: true, independent: true, feedback: "")
             if request.turns >= 10 { throw ConversationFailure.invalidResponse }

@@ -17,6 +17,7 @@ struct TranslationBatch: Identifiable, Sendable {
     let target: String
     let tutor: TutorKind
     let items: [Item]
+    var canBridge: Bool { language != .english && target != "en" }
 
     init(_ dialog: Dialog, preferences: Preferences, includeReview: Bool) {
         language = preferences.language
@@ -40,8 +41,8 @@ struct TranslationBatch: Identifiable, Sendable {
         items = missing
     }
 
-    func request(for item: Item) -> TutorRequest {
-        TutorRequest(language: language, band: .a1, lesson: nil, target: target,
+    func request(for item: Item, into destination: String? = nil) -> TutorRequest {
+        TutorRequest(language: language, band: .a1, lesson: nil, target: destination ?? target,
                      messages: item.context, translateOnly: item.source)
     }
 }
