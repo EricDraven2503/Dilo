@@ -152,17 +152,21 @@ enum Wording {
         }
     }
 
-    // A second question, a speaker label or an echoed question should not cost
-    // the learner an otherwise useful reply. Keep complete sentences only.
-    static func singleTurn(_ answer: String, past: [String], nameGiven: Bool,
-                           question: Bool, closing: Bool) -> String? {
+    static func speakerLine(_ answer: String) -> String {
         var text = answer.replacingOccurrences(
             of: #"(?i)^\s*(assistant|tutor|partner|you)\s*:\s*"#, with: "", options: .regularExpression)
         if let next = text.range(of: #"(?im)^\s*(assistant|user|tutor|student|learner|partner(?: \(latest\))?|you)\s*:"#,
                                  options: .regularExpression) {
             text = String(text[..<next.lowerBound])
         }
-        text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    // A second question, a speaker label or an echoed question should not cost
+    // the learner an otherwise useful reply. Keep complete sentences only.
+    static func singleTurn(_ answer: String, past: [String], nameGiven: Bool,
+                           question: Bool, closing: Bool) -> String? {
+        let text = speakerLine(answer)
         var choices = [String]()
         if let mark = text.firstIndex(where: { "?？".contains($0) }) {
             let through = String(text[...mark])

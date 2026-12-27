@@ -89,11 +89,10 @@ enum QuestionCue: String, CaseIterable, Sendable {
         return index
     }
 
-    func caption(for question: String, lesson: Lesson, vocabulary: Vocabulary) -> String? {
+    func caption(for question: String, lesson: Lesson, vocabulary: Vocabulary) -> String {
         if let goals = vocabulary.objectives, let index = objective(for: question, lesson: lesson) {
             return goals[lesson.id - 1][index]
         }
-        guard self != .detail else { return nil }
         return vocabulary[key]
     }
 }

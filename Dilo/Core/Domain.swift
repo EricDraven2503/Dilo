@@ -247,12 +247,16 @@ struct Dialog: Codable, Sendable {
     }
     static func free() -> Dialog { Dialog(lesson: nil) }
     func suggestion(in vocabulary: Vocabulary) -> String? {
-        guard let lesson, canRephrase, let line = lastOrdinary,
-              let question = Wording.questionOnly(line.text) else { return nil }
+        // Keep the last cue until its replacement arrives, including during
+        // a retry, a language-help aside or a switch between voice and text.
+        guard let lesson, !finished,
+              let index = lines.lastIndex(where: { !$0.user && $0.helpLanguage == nil }) else { return nil }
+        let line = lines[index]
+        let question = Wording.questionOnly(line.text) ?? line.text
         // "And you?" points back to what the learner asked, even with
         // language-help lines between the two ordinary messages.
         if Wording.reciprocal(question),
-           let partner = lines.last(where: { $0.user && $0.helpLanguage == nil }),
+           let partner = lines[..<index].last(where: { $0.user && $0.helpLanguage == nil }),
            let earlier = Wording.questionOnly(partner.text) {
             return QuestionCue.classify(partner.text).caption(for: earlier, lesson: lesson, vocabulary: vocabulary)
         }

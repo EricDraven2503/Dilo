@@ -45,6 +45,7 @@ enum ConversationTests {
         precondition(Set(catalog.lessons.map(\.scene)).count == 100)
         try await guidance(catalog)
         try contextualSuggestions(catalog)
+        try await continuingLesson(catalog)
         try await adaptiveDialogue(catalog)
         try await recordedIntroduction(catalog)
         try await recovery(catalog)
@@ -58,7 +59,7 @@ enum ConversationTests {
     static func contextualSuggestions(_ catalog: Catalog) throws {
         let it = catalog.vocabulary("it")
         for locale in catalog.locales {
-            for cue in QuestionCue.allCases where cue != .detail {
+            for cue in QuestionCue.allCases {
                 precondition(locale.words[cue.key]?.isEmpty == false, "\(locale.id) \(cue.key)")
             }
         }
@@ -107,12 +108,12 @@ enum ConversationTests {
         precondition(d.append(Reply(text: "Do you prefer 5 pm or 6 pm?"), to: first))
         precondition(d.turns == 0 && d.suggestion(in: it) == it["cue_choice"])
         d.addUser("Come si dice ho fame?", interface: "it")
-        precondition(d.suggestion(in: it) == nil)
+        precondition(d.suggestion(in: it) == it["cue_choice"])
         let aside = d.request(language: .english, level: .a1, translateTo: nil)
         precondition(d.append(Reply(text: "Per dire che hai fame.", example: "I'm hungry."), to: aside))
         precondition(d.suggestion(in: it) == it["cue_choice"])
         d.addUser("I prefer 6 pm.", interface: "it")
-        precondition(d.suggestion(in: it) == nil)
+        precondition(d.suggestion(in: it) == it["cue_choice"])
         let answer = d.request(language: .english, level: .a1, translateTo: nil)
         precondition(d.append(Reply(text: "Six it is. Where shall we meet?"), to: answer))
         let restored = try JSONDecoder().decode(Dialog.self, from: JSONEncoder().encode(d))
@@ -122,9 +123,92 @@ enum ConversationTests {
         other.lines.append(Line(user: false, text: "$6.00. Would you like a snack?"))
         precondition(other.suggestion(in: it) == "Scegli uno spuntino")
         other.lines.append(Line(user: false, text: "Hmm?"))
-        precondition(other.suggestion(in: it) == nil)
+        precondition(other.suggestion(in: it) == it["cue_detail"])
         precondition(Dialog.free().suggestion(in: it) == nil)
         print("OK · contextual suggestions, 55 multilingual questions, 22 interfaces, rephrasing, help and restoration")
+    }
+
+    static func continuingLesson(_ catalog: Catalog) async throws {
+        let it = catalog.vocabulary("it")
+        var d = Dialog(lesson: catalog.lesson(1))
+        let pairs = [
+            ("Hi, I'm Sam. What's your name?", "I'm Luca. Nice to meet you!"),
+            ("Which subject do you like?", "I like art. What about you?"),
+            ("I like science. Shall we sit together?", "Yes, let's sit by the window.")
+        ]
+        for (question, answer) in pairs {
+            let r = d.request(language: .english, level: .a1, translateTo: nil)
+            precondition(d.append(Reply(text: question), to: r))
+            let hint = d.suggestion(in: it)
+            precondition(hint != nil && d.addUser(answer, interface: "it") && d.suggestion(in: it) == hint)
+        }
+        let third = d.request(language: .english, level: .a1, translateTo: nil)
+        let apple = ConversationCoach(third, catalog: catalog, tutor: .apple)
+        let prompt = apple.prompt()
+        precondition(third.turns == 3 && prompt.guided && !third.shouldReview)
+        precondition(!prompt.instructions.contains(d.lesson!.developments[0]))
+        precondition(prompt.instructions.contains("already chosen"))
+        let history = prompt.appleDialogue
+        precondition(history.past.map(\.response) == pairs.map(\.0))
+        precondition(history.past.map(\.prompt) == [TutorPrompt.opening, pairs[0].1, pairs[1].1])
+        precondition(history.input == pairs[2].1)
+
+        let salutations = [
+            ("Hi, Luca! I brought some pencils. What shall we draw?", "I brought some pencils. What shall we draw?"),
+            ("You: Hello Luca. I'm Sam. How about some music?", "How about some music?"),
+            ("Hi Luca, what did you draw yesterday?", "What did you draw yesterday?"),
+            ("Привет, Лука! Что будем рисовать?", "Что будем рисовать?"),
+            ("你好，卢卡！你喜欢画什么？", "你喜欢画什么？"),
+            ("你好呀，阿明！你想畫咩呀？", "你想畫咩呀？"),
+            ("ルカさん、こんにちは！何を描きますか？", "何を描きますか？")
+        ]
+        for (raw, wanted) in salutations {
+            precondition(TurnContext(third).continuation(raw) == wanted, raw)
+        }
+        precondition(TurnContext(third).continuation("High on the shelf. Can you see it?") == "High on the shelf. Can you see it?")
+        let first = Dialog(lesson: catalog.lesson(1)).request(language: .english, level: .a1, translateTo: nil)
+        precondition(TurnContext(first).continuation(pairs[0].0) == pairs[0].0)
+        let raw = Script(["Hi, Luca! What brings you here today?", "Hi, Luca!", "Hi Luca, what did you draw yesterday?"])
+        let response = try await apple.respond { try await raw.generate($0) }
+        precondition(response.text == "What did you draw yesterday?" && d.append(response, to: third))
+        let calls = await raw.prompts
+        precondition(calls.count == 3 && calls.allSatisfy { $0.history == prompt.history && $0.input == third.messages.last!.text })
+        precondition(d.turns == 3 && d.lines.count == 7 && d.suggestion(in: it) == it["cue_detail"])
+        for language in catalog.locales { precondition(d.suggestion(in: language) == language["cue_detail"]) }
+        let recovery = try await apple.respond { _ in "Hi, Luca!" }
+        precondition(!recovery.text.contains("Luca") && recovery.text.hasSuffix("?"))
+        let secondIntro = try await apple.respond { _ in "Hi, Luca! I'm Sam. Shall we sit together?" }
+        precondition(!secondIntro.text.contains("Sam") && !secondIntro.text.contains("sit together"))
+        d.addUser("Come si dice ho fame?", interface: "it")
+        let aside = d.request(language: .english, level: .a1, translateTo: nil)
+        precondition(d.append(Reply(text: "Per dire che hai fame.", example: "I'm hungry."), to: aside))
+        var restored = try JSONDecoder().decode(Dialog.self, from: JSONEncoder().encode(d))
+        restored.addUser("I drew my cat.", interface: "it")
+        let fourth = restored.request(language: .english, level: .a1, translateTo: nil)
+        let resumed = ConversationCoach(fourth, catalog: catalog, tutor: .apple).prompt().appleDialogue
+        precondition(resumed.past.count == 4 && resumed.past.last?.response == response.text && resumed.input == "I drew my cat.")
+        precondition(resumed.past.first?.response == pairs[0].0 && resumed.past[1].prompt == pairs[0].1)
+        precondition(!resumed.past.contains { $0.response.contains("Luca!") || $0.prompt.contains("fame") })
+        let fifth = try await ConversationCoach(fourth, catalog: catalog).respond { _ in "Hello, Luca! What color is your cat?" }
+        precondition(fifth.text == "What color is your cat?" && restored.append(fifth, to: fourth))
+        restored.addUser("She is white.", interface: "it")
+        let memory = TurnContext(restored.request(language: .english, level: .a1, translateTo: nil))
+        precondition(memory.redundant("Which school subject is your favourite?"))
+        precondition(memory.redundant("Where should we sit?"))
+        precondition(!memory.redundant("Where could we meet after school?"))
+        let free = TutorPrompt(kind: .dialogue, instructions: "", input: "What about tomorrow?",
+                               history: [.init(role: "user", text: "I'm busy."), .init(role: "assistant", text: "Let's wait.")])
+        precondition(free.appleDialogue.past.count == 1 && free.appleDialogue.past[0].prompt == "I'm busy.")
+        precondition(free.appleDialogue.input == free.input)
+        var chat = Dialog.free()
+        chat.lines = [Line(user: true, text: "I'm Luca."), Line(user: false, text: "Hello Luca, where do you live?"),
+                      Line(user: true, text: "In Turin."), Line(user: false, text: "Where do you go at weekends?")]
+        chat.addUser("I go hiking.", interface: "it")
+        let request = chat.request(language: .english, level: .a1, translateTo: nil)
+        let reply = try await ConversationCoach(request, catalog: catalog).respond { _ in "Hi, Luca! I go hiking near Turin too." }
+        precondition(reply.text == "I go hiking near Turin too." && chat.append(reply, to: request))
+        precondition(chat.turns == 3 && chat.suggestion(in: it) == nil)
+        print("OK · Apple dialogue roles, turn 3 continuity, resumed facts, greeting recovery and stable cues")
     }
 
     static func adaptiveDialogue(_ catalog: Catalog) async throws {

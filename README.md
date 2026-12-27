@@ -50,7 +50,9 @@ I 100 scenari di `Dilo/Resources/Catalog.json` contengono ciascuno un ruolo, tre
 
 Durante una lezione aperta la battuta termina con una domanda. Se manca, Dilo conserva la parte utile della risposta e chiede al modello di completarla. Filtra alcune ripetizioni e può ricorrere a una domanda di supporto se il modello insiste sullo stesso punto o si congeda in anticipo. Se il tutor non risponde, puoi continuare nella stessa chat.
 
-Il suggerimento sotto il titolo dipende dalla domanda effettiva. Per esempio, nella stessa lezione può aiutarti prima a concordare un orario e poi a scegliere il luogo. Si aggiorna quando il tutor riformula la domanda e resta collegato alla lezione dopo un «Come si dice…?». Dilo lo sceglie sul dispositivo con regole linguistiche, senza un’altra richiesta al modello. Se la richiesta è ambigua, il suggerimento può mancare o essere impreciso.
+Il suggerimento sotto il titolo dipende dalla domanda effettiva. Per esempio, nella stessa lezione può aiutarti prima a concordare un orario e poi a scegliere il luogo. Resta visibile finché non arriva una nuova battuta, anche durante una richiesta di aiuto, un nuovo tentativo o una riformulazione. Dilo lo sceglie sul dispositivo con regole linguistiche, senza un’altra richiesta al modello. Se la domanda è ambigua, propone di rispondere con un dettaglio pertinente.
+
+Con Apple Intelligence, a ogni turno Dilo ricostruisce la conversazione distinguendo le tue parole dalle risposte del tutor. Usa le battute accettate nella chat, escludendo i tentativi scartati e le parentesi «Come si dice…?». Nelle conversazioni lunghe seleziona i passaggi pertinenti entro lo spazio disponibile.
 
 La valutazione usa le risposte dell’allievo e resta separata dai suggerimenti. A fine lezione puoi vedere quanti obiettivi sono stati riconosciuti. Con l’interfaccia italiana o inglese puoi leggere anche i singoli obiettivi.
 

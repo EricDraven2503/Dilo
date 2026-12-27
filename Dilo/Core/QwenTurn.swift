@@ -4,6 +4,7 @@ import Foundation
 /// the mechanism for requesting structured output are provider-specific.
 struct TutorPrompt: Sendable {
     enum Kind: Sendable { case dialogue, review, translation, help, usage }
+    static let opening = "Begin the scene now."
     let kind: Kind
     let instructions: String
     let input: String
@@ -11,6 +12,26 @@ struct TutorPrompt: Sendable {
     var maxTokens = 160
     var temperature: Float = 0.2
     var guided = false
+
+    // Foundation Models expects pairs of prompts and accepted responses.
+    // A lesson begins with the tutor, so restore the request that elicited
+    // that opening. Keep the current input outside the completed turns.
+    var appleDialogue: (past: [(prompt: String, response: String)], input: String) {
+        var turns = [(prompt: String, response: String)]()
+        var pending = [String]()
+        for message in history {
+            if message.role == "user" {
+                pending.append(message.text)
+            } else if message.role == "assistant" {
+                let prior = pending.isEmpty ? (guided && turns.isEmpty ? Self.opening : "Continue our conversation.")
+                                            : pending.joined(separator: "\n")
+                turns.append((prior, message.text))
+                pending.removeAll(keepingCapacity: true)
+            }
+        }
+        // A repair can have a final unanswered learner line.
+        return (turns, (pending + [input]).joined(separator: "\n"))
+    }
 
     func retrying(_ note: String) -> TutorPrompt {
         TutorPrompt(kind: kind, instructions: instructions + "\n" + note, input: input,
@@ -79,14 +100,19 @@ struct ConversationCoach: Sendable {
     }
 
     private var role: String {
+        guard context.ongoing else { return sceneRole }
+        return "\(sceneRole) This conversation is already in progress. Answer the latest message. Keep earlier decisions. Do not greet, introduce yourself or restart the scene."
+    }
+
+    private var sceneRole: String {
         guard let lesson else { return "Chat as a friend. Follow the other person's interests." }
         guard lesson.id == 1 else { return "Play this role: \(lesson.scene)" }
         switch request.language {
-        case .english: return "You are Sam, a new classmate."
-        case .russian: return "Тебя зовут Сэм. Ты знакомишься с одноклассником."
-        case .mandarin: return "你的名字是萨姆。你在跟新同学聊天。"
-        case .cantonese: return "你叫阿森，你同新同學傾緊偈。記住你自己個名係阿森。"
-        case .japanese: return "あなたの名前はサムです。新しいクラスメートと話しています。"
+        case .english: return context.ongoing ? "You are Sam, their classmate." : "You are Sam, a new classmate."
+        case .russian: return context.ongoing ? "Ты Сэм. Продолжай разговор с одноклассником." : "Тебя зовут Сэм. Ты знакомишься с одноклассником."
+        case .mandarin: return context.ongoing ? "你叫萨姆。继续和同学刚才的对话。" : "你的名字是萨姆。你在跟新同学聊天。"
+        case .cantonese: return context.ongoing ? "你係阿森，繼續同同學傾頭先嘅話題。" : "你叫阿森，你同新同學傾緊偈。記住你自己個名係阿森。"
+        case .japanese: return context.ongoing ? "あなたはサムです。クラスメートとの会話を続けてください。" : "あなたの名前はサムです。新しいクラスメートと話しています。"
         }
     }
 
@@ -117,7 +143,7 @@ struct ConversationCoach: Sendable {
         }
         let end = request.result(for: review)
         var rules = [voice, role]
-        let input = messages.last?.text ?? "Begin the scene now."
+        let input = messages.last?.text ?? TutorPrompt.opening
         if tutor == .qwen, recall, end == nil, agreedTime == nil {
             let output = request.language == .english && request.band == .a1 ? "simple English" : language
             var instruction = "Speak directly to your friend in \(output). Answer their question in one short sentence using 'you' or 'your'. Use the corrected fact only. No reasoning or reported speech. If unknown, ask them."
@@ -288,7 +314,9 @@ struct ConversationCoach: Sendable {
                     needsRepair = true
                     if Wording.prematureEnd(answer) { continue }
                 }
-                let candidate = ordinary ? context.cleaned(answer) : answer
+                let body = context.continuation(answer)
+                let candidate = ordinary ? context.cleaned(body) : body
+                guard !candidate.isEmpty else { continue }
                 if ordinary, context.availability?.conflicts(with: candidate) == true { continue }
                 if ordinary, attempt == 0, !recall, context.mirrorsAgain(candidate),
                    let question = Wording.questionOnly(context.previous) {
@@ -383,7 +411,8 @@ struct ConversationCoach: Sendable {
         }
         if needsRepair, current.guided, let lesson {
             let plan = LessonPlan(lesson, request: request, review: review)
-            if let question = plan.repair(in: request.language, past: past, knowsName: nameGiven) {
+            if let question = plan.repair(in: request.language, past: past, knowsName: nameGiven,
+                                          alreadyAnswered: context.redundant) {
                 return Reply(text: (lead.map { $0 + " " } ?? "") + question, review: review)
             }
         }

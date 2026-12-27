@@ -19,7 +19,7 @@ struct LessonPlan {
         let minimum = lesson.band.minimum
         let answers = request.messages.filter { $0.role == "user" }.map(\.text)
         let last = answers.last ?? ""
-        choseSeat = lesson.id == 1 && TurnContext.choseSeat(last)
+        choseSeat = lesson.id == 1 && answers.contains(where: TurnContext.choseSeat)
         let questions = request.messages.compactMap { line -> QuestionCue? in
             guard line.role == "assistant", Wording.directQuestion(line.text) else { return nil }
             return QuestionCue.classify(line.text)
@@ -58,7 +58,14 @@ struct LessonPlan {
         support = unsure || (n >= minimum && graded != nil && !remaining.isEmpty)
         // Introduce a development once. The next turn can follow the learner's
         // reaction without being told to restart that development.
-        variation = n == minimum / 2 ? 0 : n == minimum - 1 ? 1 : nil
+        let scheduled = n == minimum / 2 ? 0 : n == minimum - 1 ? 1 : nil
+        // Lesson 1's first development suggests choosing seats and sharing
+        // a favourite subject. Either can already have happened by turn 3.
+        if lesson.id == 1 && scheduled == 0 && (choseSeat || asked.contains(.subject)) {
+            variation = nil
+        } else {
+            variation = scheduled
+        }
     }
 
     func instruction(alreadyIntroduced: Bool) -> String {
@@ -72,13 +79,13 @@ struct LessonPlan {
         if lesson.id == 1 && alreadyIntroduced {
             rules.append("You already know their name. Keep your shared plans.")
         }
-        if choseSeat { rules.append("The seats are chosen. Start an activity together or make plans for after class.") }
+        if choseSeat { rules.append("The seats are already chosen. Keep that choice.") }
         if let focus, !(alreadyIntroduced && lesson.id == 1 && focus == 0) {
             let skill = lesson.steps[focus].skill
             if lesson.id == 1 && focus == 1 {
                 rules.append("Get to know each other at school. Leave them room to ask about you.")
             } else if lesson.id == 1 && focus == 2 {
-                rules.append("Make them feel welcome with an invitation at school.")
+                rules.append("Show warmth by building on what they just said. Keep any invitation you already agreed on.")
             } else {
                 rules.append("When it fits, let them \(skill). Skip what they already did.")
             }
@@ -108,7 +115,7 @@ struct LessonPlan {
             row = ["Where can we meet before the next class?", "Где встретимся перед следующим уроком?", "下次上课前我们在哪儿见？", "下堂之前我哋喺邊度見呀？", "次の授業の前にどこで会いましょうか？"]
         case 1 where lastQuestion == .name && !asked.contains(.subject):
             row = ["Which subject do you like?", "Какой предмет тебе нравится?", "你喜欢什么课？", "你鍾意邊一科呀？", "好きな科目は何ですか？"]
-        case 1 where lastQuestion == .subject && !asked.contains(.proposal):
+        case 1 where lastQuestion == .subject && !asked.contains(.proposal) && !choseSeat:
             row = ["Shall we sit together?", "Сядем вместе?", "我们坐在一起好吗？", "我哋坐埋一齊好唔好？", "一緒に座りませんか？"]
         case 2 where lastQuestion == .place && !asked.contains(.origin):
             row = ["Which country is that in?", "В какой это стране?", "那是在哪个国家？", "嗰度喺邊個國家呀？", "それはどの国にありますか？"]
@@ -137,8 +144,9 @@ struct LessonPlan {
 
     // Used only after the model repeatedly ends an open lesson or omits the
     // question. Preserve a useful response and invite the learner back in.
-    func repair(in language: Language, past: [String], knowsName: Bool) -> String? {
-        if let question = pivot(in: language), !Wording.repeats(question, in: past) { return question }
+    func repair(in language: Language, past: [String], knowsName: Bool,
+                alreadyAnswered: (String) -> Bool = { _ in false }) -> String? {
+        if let question = pivot(in: language), !Wording.repeats(question, in: past), !alreadyAnswered(question) { return question }
         let options: [[String]]
         if lesson.id == 1 {
             options = [
@@ -167,7 +175,7 @@ struct LessonPlan {
         guard let column = Language.allCases.firstIndex(of: language) else { return nil }
         let start = lesson.id == 1 && !knowsName && turns == 0 ? 0 : min(turns, options.count - 1)
         return (Array(options.dropFirst(start)) + Array(options.prefix(start))).map { $0[column] }.first {
-            !(knowsName && Wording.asksName($0)) && !Wording.repeats($0, in: past)
+            !(knowsName && Wording.asksName($0)) && !Wording.repeats($0, in: past) && !alreadyAnswered($0)
         }
     }
 }

@@ -9,6 +9,9 @@ struct TurnContext {
     let latest: String
     let previous: String
     let availability: MeetingTime?
+    let ongoing: Bool
+    private let answeredFacts: Set<Int>
+    private let seatChosen: Bool
     private let recent: [String]
     private let guided: Bool
     private let discussion: Bool
@@ -16,7 +19,24 @@ struct TurnContext {
     init(_ request: TutorRequest) {
         let messages = request.messages
         let input = messages.last?.text ?? ""
+        // Only styling (such as a repeated opening) uses a short window.
+        // Factual questions count for as long as the exchange is in the chat.
         let lines = messages.reversed().lazy.filter { $0.role == "assistant" }.prefix(3).map(\.text)
+        ongoing = !lines.isEmpty && messages.dropLast().contains { $0.role == "user" }
+        var answered = Set<Int>()
+        var seat = false
+        for (question, answer) in zip(messages, messages.dropFirst())
+            where question.role == "assistant" && answer.role == "user" && !Wording.requestsSupport(answer.text) {
+            if request.lesson == 1 && Self.choseSeat(answer.text) { seat = true }
+            guard let ask = Wording.questionOnly(question.text), let fact = Self.fact(ask) else { continue }
+            if Wording.directQuestion(answer.text) {
+                guard let followup = Wording.questionOnly(answer.text), Wording.reciprocal(followup),
+                      Wording.key(answer.text) != Wording.key(followup) else { continue }
+            }
+            answered.insert(fact)
+        }
+        answeredFacts = answered
+        seatChosen = seat
         let last = lines.first ?? ""
         latest = input
         previous = last
@@ -129,6 +149,43 @@ struct TurnContext {
             line.range(of: relative, options: .regularExpression) != nil
     }
 
+    // Remove only a new salutation at the beginning of a continuing exchange.
+    // Do not turn "Hi, Luca!" into the saved first half of a repaired reply.
+    private static let salutation = try! NSRegularExpression(pattern:
+        #"(?i)^(?:(?:hi|hello|hey|good (?:morning|afternoon|evening)|привет|здравствуй(?:те)?|добрый (?:день|вечер)|доброе утро)\b(?: again)?(?:[ \t]*,?[ \t]+(?!i\b|how\b|what\b|we\b|you\b|я\b|как\b)[\p{L}’'-]{1,26}(?:[ \t]+[\p{L}’'-]{1,26})?)?|(?:你好|您好|哈囉|嗨|早晨|早上好)[啊呀]?(?:[，, ]?[\p{Han}\p{Latin}]{1,10}(?=[!！。]))?|(?:[\p{L}]{1,16}さん[、, ]*)?(?:こんにちは|こんばんは|おはよう(?:ございます)?)(?:[、, ]*[\p{L}]{1,16}さん)?)(?:[,，、.。!！:：\n]+\s*|$)"#)
+
+    func continuation(_ response: String) -> String {
+        guard ongoing else { return response }
+        var line = Wording.speakerLine(response)
+        let original = line
+        if let match = Self.salutation.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)),
+           let span = Range(match.range, in: line) {
+            line.removeSubrange(span)
+            if let first = line.first, first.isLowercase {
+                line = first.uppercased() + line.dropFirst()
+            }
+        }
+        let restarted = line != original
+        if restarted && guided {
+            let question = Wording.key(Wording.questionOnly(line) ?? line)
+            let openings = ["whatbringsyouheretoday","whatbringsyouhere","howcanihelpyou","howcanihelpyoutoday",
+                            "whatwouldyouliketotalkabout","whatwouldyouliketotalkabouttoday","howareyoutoday",
+                            "чемвампомочь","очёмхотитепоговорить","有什么可以帮你的","有咩可以幫到你","今日は何を話しましょうか"]
+            if openings.contains(question) { return "" }
+        }
+        guard move != .answer || Wording.reciprocal(latest) else { return line }
+        for _ in 0..<2 {
+            guard let end = line.firstIndex(where: { ".!。！?？\n".contains($0) }), !"?？".contains(line[end]) else { break }
+            let first = Wording.key(String(line[...end]))
+            let welcome = ["nicetomeetyou","pleasedtomeetyou","greattomeetyou","nicetoseeyouagain","welcomeback","приятнопознакомиться",
+                           "很高兴认识你","好高興識到你","はじめまして"].contains(where: first.hasPrefix)
+            let intro = ["imsam","iamsam","mynameissam","менязовутсэм","我叫萨姆","我叫阿森","サムです"].contains(first)
+            guard welcome || intro && (restarted || recent.contains { Wording.key($0).contains(first) }) else { break }
+            line = line[line.index(after: end)...].trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        return line
+    }
+
     // Acknowledgements can be natural. Drop empty praise, parroted words and
     // repeated filler, preserving information such as "Yes, the train is late."
     func cleaned(_ text: String) -> String {
@@ -166,7 +223,8 @@ struct TurnContext {
         if !Wording.directQuestion(latest) && Self.asksAgain(question, after: latest) { return true }
         // The learner may volunteer more than we asked for, e.g. "Yes,
         // let's sit by the window." Asking where to sit would undo the choice.
-        if type == .place && Self.choseSeat(latest) &&
+        if seatChosen && question.range(of: #"(?i)\b(?:shall we sit|would you like to sit|do you want to sit|сядем вместе|сесть вместе)\b|坐在一起|坐埋一齊|一緒に座"#, options: .regularExpression) != nil { return true }
+        if type == .place && (seatChosen || Self.choseSeat(latest)) &&
             question.range(of: #"(?i)\b(?:sit|seat\w*|сесть|сядем|место)\b|坐|座"#, options: .regularExpression) != nil { return true }
         if type == .time, !Wording.times(in: latest).isEmpty,
            let subject = Self.clockTopic(question), Self.clockTopic(latest) == subject { return true }
@@ -179,8 +237,7 @@ struct TurnContext {
            topic == Self.clockTopic(question) { return true }
         if type == .ask && move == .answer && prior == .ask { return true }
         if type == .reason && prior == .reason && Self.genericWhy(question) { return true }
-        if let topic = Self.fact(question), !Wording.directQuestion(latest),
-           recent.contains(where: { Self.fact(Wording.questionOnly($0) ?? "") == topic }) { return true }
+        if let topic = Self.fact(question), answeredFacts.contains(topic) { return true }
         // A third near-identical question opening is especially noticeable
         // even if the model varies only the final noun.
         guard recent.count >= 2, !question.contains(where: \.isNumber),
@@ -209,7 +266,7 @@ struct TurnContext {
         let prompts = [
             ["wheredoyoulive","whatcitydoyoulivein","whichcitydoyoulivein","гдетыживёшь","гдевыживёте","你住在哪里","你住在哪儿","你住喺邊度","どこに住んでいますか"],
             ["howoldareyou","whatisyourage","сколькотебелет","скольковамлет","你几岁","你多大","你幾歲","何歳ですか","おいくつですか"],
-            ["whatsubjectdoyoulike","whichsubjectdoyoulike","whatisyourfavoritesubject","whatisyourfavouritesubject","whichsubjectdoyouprefer","whatsubjectdoyoulikebest"],
+            ["whatsubjectdoyoulike","whatschoolsubjectdoyoulike","whichsubjectdoyoulike","whatisyourfavoritesubject","whatisyourfavouritesubject","whichsubjectdoyouprefer","whatsubjectdoyoulikebest","whichschoolsubjectisyourfavourite","whichschoolsubjectisyourfavorite","whichsubjectisyourfavorite","whichsubjectisyourfavourite","какойпредметтебенравится","你喜欢什么课","你鍾意邊一科呀","好きな科目は何ですか"],
             ["whereareyougoing","wherewouldyouliketogo","whatisthedestination","whatisyourdestination","кудавыедете","кудаедете","你去哪里","你要去哪里","你去邊度","你想去邊度","どこまでですか","どこへ行きますか"]
         ]
         return prompts.firstIndex { $0.contains(key) }

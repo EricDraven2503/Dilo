@@ -152,7 +152,30 @@ private struct AssessmentFields {
 
 @available(iOS 26.0, *)
 private extension Tutor {
+    // Rebuild from the visible chat. A cancelled generation, rejected draft
+    // or side explanation must never become part of the model's memory.
+    func continueDialogue(_ prompt: TutorPrompt) async throws -> String {
+        let dialogue = prompt.appleDialogue
+        func text(_ value: String) -> Transcript.Segment {
+            .text(Transcript.TextSegment(content: value))
+        }
+        var entries: [Transcript.Entry] = [
+            .instructions(.init(segments: [text(prompt.instructions)], toolDefinitions: []))
+        ]
+        for turn in dialogue.past {
+            entries.append(.prompt(.init(segments: [text(turn.prompt)])))
+            entries.append(.response(.init(assetIDs: [], segments: [text(turn.response)])))
+        }
+        let session = LanguageModelSession(transcript: Transcript(entries: entries))
+        let options = GenerationOptions(sampling: nil, temperature: Double(prompt.temperature),
+                                        maximumResponseTokens: prompt.maxTokens)
+        return try await session.respond(to: dialogue.input, options: options).content
+    }
+
     func onDevice(_ prompt: TutorPrompt) async throws -> String {
+        if prompt.kind == .dialogue && !prompt.history.isEmpty {
+            return try await continueDialogue(prompt)
+        }
         let session = LanguageModelSession(instructions: prompt.instructions)
         switch prompt.kind {
         case .review:
