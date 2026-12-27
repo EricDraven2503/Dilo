@@ -194,7 +194,7 @@ struct SettingsView: View {
                         HStack {
                             Label(w["tutor"], systemImage: "waveform")
                             Spacer()
-                            Text(model.settings.tutor == .qwen ? "Qwen 3" : (model.isConfigured ? "Apple Intelligence" : w["configureShort"]))
+                            Text(model.activeTutor == .qwen ? "Qwen 3" : (model.isConfigured ? "Apple Intelligence" : w["configureShort"]))
                                 .font(.subheadline).foregroundStyle(Color.muted)
                             Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Color.muted)
                         }
@@ -246,6 +246,12 @@ private struct TutorEditor: View {
         VStack(spacing: 0) {
             PanelBar(title: w["tutor"], close: w["close"]) { Color.clear.frame(height: 1) }
             List {
+                if download.installed && QwenEngine.supported {
+                    Section {
+                        option(.automatic, w["autoTutor"]) { model.selectTutor(.automatic) }
+                        Text(w["autoTutorInfo"]).font(.footnote).foregroundStyle(Color.muted)
+                    }.listRowBackground(Color.surface)
+                }
                 Section {
                     option(.apple, "Apple Intelligence") { model.selectTutor(.apple) }
                     Text(w[availability]).font(.footnote).foregroundStyle(Color.muted)

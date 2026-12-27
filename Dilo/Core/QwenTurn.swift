@@ -3,7 +3,7 @@ import Foundation
 /// Both providers receive the same conversational task. Only the transport and
 /// the mechanism for requesting structured output are provider-specific.
 struct TutorPrompt: Sendable {
-    enum Kind: Sendable { case dialogue, review, translation, help }
+    enum Kind: Sendable { case dialogue, review, translation, help, usage }
     let kind: Kind
     let instructions: String
     let input: String
@@ -14,7 +14,7 @@ struct TutorPrompt: Sendable {
 
     func retrying(_ note: String) -> TutorPrompt {
         TutorPrompt(kind: kind, instructions: instructions + "\n" + note, input: input,
-                    history: history, maxTokens: maxTokens, temperature: 0.35)
+                    history: history, maxTokens: maxTokens, temperature: 0.35, guided: guided)
     }
 }
 
@@ -30,11 +30,21 @@ struct ConversationCoach: Sendable {
     private let messages: [Message]
     private let agreedTime: String?
     private let recall: Bool
+    private let tutor: TutorKind
+    let help: ExpressionTutor?
 
-    init(_ request: TutorRequest, catalog: Catalog) {
+    init(_ request: TutorRequest, catalog: Catalog, tutor: TutorKind = .apple) {
         self.request = request
+        self.tutor = tutor
         lesson = catalog.lesson(request.lesson)
-        language = catalog.vocabulary(request.language.id).modelName
+        let name = catalog.vocabulary(request.language.id).modelName
+        language = name
+        if let code = request.explainIn, let question = request.messages.last {
+            help = ExpressionTutor(source: Wording.expression(in: question.text), study: request.language,
+                                   language: name, app: catalog.vocabulary(code), tutor: tutor)
+        } else {
+            help = nil
+        }
         standard = catalog.standards[request.band.rawValue] ?? ""
         destination = (request.explainIn ?? request.target).map { catalog.vocabulary($0).modelName }
         messages = request.messages
@@ -44,43 +54,8 @@ struct ConversationCoach: Sendable {
         } == true
     }
 
-    // Preserve the latest input intact. Prefer complete recent pairs. In long
-    // exchanges retain the opening and a sample of earlier details in order.
     private var history: [Message] {
-        let prior = Array(messages.dropLast())
-        var budget = max(1600, 6400 - (messages.last?.text.utf8.count ?? 0))
-        guard prior.reduce(0, { $0 + $1.text.utf8.count + 16 }) > budget else { return prior }
-        var selected = [Int: Message]()
-        func include(_ index: Int, limit: Int) {
-            let source = prior[index]
-            let available = min(limit, budget - 16)
-            guard available >= 24 else { return }
-            var value = source.text
-            if value.utf8.count > available {
-                var part = ""
-                for character in value {
-                    guard part.utf8.count + character.utf8.count + 3 <= available else { break }
-                    part.append(character)
-                }
-                value = part + "…"
-            }
-            selected[index] = Message(role: source.role, text: value)
-            budget -= value.utf8.count + 16
-        }
-        let reserve = budget / 4
-        for index in prior.indices.reversed() {
-            if budget <= reserve + 40 { break }
-            include(index, limit: min(index == prior.count-1 ? 1000 : 560, budget-reserve-16))
-        }
-        let older = prior.indices.filter { selected[$0] == nil }
-        for index in older.prefix(4) { include(index, limit: 160) }
-        let rest = Array(older.dropFirst(4))
-        let stride = max(1, rest.count / max(1, budget / 200))
-        for i in Swift.stride(from: 0, to: rest.count, by: stride) {
-            include(rest[i], limit: 180)
-            if i + 1 < rest.count && selected[rest[i+1]] == nil && stride > 1 { include(rest[i+1], limit: 180) }
-        }
-        return selected.keys.sorted().compactMap { selected[$0] }
+        DialogueContext.history(messages, tutor: tutor)
     }
 
     private var nameGiven: Bool {
@@ -127,19 +102,23 @@ struct ConversationCoach: Sendable {
     }
 
     func prompt(after review: LessonReview? = nil) -> TutorPrompt {
-        if let app = destination, request.explainIn != nil, let question = messages.last {
-            return TutorPrompt(kind: .help, instructions: """
-            A learner asks how to say an expression in \(language). Return only a JSON object.
-            First, "example" is the natural translation in \(language) in its native writing system.
-            Then, "explanation" is one short usage tip in \(app) only. No romanization or follow-up.
-            """, input: "\(app): " + Wording.expression(in: question.text), maxTokens: 240)
-        }
+        if let help { return help.prompt }
         if let text = request.translateOnly, let target = destination {
             return TranslationQuality.prompt(source: language, target: target, text: text, context: messages)
         }
         let end = request.result(for: review)
         var rules = [voice, role]
         let input = messages.last?.text ?? "Begin the scene now."
+        if tutor == .qwen, recall, end == nil, agreedTime == nil {
+            let output = request.language == .english && request.band == .a1 ? "simple English" : language
+            var instruction = "Answer in \(output) about the other person using 'you' or 'your'. Use their most recent information. Corrected details take priority. One short answer. If unknown, ask them."
+            if lesson != nil {
+                instruction += " \(role) \(direction(review)) End with one short follow-up question."
+            }
+            return TutorPrompt(kind: .dialogue, instructions: instruction,
+                               input: DialogueContext.partnerFacts(history, question: input),
+                               maxTokens: 112, temperature: 0.7, guided: lesson != nil)
+        }
         if let old = request.rephrase {
             return TutorPrompt(kind: .dialogue, instructions: """
             \(voice) Rewrite the following line as ONE simpler question. Keep the same facts and change the wording.
@@ -173,20 +152,19 @@ struct ConversationCoach: Sendable {
         }
         rules.append("Only your next line. Keep names and facts consistent.")
         return TutorPrompt(kind: .dialogue, instructions: rules.joined(separator: " "), input: input,
-                           history: history, maxTokens: request.band.index < 2 ? 112 : 196, temperature: 0.65,
+                           history: history, maxTokens: request.band.index < 2 ? 112 : 196,
+                           temperature: tutor == .qwen ? 0.7 : 0.65,
                            guided: lesson != nil && end == nil)
     }
 
     // After an invalid response, change the task as well as the sampling.
     // Replaying the identical conversation often produces the identical failure.
-    private func recovery(from prompt: TutorPrompt, attempt: Int, closing: Bool) -> TutorPrompt {
+    private func recovery(from prompt: TutorPrompt, attempt: Int, closing: Bool, review: LessonReview?) -> TutorPrompt {
         if prompt.kind == .translation, let text = request.translateOnly, let target = destination {
             return TutorPrompt(kind: .translation, instructions: "Translate from \(language) to \(target). Return only the natural \(target) translation. Preserve names and numbers.",
                                input: text, maxTokens: 384, temperature: 0.15)
         }
-        guard prompt.kind == .dialogue else {
-            return prompt.retrying("Use only the requested language and format. Give a short answer.")
-        }
+        guard prompt.kind == .dialogue else { return prompt }
         let instruction: String
         if closing { instruction = "Say a brief goodbye. No questions." }
         else if let agreedTime {
@@ -204,11 +182,10 @@ struct ConversationCoach: Sendable {
         } else {
             instruction = "Respond with one short, specific comment about what they just said. Answer any question. No greeting."
         }
-        let count = request.retryIndex > 0 && attempt == request.retryIndex ? 5 : (attempt.isMultiple(of: 2) ? 3 : 1)
-        let memory = recall ? prompt.history : Array(prompt.history.suffix(count))
-        let finish = prompt.guided ? " End with one new question about the situation. No farewell." : ""
+        // Retrying changes the instructions, not what the partner has said.
+        let finish = prompt.guided ? " \(direction(review)) End with one new question about the situation. No farewell." : ""
         return TutorPrompt(kind: .dialogue, instructions: "\(voice) \(role) \(instruction)\(finish) Only your line.",
-                           input: prompt.input, history: memory,
+                           input: prompt.input, history: prompt.history,
                            maxTokens: prompt.maxTokens, temperature: attempt.isMultiple(of: 2) ? 0.72 : 0.48, guided: prompt.guided)
     }
 
@@ -226,9 +203,12 @@ struct ConversationCoach: Sendable {
         }
     }
 
-    func respond(using generate: Generator) async throws -> Reply {
+    func respond(installedExample: String? = nil, using generate: Generator) async throws -> Reply {
         try Task.checkCancellation()
-        if request.explainIn != nil, let help = reviewedHelp { return help }
+        if let help {
+            if let reviewedHelp { return reviewedHelp }
+            return try await help.respond(installedExample: installedExample, retry: request.retryIndex > 0, using: generate)
+        }
         if request.target == "it", let source = request.translateOnly,
            let idiom = TranslationQuality.italianIdiom(source, language: request.language, context: messages) {
             return Reply(text: source, translation: idiom)
@@ -254,14 +234,14 @@ struct ConversationCoach: Sendable {
             let next: TutorPrompt
             if current.guided, let lead {
                 // Keep the useful answer. A repair must supply only the missing question.
-                let exchange = messages.suffix(3).map(\.text).joined(separator: "\n")
                 let strategy = attempt == 1 ? direction(review) : "Give a short choice of two possibilities."
                 next = TutorPrompt(kind: .dialogue, instructions: """
                 \(voice) \(role) \(strategy)
                 Add just one simple follow-up QUESTION to your reply. No greeting or answer. End with a question mark.
-                """, input: "\(exchange)\nYour reply so far: \(lead)", maxTokens: 72, temperature: 0.55)
+                """, input: "\(current.input)\nYour reply so far: \(lead)", history: current.history,
+                                  maxTokens: 72, temperature: 0.55)
             } else {
-                next = index == 0 ? current : recovery(from: current, attempt: index, closing: end != nil)
+                next = index == 0 ? current : recovery(from: current, attempt: index, closing: end != nil, review: review)
             }
             try Task.checkCancellation()
             let raw: String
@@ -281,22 +261,21 @@ struct ConversationCoach: Sendable {
                    let text = TranslationQuality.cleaned(answer, source: source, target: target) {
                     return Reply(text: source, translation: text)
                 }
-            case .help:
-                if let code = request.explainIn, let help = Self.json(Help.self, answer),
-                   Self.readable(help.explanation, in: code), Self.readable(help.example, in: request.language.id) {
-                    return Reply(text: help.explanation, example: help.example)
-                }
             case .dialogue:
                 let direct = !current.guided && request.rephrase == nil && !messages.isEmpty && Wording.directQuestion(current.input)
                 if current.guided && Self.readable(answer, in: request.language.id) {
                     needsRepair = true
                     if Wording.prematureEnd(answer) { continue }
                 }
-                guard let line = Wording.singleTurn(answer, past: past, nameGiven: nameGiven,
+                guard var line = Wording.singleTurn(answer, past: past, nameGiven: nameGiven,
                                                    question: request.rephrase != nil, closing: end != nil || (direct && attempt == 0)),
                       keepsIdentity(line), Self.readable(line, in: request.language.id) else { continue }
                 if end == nil, let last = messages.last, Wording.emptyEcho(line, of: last.text) { continue }
                 if recall && Wording.swapsSpeakers(line) { continue }
+                if tutor == .qwen, recall, !current.guided,
+                   let extra = line.range(of: #"(?i)\.\s+(?:they asked|the question|the correct response|they ask)\b"#, options: .regularExpression) {
+                    line = String(line[...extra.lowerBound])
+                }
                 if let agreedTime, lead == nil {
                     let values = Wording.times(in: line).map(Wording.key)
                     guard !values.isEmpty, values.allSatisfy({ $0 == Wording.key(agreedTime) }) else { continue }
@@ -311,7 +290,7 @@ struct ConversationCoach: Sendable {
                     return Reply(text: String(line[...end]), review: review)
                 }
                 return Reply(text: line, review: review)
-            case .review: break
+            case .review, .help, .usage: break
             }
         }
         if current.kind == .translation, request.language != .english, let target = request.target,
@@ -364,43 +343,9 @@ struct ConversationCoach: Sendable {
         return try? JSONDecoder().decode(type, from: Data(body.utf8))
     }
 
-    private struct Help: Decodable {
-        let example: String
-        let explanation: String
-    }
+    var reviewedHelp: Reply? { help?.reviewed }
 
-    // Keep a small set of common Italian requests independent of the model's
-    // handling of homographs (e.g. Italian "fame" versus English "fame").
-    var reviewedHelp: Reply? {
-        guard request.explainIn == "it", let question = messages.last else { return nil }
-        let note: String
-        let examples: [Language: String]
-        switch Wording.key(Wording.expression(in: question.text)) {
-        case "hofame":
-            note = "Usa questa espressione per dire che hai voglia di mangiare."
-            examples = [.english: "I’m hungry.", .russian: "Я хочу есть.", .mandarin: "我饿了。", .cantonese: "我肚餓喇。", .japanese: "お腹がすきました。"]
-        case "hosete":
-            note = "Usa questa frase per dire che hai bisogno di bere."
-            examples = [.english: "I’m thirsty.", .russian: "Я хочу пить.", .mandarin: "我渴了。", .cantonese: "我口渴喇。", .japanese: "喉が渇きました。"]
-        case "vorreiuntavoloperdue", "untavoloperdue", "untavoloperdueperfavore":
-            note = "Al ristorante puoi chiedere un tavolo per due così."
-            examples = [.english: "A table for two, please.", .russian: "Столик на двоих, пожалуйста.", .mandarin: "请给我们一张两人桌。", .cantonese: "唔該，兩位。", .japanese: "二人です。お願いします。"]
-        case "noncapisco":
-            note = "Puoi dirlo quando non riesci a seguire ciò che ti stanno dicendo."
-            examples = [.english: "I don’t understand.", .russian: "Я не понимаю.", .mandarin: "我听不懂。", .cantonese: "我聽唔明。", .japanese: "分かりません。"]
-        case "puoiripetere", "puoiripetereperfavore", "puòripetere":
-            note = "È un modo cortese per chiedere di ripetere la frase."
-            examples = [.english: "Could you say that again, please?", .russian: "Повторите, пожалуйста.", .mandarin: "请再说一遍，好吗？", .cantonese: "唔該，可唔可以再講一次？", .japanese: "もう一度言っていただけますか。"]
-        case "quantocosta":
-            note = "Quando indichi un oggetto, puoi chiederne il prezzo così."
-            examples = [.english: "How much is this?", .russian: "Сколько это стоит?", .mandarin: "这个多少钱？", .cantonese: "呢個幾多錢呀？", .japanese: "これはいくらですか。"]
-        default: return nil
-        }
-        guard let phrase = examples[request.language] else { return nil }
-        return Reply(text: note, example: phrase)
-    }
-
-    private static func content(_ raw: String) -> String? {
+    static func content(_ raw: String) -> String? {
         var answer = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         if answer.hasPrefix("<think>") {
             guard let end = answer.range(of: "</think>") else { return nil }

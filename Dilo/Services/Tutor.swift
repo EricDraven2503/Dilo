@@ -5,6 +5,9 @@ import Security
 #if os(iOS) && canImport(FoundationModels)
 import FoundationModels
 #endif
+#if os(iOS) && canImport(Translation)
+import Translation
+#endif
 
 enum TutorIssue: String, Error {
     case configure, unavailable, permissions, silence, speech, storage, limit, helpUnavailable
@@ -38,6 +41,10 @@ struct Tutor: Sendable {
     }
 
     static func localStatus(_ language: Language, target: String?) -> String {
+        modelStatus(language.id, target: target)
+    }
+
+    private static func modelStatus(_ code: String, target: String?) -> String {
         #if os(iOS) && canImport(FoundationModels)
         if #available(iOS 26.0, *) {
             let model = SystemLanguageModel.default
@@ -54,7 +61,7 @@ struct Tutor: Sendable {
                 }
                 return model.supportsLocale(Locale(identifier: code))
             }
-            guard supports(language.id) else { return "studyUnsupported" }
+            guard supports(code) else { return "studyUnsupported" }
             if let target, !supports(target) { return "targetUnsupported" }
             return "ready"
         }
@@ -62,13 +69,27 @@ struct Tutor: Sendable {
         return "requires26"
     }
 
-    func reply(to request: TutorRequest, using kind: TutorKind) async throws -> Reply {
-        let coach = ConversationCoach(request, catalog: catalog)
-        return try await coach.respond { prompt in
+    func reply(to request: TutorRequest, using selection: TutorKind) async throws -> Reply {
+        let target = request.explainIn ?? (request.translateOnly == nil ? nil : request.target)
+        let kind = selection == .automatic
+            ? selection.resolved(appleReady: Self.localStatus(request.language, target: target) == "ready")
+            : selection
+        if selection == .automatic && kind == .apple && request.translateOnly == nil { await engine.unload() }
+        try Task.checkCancellation()
+        let coach = ConversationCoach(request, catalog: catalog, tutor: kind)
+        let installed = await Self.installedExample(for: coach)
+        return try await coach.respond(installedExample: installed) { prompt in
+            #if os(iOS) && canImport(FoundationModels)
+            // A separated note only contains the original expression, so Apple
+            // only needs to support the interface language for this step.
+            if #available(iOS 26.0, *), selection == .automatic, prompt.kind == .usage,
+               let code = request.explainIn, Self.modelStatus(code, target: nil) == "ready" {
+                return try await onDevice(prompt)
+            }
+            #endif
             if kind == .qwen { return try await engine.generate(prompt) }
             #if os(iOS) && canImport(FoundationModels)
             if #available(iOS 26.0, *) {
-                let target = request.explainIn ?? (request.translateOnly == nil ? nil : request.target)
                 let status = Self.localStatus(request.language, target: target)
                 if request.explainIn != nil && status == "targetUnsupported" { throw TutorIssue.helpUnavailable }
                 guard status == "ready" else { throw TutorIssue.configure }
@@ -77,6 +98,28 @@ struct Tutor: Sendable {
             #endif
             throw TutorIssue.configure
         }
+    }
+
+    // A direct session can only use languages already on the phone. Asking for
+    // help never opens a download prompt or enables automatic translation.
+    private static func installedExample(for coach: ConversationCoach) async -> String? {
+        #if os(iOS) && canImport(Translation)
+        if #available(iOS 26.0, *), let help = coach.help, coach.reviewedHelp == nil,
+           help.app.id != help.study.id, !Task.isCancelled {
+            let from = Locale.Language(identifier: help.app.id)
+            let to = Locale.Language(identifier: help.study.id)
+            let availability = LanguageAvailability()
+            if help.app.id == "yue" || help.study == .cantonese {
+                let languages = await availability.supportedLanguages
+                guard languages.contains(where: { $0.languageCode?.identifier == "yue" }) else { return nil }
+            }
+            guard case .installed = await availability.status(from: from, to: to), !Task.isCancelled else { return nil }
+            let session = TranslationSession(installedSource: from, target: to)
+            let result = try? await session.translate(help.source)
+            return result?.targetText
+        }
+        #endif
+        return nil
     }
 }
 
@@ -93,9 +136,9 @@ private struct GuidedLine {
 @available(iOS 26.0, *)
 @Generable
 private struct ExpressionHelp {
-    @Guide(description: "Only the natural expression in the study language.")
+    @Guide(description: "One natural translation in the study language. Write it exactly once, with no label or pronunciation.")
     var example: String
-    @Guide(description: "One brief usage tip in the app language.")
+    @Guide(description: "One practical usage tip only in the requested app language. Do not quote or repeat either phrase.")
     var explanation: String
 }
 
@@ -129,7 +172,7 @@ private extension Tutor {
         case .help:
             let r = try await session.respond(to: prompt.input, generating: ExpressionHelp.self).content
             return String(decoding: try JSONEncoder().encode(["example": r.example, "explanation": r.explanation]), as: UTF8.self)
-        case .dialogue, .translation:
+        case .dialogue, .translation, .usage:
             // Natural language turns never have to satisfy a grading schema.
             var input = prompt.input
             if !prompt.history.isEmpty {

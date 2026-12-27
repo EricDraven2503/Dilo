@@ -153,14 +153,12 @@ final class Voice: ObservableObject {
     @discardableResult func speak(_ line: Line, in language: Language, band: Band, onFailure: @escaping () -> Void) -> Bool {
         cancel()
         let voices = AVSpeechSynthesisVoice.speechVoices()
-        var parts = [(line.text, line.helpLanguage ?? language.id)]
-        if let example = line.example { parts.append((example, language.id)) }
         var queue = [AVSpeechUtterance]()
-        for (text, code) in parts {
-            guard let selected = Language.speechTags(for: code).compactMap({ tag in
+        for part in line.parts(in: language) {
+            guard let selected = Language.speechTags(for: part.code).compactMap({ tag in
                 voices.first { $0.language.caseInsensitiveCompare(tag) == .orderedSame }
             }).first else { return false }
-            let item = AVSpeechUtterance(string: text)
+            let item = AVSpeechUtterance(string: part.text)
             item.voice = selected
             item.rate = [0.42, 0.44, 0.46, 0.48, 0.5][band.index]
             queue.append(item)

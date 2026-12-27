@@ -46,6 +46,8 @@ enum ConversationTests {
         try await guidance(catalog)
         try await recordedIntroduction(catalog)
         try await recovery(catalog)
+        try await expressions(catalog)
+        try await rememberedDetails(catalog)
         try await review(catalog)
         try longContext(catalog)
         print("OK · real conversation state, retries, rephrasing, malformed output, evidence and context")
@@ -285,6 +287,183 @@ enum ConversationTests {
         let farewell = Script([mark, "More questions?", "One more?"])
         let done = try await coach.respond { try await farewell.generate($0) }
         precondition(done.text.isEmpty && req.result(for: done.review) == .passed)
+    }
+
+    static func expressions(_ catalog: Catalog) async throws {
+        for (line, expected) in [
+            ("  Mi   puoi dire come si dice in inglese: ho fame?", "ho fame"),
+            ("Come si dice ho fame in inglese?", "ho fame"),
+            ("Come si dice questo: ho fame?", "ho fame"),
+            ("Come si dice in russo dov’è il bagno?", "dov’è il bagno?"),
+            ("«Ho fame», come si dice in inglese?", "Ho fame"),
+            ("Come si dice «Posso sedermi qui?» in inglese?", "Posso sedermi qui?"),
+            ("Come si dice 'non c'è tempo'?", "non c'è tempo"),
+            ("How do you say good night in Russian?", "good night"),
+            ("早晨點講？", "早晨"), ("ありがとうって何て言いますか？", "ありがとう")
+        ] {
+            precondition(Wording.asksHowToSay(line) && Wording.expression(in: line) == expected, line)
+        }
+        for (text, expected) in [
+            ("Hello. Hello!", "Hello."), ("Я опаздываю.\nЯ опаздываю.", "Я опаздываю."),
+            ("我需要帮助。我需要帮助。", "我需要帮助。"), ("No time No time", "No time"),
+            ("I'm very, very tired.", "I'm very, very tired.")
+        ] { precondition(ExpressionTutor.once(text) == expected, text) }
+        for tutor in [TutorKind.apple, .qwen] {
+            for lang in Language.allCases {
+                for source in ["Mi dai un passaggio", "Ti do un passaggio", "Ho fame", "Sono in ritardo", "Posso pagare con la carta"] {
+                    var d = Dialog(lesson: catalog.lesson(1))
+                    d.lines.append(Line(user: false, text: "A question?"))
+                    d.addUser("Come si dice «\(source)»?", interface: "it")
+                    let r = d.request(language: lang, level: .a1, translateTo: "de")
+                    let result = try await ConversationCoach(r, catalog: catalog, tutor: tutor).respond { _ in preconditionFailure() }
+                    precondition(d.append(result, to: r) && d.turns == 0 && !d.finished && d.canRephrase)
+                    let restored = try JSONDecoder().decode(Dialog.self, from: JSONEncoder().encode(d))
+                    let parts = restored.lastTutor!.parts(in: lang)
+                    precondition(parts.map(\.code) == [lang.id, "it"] && parts.map(\.text) == [result.example!, result.text])
+                    precondition(parts[0].id == .example && ConversationCoach.readable(parts[0].text, in: lang.id))
+                    if source == "Mi dai un passaggio" && lang == .english {
+                        precondition(parts[0].text == "Could you give me a lift?")
+                    }
+                }
+            }
+        }
+        let old = Line(user: false, text: "Hello!", helpLanguage: "en", example: "Hello.")
+        precondition(old.parts(in: .english).count == 1)
+        let r = TutorRequest(language: .english, band: .a1, lesson: nil, target: nil,
+                             messages: [.init(role: "user", text: "Come si dice «mi sono perso»?")],
+                             translateOnly: nil, explainIn: "it")
+        let apple = ConversationCoach(r, catalog: catalog)
+        let qwen = ConversationCoach(r, catalog: catalog, tutor: .qwen)
+        let italian = "Puoi dirlo quando hai bisogno di indicazioni."
+        for explanation in ["Use this when you're lost.", "I'm lost.", "Puoi dire «I’m lost» se ti serve aiuto."] {
+            let script = Script([#"{"example":"I'm lost. I'm lost.","explanation":"\#(explanation)"}"#, italian])
+            let result = try await apple.respond { try await script.generate($0) }
+            let prompts = await script.prompts
+            precondition(result.text == italian && result.example == "I'm lost." && prompts.map(\.kind) == [.help, .usage])
+        }
+        let local = Script([italian])
+        let installed = try await qwen.respond(installedExample: "I'm lost.") { try await local.generate($0) }
+        let prompts = await local.prompts
+        precondition(installed.text == italian && prompts.map(\.kind) == [.usage])
+        var unrelated = r
+        unrelated.messages = [.init(role: "user", text: "Come si dice «Un cane dorme sul divano»?")]
+        let offTopic = try await ConversationCoach(unrelated, catalog: catalog, tutor: .qwen)
+            .respond(installedExample: "A dog sleeps on the sofa.") { _ in
+                "Puoi dirlo quando hai terminato di preparare la tazza del tè."
+            }
+        precondition(offTopic.example == "A dog sleeps on the sofa." && offTopic.text == catalog.vocabulary("it")["usagePractice"])
+        let wrong = Script(["Mi sono perso.", "I'm lost!", "Used in English."])
+        let recovered = try await qwen.respond { try await wrong.generate($0) }
+        let retries = await wrong.prompts
+        precondition(recovered.example == "I'm lost!" && recovered.text == catalog.vocabulary("it")["usagePractice"])
+        precondition(retries.map(\.kind) == [.translation, .translation, .usage])
+        precondition(retries[0].instructions != retries[1].instructions && retries.allSatisfy { $0.history.isEmpty })
+        let broken = Script(["not JSON", "I'm lost!", italian])
+        let fixed = try await apple.respond { try await broken.generate($0) }
+        precondition(fixed.example == "I'm lost!" && fixed.text == italian)
+        let directions = TutorRequest(language: .russian, band: .a1, lesson: nil, target: nil,
+                                      messages: [.init(role: "user", text: "Come si dice «Dov’è il bagno?»")],
+                                      translateOnly: nil, explainIn: "it")
+        let answerInsteadOfTranslation = Script(["Туалет в конце коридора.", "Где туалет?"])
+        let correct = try await ConversationCoach(directions, catalog: catalog, tutor: .qwen).respond {
+            try await answerInsteadOfTranslation.generate($0)
+        }
+        precondition(correct.example == "Где туалет?" && correct.text.contains("luogo"))
+        for (lang, source, generated, expected) in [
+            (Language.english, "Vorrei una tazza di tè", "A cup of tea.", "I’d like a cup of tea."),
+            (.english, "Il mio cane dorme sul divano", "My dog sleeps on the sofa.", "My dog sleeps on the sofa."),
+            (.mandarin, "Posso entrare?", "我可以進去吗？", "我可以进去吗？"),
+            (.cantonese, "Grazie mille", "嘅謝", "多謝晒！"),
+            (.japanese, "Vorrei un bicchiere d’acqua", "ウォーターカップをください", "お水を一杯お願いします。")
+        ] {
+            let test = TutorRequest(language: lang, band: .a1, lesson: nil, target: nil,
+                                    messages: [.init(role: "user", text: "Come si dice «\(source)»?")],
+                                    translateOnly: nil, explainIn: "it")
+            let result = try await ConversationCoach(test, catalog: catalog, tutor: .qwen).respond {
+                precondition($0.kind == .translation)
+                return generated
+            }
+            precondition(result.example == expected && result.text != catalog.vocabulary("it")["usagePractice"], source)
+        }
+        for locale in catalog.locales {
+            precondition(["usagePractice", "autoTutor", "autoTutorInfo"].allSatisfy { locale.words[$0]?.isEmpty == false })
+        }
+        var french = r
+        french.explainIn = "fr"
+        french.messages = [.init(role: "user", text: "Comment dit-on «je suis perdu» ?")]
+        let f = Script(["I'm lost.", "Use this to ask for directions."])
+        let localized = try await ConversationCoach(french, catalog: catalog, tutor: .qwen).respond { try await f.generate($0) }
+        precondition(localized.text == catalog.vocabulary("fr")["usagePractice"])
+        do {
+            _ = try await apple.respond(installedExample: "I'm lost.") { _ in throw CancellationError() }
+            preconditionFailure("Cancelled help was displayed")
+        } catch is CancellationError {}
+        print("OK · expression order, voice codes, isolated help, broken output, duplicates, language repair and cancellation")
+    }
+
+    static func rememberedDetails(_ catalog: Catalog) async throws {
+        var prefs = Preferences()
+        prefs.tutor = .automatic
+        let decoded = try JSONDecoder().decode(Preferences.self, from: JSONEncoder().encode(prefs))
+        precondition(decoded.tutor == .automatic)
+        for ready in [false, true] {
+            precondition(TutorKind.automatic.resolved(appleReady: ready) == (ready ? .apple : .qwen))
+            for forced in [TutorKind.apple, .qwen] { precondition(forced.resolved(appleReady: ready) == forced) }
+        }
+        var d = Dialog(lesson: catalog.lesson(22))
+        for (i, fact) in ["My name is Luca.", "I live in Naples.", "I'm a student.", "I prefer the window."].enumerated() {
+            d.lines.append(Line(user: false, text: "Question \(i)?"))
+            d.addUser(fact, interface: "it")
+        }
+        var r = d.request(language: .english, level: .a2, translateTo: nil)
+        let script = Script(["", "It's a nice view.", "Shall I open the window?"])
+        _ = try await ConversationCoach(r, catalog: catalog, tutor: .qwen).respond { try await script.generate($0) }
+        let attempts = await script.prompts
+        precondition(attempts.count == 3 && attempts.allSatisfy { $0.history == Array(r.messages.dropLast()) })
+        r.retryIndex = 1
+        let retry = Script(["Do you want to sit there?"])
+        _ = try await ConversationCoach(r, catalog: catalog, tutor: .qwen).respond { try await retry.generate($0) }
+        let resumed = await retry.prompts
+        precondition(resumed[0].history == attempts[0].history)
+        let memory = TutorRequest(language: .english, band: .a1, lesson: nil, target: nil, messages: [
+            .init(role: "user", text: "My name is Luca. I live in Naples. My cat's name is Luna."),
+            .init(role: "assistant", text: "Nice to meet you. How old is Luna?"),
+            .init(role: "user", text: "She's three. I made a mistake, her name is Lila, not Luna."),
+            .init(role: "assistant", text: "Oh, Lila! Does she like to play?"),
+            .init(role: "user", text: "She loves a ball of yarn. I play with her every day."),
+            .init(role: "assistant", text: "I have a dog called Max. Do you like dogs?"),
+            .init(role: "user", text: "What is my cat's name?")
+        ], translateOnly: nil)
+        let peer = ConversationCoach(memory, catalog: catalog, tutor: .qwen)
+        let prompt = peer.prompt()
+        precondition(prompt.input.contains("Lila, not Luna") && !prompt.input.contains("Max"))
+        precondition(prompt.input.hasSuffix("They ask: What is my cat's name?") && prompt.history.isEmpty)
+        let answer = try await peer.respond { _ in "Your cat's name is Lila." }
+        precondition(answer.text == "Your cat's name is Lila.")
+        precondition(!Wording.asksAboutSelf("What do you think of my drawing?"))
+        precondition(Wording.asksAboutSelf("How old is my cat?"))
+        precondition(Wording.asksAboutSelf("What colour is my suitcase?"))
+        let opening = DialogueContext.partnerFacts([.init(role: "assistant", text: "What is your name?"),
+                                                   .init(role: "user", text: "Luca.")], question: "Do you remember my name?")
+        precondition(opening.contains("What is your name?") && opening.contains("They said: Luca."))
+        var long = [Message]()
+        for i in 1...35 {
+            let text = i == 11 ? "Actually, the suitcase is purple." : String(repeating: "雑談 \(i) ", count: 32)
+            long.append(.init(role: "assistant", text: "Topic \(i)?"))
+            long.append(.init(role: "user", text: text))
+        }
+        long.append(.init(role: "assistant", text: "Any questions?"))
+        long.append(.init(role: "user", text: "What colour is my suitcase?"))
+        let full = DialogueContext.history(long, tutor: .qwen)
+        let small = DialogueContext.history(long, tutor: .apple)
+        precondition(full.count > small.count && full.count < long.count - 1)
+        for kept in [full, small] {
+            precondition(kept.first == long.first && kept.last == long[long.count - 2])
+            precondition(kept.contains(long[20]) && kept.contains(long[21]))
+            precondition(zip(kept, kept.dropFirst()).allSatisfy { $0.role != $1.role })
+            precondition(kept.allSatisfy { !$0.text.contains("�") })
+        }
+        print("OK · manual/automatic tutor choice, retry memory, speaker roles and older relevant details")
     }
 
     static func longContext(_ catalog: Catalog) throws {

@@ -1,7 +1,11 @@
 import Foundation
 
 enum TutorKind: String, Codable, Sendable {
-    case apple, qwen
+    case apple, qwen, automatic
+
+    func resolved(appleReady: Bool) -> TutorKind {
+        self == .automatic ? (appleReady ? .apple : .qwen) : self
+    }
 }
 
 enum QwenFailure: String, Error, CaseIterable {

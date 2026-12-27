@@ -179,6 +179,23 @@ struct Line: Identifiable, Sendable, Codable {
     var translations: [String: String] = [:]
     var helpLanguage: String?
     var example: String?
+
+    struct Part: Identifiable {
+        enum Kind { case example, body }
+        let id: Kind
+        let text: String
+        let code: String
+    }
+
+    // All three presentations (bubble, voice screen and playback) use this order.
+    // Keep the stored format so older conversations can also be replayed.
+    func parts(in language: Language) -> [Part] {
+        let body = Part(id: .body, text: text, code: helpLanguage ?? language.id)
+        guard let example, !example.isEmpty else { return [body] }
+        let phrase = Part(id: .example, text: example, code: language.id)
+        return Wording.key(example) == Wording.key(text) ? [phrase] : [phrase, body]
+    }
+
     func translated(into vocabulary: Vocabulary) -> String? {
         translations[vocabulary.id]
     }

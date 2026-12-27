@@ -34,17 +34,21 @@ enum Wording {
         let cues = [
             "whatismy", "whatwasmy", "wheredoilive", "whereamiliving", "whereamifrom",
             "whatsmy", "doyouremembermy", "rememberaboutme", "whatdiditell", "whatpetsdoihave",
+            "howoldismy", "howoldami", "whatdidisay",
             "какменязовут", "гдеяживу", "откудая", "тыобомнепомнишь",
             "我叫什么", "我叫什麼", "我叫咩", "我的名字", "我個名", "我住在哪", "我住喺邊",
             "私の名前", "私はどこ", "私の出身", "私のことを覚え"
         ]
         let value = key(text)
-        return cues.contains(where: value.contains)
+        return cues.contains(where: value.contains) ||
+            text.range(of: #"(?i)\b(?:what|which) \w+ (?:is|was|are|were) my\b|\b(?:как|какой|где|кто)\b.{0,30}\bмо(?:й|я|ю|ё|и)\b|我的.+(?:什么|什麼|哪)|我隻.+(?:叫|幾)|私の.+(?:何|どこ|覚え)"#,
+                       options: .regularExpression) != nil
     }
 
     static func swapsSpeakers(_ answer: String) -> Bool {
         let value = key(answer)
         return ["mynameis", "mynames", "ilivein", "iamfrom", "imfrom", "менязовут", "яживу",
+                "thepersonisasked", "thecorrectresponse", "theyask", "thepartner",
                 "我叫", "我住在", "我住喺", "我個名係", "私の名前は"].contains(where: value.hasPrefix)
     }
 
@@ -187,21 +191,43 @@ extension Wording {
         "miten sanotaan", "jak se řekne", #"hogy(?:an)? mondják"#, #"π[ωώ]ς (?:λέμε|λέγεται|να πω)"#
     ].joined(separator: "|") + #")(?=[\s:«“"'‘])"#
 
+    private static let studyLanguage = #"in (?:inglese|russo|(?:cinese )?mandarino|(?:cinese )?cantonese|cinese|giapponese|english|russian|mandarin|cantonese|chinese|japanese)"#
+    private static let quotedRequest = #"^[«“"‘「].+[»”"’」],?\s+come si (?:dice|traduce)(?: "# + studyLanguage + #")?[?.!]*$"#
+
     static func expression(in text: String) -> String {
-        let line = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        for pair in [("«", "»"), ("“", "”"), ("「", "」"), ("\"", "\"")] {
+        let line = text.replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        for pair in [("«", "»"), ("“", "”"), ("「", "」"), ("\"", "\""), ("‘", "’")] {
             if let start = line.range(of: pair.0),
                let end = line.range(of: pair.1, range: start.upperBound..<line.endIndex),
                end.lowerBound > start.upperBound {
-                return String(line[start.upperBound..<end.lowerBound])
+                return line[start.upperBound..<end.lowerBound].trimmingCharacters(in: .whitespacesAndNewlines)
             }
         }
         if let prefix = line.range(of: howToSayPrefix, options: [.regularExpression, .caseInsensitive]) {
-            let phrase = line[prefix.upperBound...].trimmingCharacters(in: .init(charactersIn: " :\t\n"))
+            // A question mark outside a quotation belongs to the request. Preserve
+            // punctuation inside quotes, including the learner's own questions.
+            var phrase = line[prefix.upperBound...].trimmingCharacters(in: .init(charactersIn: " :\t\n?？"))
+            phrase = phrase.replacingOccurrences(of: "(?i)^" + studyLanguage + #"[\s,:]+|[ ,]+"# + studyLanguage + "$",
+                                                 with: "", options: .regularExpression)
+            phrase = phrase.replacingOccurrences(of: #"(?i)^(?:questo|questa frase|questa cosa)\s*:\s*"#,
+                                                 with: "", options: .regularExpression)
+            if phrase.hasPrefix("'"), phrase.hasSuffix("'"), phrase.count > 2 {
+                return String(phrase.dropFirst().dropLast())
+            }
+            if line.hasSuffix("?"), phrase.range(of: #"(?i)^(?:come|dove|dov['’]è|perché|quanto|chi|quando|a che ora|quale|cosa|che cosa|puoi|potresti|potrei|posso|mi dai)\b"#, options: .regularExpression) != nil {
+                return phrase + "?"
+            }
             if !phrase.isEmpty { return phrase }
         }
-        return line
+        return line.replacingOccurrences(of: #"^(?:请问|請問|教我|请告诉我|請話我知)?(?:怎么说|怎麼說|点讲|點講|如何说|如何說)[：:\s]*"#,
+                                         with: "", options: .regularExpression)
+            .replacingOccurrences(of: howToSaySuffix, with: "", options: [.regularExpression, .caseInsensitive])
     }
+
+    private static let howToSaySuffix = #"(?:怎么说|怎麼說|点讲|點講|点样讲|點樣講|"# +
+        #"(?:って|は|を)(?:何て|なんて|どう)(?:言う|言います|いう|いいます)(?:の|か)?|"# +
+        #" nasıl (?:denir|söylenir|derim))[？?。.!]*$"#
 
     static func asksHowToSay(_ text: String) -> Bool {
         let value = text.lowercased().replacingOccurrences(of: "’", with: "'")
@@ -211,10 +237,8 @@ extension Wording {
             return value[match.upperBound...].rangeOfCharacter(from: .alphanumerics) != nil
         }
         let prefix = #"^(?:请问|請問|教我|请告诉我|請話我知)?(?:怎么说|怎麼說|点讲|點講|如何说|如何說)[：:\s「“"]*[\p{L}\p{N}]"#
-        let suffix = #".+(?:怎么说|怎麼說|点讲|點講|点样讲|點樣講|"# +
-            #"(?:って|は|を)(?:何て|なんて|どう)(?:言う|言います|いう|いいます)(?:の|か)?|"# +
-            #" nasıl (?:denir|söylenir|derim))[？?。.!]*$"#
         return value.range(of: prefix, options: .regularExpression) != nil ||
-            value.range(of: suffix, options: .regularExpression) != nil
+            value.range(of: ".+" + howToSaySuffix, options: .regularExpression) != nil ||
+            value.range(of: quotedRequest, options: .regularExpression) != nil
     }
 }

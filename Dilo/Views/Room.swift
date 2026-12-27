@@ -176,9 +176,8 @@ struct Room: View {
                     } else if let line = model.dialog.lines.last, line.user {
                         spokenPhrase(line.text, translation: nil, code: line.helpLanguage)
                     } else if let line = model.dialog.lastTutor {
-                        spokenPhrase(line.text, translation: model.translation(for: line), code: line.helpLanguage)
-                        if let example = line.example {
-                            spokenPhrase(example, translation: nil)
+                        ForEach(line.parts(in: model.language)) { part in
+                            spokenPhrase(part.text, translation: model.translation(for: line), code: part.code)
                         }
                         Button { model.replay() } label: {
                             Image(systemName: voice.phase == .speaking ? "stop.fill" : "speaker.wave.2")
@@ -220,15 +219,13 @@ struct Room: View {
             ScrollView {
                 LazyVStack(spacing: 15) {
                     ForEach(model.dialog.lines) { line in
-                        let reading = Romanization.reading(line.text, code: line.helpLanguage ?? model.language.id)
-                        let lightBubble = line.user && reading == nil
+                        let lightBubble = line.user && Romanization.reading(line.text, code: line.helpLanguage ?? model.language.id) == nil
                         let fill: Color = lightBubble ? .white : (line.user ? Color(white: 0.24) : .surface)
                         VStack(alignment: .leading, spacing: 7) {
-                            Text(line.text).foregroundStyle(lightBubble ? Color.ink : .white)
-                            if let reading { Text(reading).font(.body).foregroundStyle(Color.white) }
-                            if let example = line.example {
-                                Text(example).fontWeight(.semibold).foregroundStyle(Color.white)
-                                if let latin = Romanization.reading(example, code: model.language.id) {
+                            ForEach(line.parts(in: model.language)) { part in
+                                Text(part.text).fontWeight(part.id == .example ? .semibold : .regular)
+                                    .foregroundStyle(lightBubble ? Color.ink : .white)
+                                if let latin = Romanization.reading(part.text, code: part.code) {
                                     Text(latin).foregroundStyle(Color.white)
                                 }
                             }

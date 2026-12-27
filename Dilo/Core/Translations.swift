@@ -127,19 +127,24 @@ enum TranslationQuality {
         for number in source.split(whereSeparator: { !$0.isNumber }) where number.count >= 4 {
             if !digits.contains(number.compactMap(\.wholeNumberValue)) { return nil }
         }
+        guard languageMatches(text, target: target) else { return nil }
+        return text
+    }
+
+    static func languageMatches(_ text: String, target: String, minimumLetters: Int = 24) -> Bool {
         #if canImport(NaturalLanguage)
         // Reject confident wrong-language generations. Short fragments, names and
         // the two Chinese varieties are hard to classify reliably by language ID.
-        if text.filter(\.isLetter).count >= 24, !["zh-Hans", "yue", "ja"].contains(target) {
+        if text.filter(\.isLetter).count >= minimumLetters, !["zh-Hans", "yue", "ja"].contains(target) {
             let detector = NLLanguageRecognizer()
             detector.processString(text)
             if let guess = detector.languageHypotheses(withMaximum: 2).max(by: { $0.value < $1.value }),
                guess.value > 0.88 {
                 let code = guess.key.rawValue.components(separatedBy: "-")[0]
-                if code != target && !(target == "nb" && code == "no") { return nil }
+                if code != target && !(target == "nb" && code == "no") { return false }
             }
         }
         #endif
-        return text
+        return true
     }
 }

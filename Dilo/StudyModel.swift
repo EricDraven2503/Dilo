@@ -108,7 +108,10 @@ final class StudyModel: ObservableObject {
     var wantsTarget: String? { settings.translating ? settings.target : nil }
     var canSend: Bool { !busy && !dialog.finished }
     var localStatus: String { Tutor.localStatus(language, target: nil) }
-    var isConfigured: Bool { settings.tutor == .qwen ? qwen.installed : localStatus == "ready" }
+    var activeTutor: TutorKind {
+        settings.tutor == .automatic ? settings.tutor.resolved(appleReady: localStatus == "ready") : settings.tutor
+    }
+    var isConfigured: Bool { activeTutor == .qwen ? qwen.installed : localStatus == "ready" }
 
     init(catalog: Catalog, directory: URL = URL.applicationSupportDirectory,
          timeout: Duration = .seconds(100), useSystemTranslation: Bool = true, answer: Respond? = nil) {
@@ -126,7 +129,7 @@ final class StudyModel: ObservableObject {
         let stored = try? Data(contentsOf: file)
         let decoded = stored.flatMap { try? JSONDecoder().decode(Library.self, from: $0) }
         var data = decoded ?? Library()
-        let missingModel = data.preferences.tutor == .qwen && !package.installed
+        let missingModel = data.preferences.tutor != .apple && !package.installed
         if missingModel { data.preferences.tutor = .apple }
         library = data
         dialog = store.recent(data.preferences.language, catalog: catalog)
@@ -478,13 +481,13 @@ final class StudyModel: ObservableObject {
         show("cleared")
     }
     func selectTutor(_ kind: TutorKind) {
-        if kind == .qwen && !qwen.installed { return }
+        if kind != .apple && !qwen.installed { return }
         if kind == .apple { qwen.pause() }
         guard settings.tutor != kind else { return }
         interrupt()
         library.preferences.tutor = kind
         tutorRevision += 1
-        if kind == .apple { releaseQwen() }
+        if activeTutor == .apple { releaseQwen() }
         if panel == nil && foreground { retry() }
     }
 
@@ -493,7 +496,7 @@ final class StudyModel: ObservableObject {
     }
 
     func removeQwen() {
-        if settings.tutor == .qwen { selectTutor(.apple) }
+        if settings.tutor != .apple { selectTutor(.apple) }
         qwen.remove()
     }
 
@@ -512,7 +515,7 @@ final class StudyModel: ObservableObject {
         }
         cancelTranslations()
         keepCurrent()
-        if settings.tutor == .qwen { releaseQwen() }
+        if settings.tutor != .apple { releaseQwen() }
     }
 
     func becameActive() {
