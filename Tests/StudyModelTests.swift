@@ -20,11 +20,19 @@ extension URL {
 }
 @MainActor final class QwenDownload {
     let package: QwenPackage
-    var installed: Bool { package.installed }
+    private var simulatedInstall = false
+    private(set) var completion: (@MainActor () -> Void)?
+    var installed: Bool { simulatedInstall || package.installed }
     init(package: QwenPackage) { self.package = package }
-    func pause() {}
-    func start(whenReady: @escaping @MainActor () -> Void) {}
-    func remove() {}
+    func pause() { completion = nil }
+    func start(whenReady: @escaping @MainActor () -> Void) { completion = whenReady }
+    func finish() {
+        guard let completion else { preconditionFailure("Download not requested") }
+        self.completion = nil
+        simulatedInstall = true
+        completion()
+    }
+    func remove() { simulatedInstall = false }
 }
 
 private actor FakeProvider {
@@ -60,6 +68,7 @@ private actor FakeProvider {
     static func run(_ catalog: Catalog) async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("Dilo-\(UUID())")
         defer { try? FileManager.default.removeItem(at: root) }
+        try await automaticTutor(catalog, directory: root.appendingPathComponent("Automatic"))
         let service = FakeProvider()
         let answer: StudyModel.Respond = { request, _ in try await service.answer(request) }
         let m = StudyModel(catalog: catalog, directory: root, timeout: .milliseconds(250), useSystemTranslation: false, answer: answer)
@@ -199,5 +208,36 @@ private actor FakeProvider {
             precondition(grade.book.passed == [1] && !grade.canResume(lesson))
         }
         print("OK · StudyModel retry, cancellation, timeout, stale responses, resume, restart and progress")
+    }
+
+    private static func automaticTutor(_ catalog: Catalog, directory: URL) async throws {
+        let initial = StudyModel(catalog: catalog, directory: directory)
+        initial.selectTutor(.qwen)
+        precondition(initial.settings.tutor == .apple)
+        initial.selectTutor(.automatic)
+        precondition(initial.settings.tutor == .automatic && initial.tutorLabel == "Automatico")
+        precondition(!initial.qwen.installed && initial.qwen.completion == nil)
+
+        let restored = StudyModel(catalog: catalog, directory: directory)
+        precondition(restored.settings.tutor == .automatic && restored.tutorLabel == "Automatico")
+        let revision = restored.tutorRevision
+        restored.installQwen(selecting: .automatic)
+        restored.qwen.finish()
+        precondition(restored.tutorRevision > revision && restored.settings.tutor == .automatic)
+        precondition(restored.isConfigured && restored.tutorLabel == "Automatico")
+        restored.selectTutor(.qwen)
+        precondition(restored.tutorLabel == "Qwen 3")
+        restored.removeQwen()
+        precondition(restored.settings.tutor == .apple && !restored.qwen.installed)
+
+        restored.installQwen(selecting: .qwen)
+        restored.selectTutor(.automatic)
+        restored.qwen.finish()
+        precondition(restored.settings.tutor == .automatic)
+        restored.removeQwen()
+        restored.installQwen(selecting: .qwen)
+        restored.qwen.finish()
+        precondition(restored.settings.tutor == .qwen)
+        print("OK · Automatic visible choice, persistence without Qwen, optional installation and manual selection")
     }
 }

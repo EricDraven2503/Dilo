@@ -112,6 +112,13 @@ final class StudyModel: ObservableObject {
         settings.tutor == .automatic ? settings.tutor.resolved(appleReady: localStatus == "ready") : settings.tutor
     }
     var isConfigured: Bool { activeTutor == .qwen ? qwen.installed : localStatus == "ready" }
+    var tutorLabel: String {
+        switch settings.tutor {
+        case .automatic: return words["autoTutor"]
+        case .apple: return isConfigured ? "Apple Intelligence" : words["configureShort"]
+        case .qwen: return "Qwen 3"
+        }
+    }
 
     init(catalog: Catalog, directory: URL = URL.applicationSupportDirectory,
          timeout: Duration = .seconds(100), useSystemTranslation: Bool = true, answer: Respond? = nil) {
@@ -129,7 +136,7 @@ final class StudyModel: ObservableObject {
         let stored = try? Data(contentsOf: file)
         let decoded = stored.flatMap { try? JSONDecoder().decode(Library.self, from: $0) }
         var data = decoded ?? Library()
-        let missingModel = data.preferences.tutor != .apple && !package.installed
+        let missingModel = data.preferences.tutor == .qwen && !package.installed
         if missingModel { data.preferences.tutor = .apple }
         library = data
         dialog = store.recent(data.preferences.language, catalog: catalog)
@@ -481,7 +488,7 @@ final class StudyModel: ObservableObject {
         show("cleared")
     }
     func selectTutor(_ kind: TutorKind) {
-        if kind != .apple && !qwen.installed { return }
+        if kind == .qwen && !qwen.installed { return }
         if kind == .apple { qwen.pause() }
         guard settings.tutor != kind else { return }
         interrupt()
@@ -491,8 +498,20 @@ final class StudyModel: ObservableObject {
         if panel == nil && foreground { retry() }
     }
 
-    func installQwen() {
-        qwen.start { [weak self] in self?.selectTutor(.qwen) }
+    func installQwen(selecting choice: TutorKind) {
+        let revision = tutorRevision
+        qwen.start { [weak self] in
+            guard let self else { return }
+            // A new choice made during the download takes precedence.
+            if self.tutorRevision == revision && self.settings.tutor != choice {
+                self.selectTutor(choice)
+            } else if self.settings.tutor == .automatic {
+                // The selection didn't change, but a previously missing tutor
+                // can now answer the pending message.
+                self.tutorRevision += 1
+                if self.panel == nil && self.foreground && self.issue == .qMissing { self.retry() }
+            }
+        }
     }
 
     func removeQwen() {

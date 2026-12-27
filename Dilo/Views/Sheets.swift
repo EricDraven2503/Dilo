@@ -194,7 +194,7 @@ struct SettingsView: View {
                         HStack {
                             Label(w["tutor"], systemImage: "waveform")
                             Spacer()
-                            Text(model.activeTutor == .qwen ? "Qwen 3" : (model.isConfigured ? "Apple Intelligence" : w["configureShort"]))
+                            Text(model.tutorLabel)
                                 .font(.subheadline).foregroundStyle(Color.muted)
                             Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Color.muted)
                         }
@@ -233,6 +233,7 @@ private struct TutorEditor: View {
     @Environment(\.scenePhase) private var phase
     @State private var availability = ""
     @State private var confirmDownload = false
+    @State private var downloadChoice: TutorKind = .qwen
     @State private var confirmRemoval = false
     @State private var showLicense = false
     private var w: Vocabulary { model.words }
@@ -246,12 +247,17 @@ private struct TutorEditor: View {
         VStack(spacing: 0) {
             PanelBar(title: w["tutor"], close: w["close"]) { Color.clear.frame(height: 1) }
             List {
-                if download.installed && QwenEngine.supported {
-                    Section {
-                        option(.automatic, w["autoTutor"]) { model.selectTutor(.automatic) }
-                        Text(w["autoTutorInfo"]).font(.footnote).foregroundStyle(Color.muted)
-                    }.listRowBackground(Color.surface)
-                }
+                Section {
+                    option(.automatic, w["autoTutor"]) { model.selectTutor(.automatic) }
+                    Text(w["autoTutorInfo"]).font(.footnote).foregroundStyle(Color.muted)
+                    if model.settings.tutor == .automatic {
+                        if model.isConfigured {
+                            Label(model.activeTutor == .apple ? "Apple Intelligence" : "Qwen 3", systemImage: "waveform")
+                                .font(.subheadline)
+                        }
+                        if QwenEngine.supported && !download.installed { transferControls(for: .automatic) }
+                    }
+                }.listRowBackground(Color.surface)
                 Section {
                     option(.apple, "Apple Intelligence") { model.selectTutor(.apple) }
                     Text(w[availability]).font(.footnote).foregroundStyle(Color.muted)
@@ -262,15 +268,12 @@ private struct TutorEditor: View {
                 }.listRowBackground(Color.surface)
                 Section {
                     option(.qwen, "Qwen 3 · 1.7B · 4 bit") {
-                        if download.installed { model.selectTutor(.qwen) }
-                        else if canResume { model.installQwen() }
-                        else { confirmDownload = true }
+                        requestQwen(for: .qwen)
                     }.disabled(download.running || !QwenEngine.supported)
                     Text(w[QwenEngine.supported ? "qInfo" : "qUnsupported"])
                         .font(.footnote).foregroundStyle(Color.muted)
-                    if QwenEngine.supported && !download.installed { transferControls }
-                    if let failure = download.failure {
-                        Text(w[failure.rawValue]).font(.footnote).foregroundStyle(Color.incomplete)
+                    if model.settings.tutor != .automatic && QwenEngine.supported && !download.installed {
+                        transferControls(for: .qwen)
                     }
                     if !download.running && download.received > 0 {
                         Button(role: .destructive) { confirmRemoval = true } label: {
@@ -289,9 +292,9 @@ private struct TutorEditor: View {
         .onChange(of: phase) { _, next in
             if next == .active { availability = model.localStatus }
         }
-        .alert(w["qAsk"], isPresented: $confirmDownload) {
+        .alert(downloadChoice == .automatic ? "Qwen 3 · " + w["autoTutor"] : w["qAsk"], isPresented: $confirmDownload) {
             Button(w["no"], role: .cancel) {}
-            Button(w["qDownload"]) { model.installQwen() }
+            Button(w["qDownload"]) { model.installQwen(selecting: downloadChoice) }
         } message: { Text(w["qInfo"]) }
         .alert(w["qRemove"], isPresented: $confirmRemoval) {
             Button(w["no"], role: .cancel) {}
@@ -320,7 +323,16 @@ private struct TutorEditor: View {
         }.accessibilityAddTraits(model.settings.tutor == kind ? .isSelected : [])
     }
 
-    @ViewBuilder private var transferControls: some View {
+    private func requestQwen(for choice: TutorKind) {
+        if download.installed { model.selectTutor(choice) }
+        else if canResume { model.installQwen(selecting: choice) }
+        else {
+            downloadChoice = choice
+            confirmDownload = true
+        }
+    }
+
+    @ViewBuilder private func transferControls(for choice: TutorKind) -> some View {
         if download.running || canResume {
             VStack(alignment: .leading, spacing: 8) {
                 ProgressView(value: Double(download.received), total: Double(QwenPackage.size)).tint(.white)
@@ -329,10 +341,15 @@ private struct TutorEditor: View {
         }
         if download.running {
             Button { download.pause() } label: { Label(w["qPause"], systemImage: "pause.circle") }
-        } else if canResume {
-            Button { model.installQwen() } label: { Label(w["qResume"], systemImage: "arrow.down.circle") }
         } else {
-            Button { confirmDownload = true } label: { Label(w["qDownload"], systemImage: "arrow.down.circle") }
+            let title = w[canResume ? "qResume" : "qDownload"]
+            Button { requestQwen(for: choice) } label: {
+                Label(choice == .automatic ? "\(title) Qwen 3 · \(QwenPackage.size / 1_000_000) MB" : title,
+                      systemImage: "arrow.down.circle")
+            }
+        }
+        if let failure = download.failure {
+            Text(w[failure.rawValue]).font(.footnote).foregroundStyle(Color.incomplete)
         }
     }
 }
