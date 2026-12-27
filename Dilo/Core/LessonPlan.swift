@@ -8,6 +8,9 @@ struct LessonPlan {
     let focus: Int?
     let variation: Int?
     let support: Bool
+    private let lastQuestion: QuestionCue?
+    private let asked: Set<QuestionCue>
+    private let choseSeat: Bool
 
     init(_ lesson: Lesson, request: TutorRequest, review: LessonReview?) {
         self.lesson = lesson
@@ -16,45 +19,71 @@ struct LessonPlan {
         let minimum = lesson.band.minimum
         let answers = request.messages.filter { $0.role == "user" }.map(\.text)
         let last = answers.last ?? ""
+        choseSeat = lesson.id == 1 && TurnContext.choseSeat(last)
+        let questions = request.messages.compactMap { line -> QuestionCue? in
+            guard line.role == "assistant", Wording.directQuestion(line.text) else { return nil }
+            return QuestionCue.classify(line.text)
+        }
+        lastQuestion = questions.last
+        asked = Set(questions)
         let unsure = Wording.requestsSupport(last) || (!last.isEmpty && !request.originalTurns.contains(n))
         let graded = review ?? request.previous
-        let gaveName = lesson.id == 1 && answers.contains { response in
-            response.range(of: #"(?i)\b(?:my name(?: is|'s|’s)|i am|i['’]m|call me)\s+\p{L}|меня зовут|我叫|我姓|我個名係|私の名前は|と申します|私は.+です"#,
-                           options: .regularExpression) != nil
-        }
+        let gaveName = lesson.id == 1 && Wording.introduced(in: request.messages)
         let remaining = lesson.steps.indices.filter { graded?.evidence[$0 + 1] == nil && !(gaveName && $0 == 0) }
-        // The first three quarters introduce the three skills in sequence.
-        // Weak answers get a second opportunity without looping on a single step.
+        // Tentative coverage keeps the partner from asking for known information.
+        // It is never evidence for passing. An actual review takes precedence.
+        var covered = Set<Int>()
+        if gaveName { covered.insert(0) }
+        if lesson.id == 1 {
+            if answers.contains(where: { Wording.directQuestion($0) && !Wording.requestsSupport($0) }) { covered.insert(1) }
+            if answers.contains(where: { text in
+                let key = Wording.key(text)
+                return ["hello","nice to meet","pleased to meet","привет","приятно","你好","幸会","幸會","はじめまして","よろしく"]
+                    .contains { key.contains(Wording.key($0)) }
+            }) { covered.insert(2) }
+        } else if !unsure {
+            for (a,b) in zip(request.messages, request.messages.dropFirst())
+                where a.role == "assistant" && b.role == "user" && !Wording.requestsSupport(b.text) && !Wording.directQuestion(b.text) {
+                guard let question = Wording.questionOnly(a.text),
+                      let index = QuestionCue.classify(a.text).objective(for: question, lesson: lesson) else { continue }
+                covered.insert(index)
+            }
+        }
         let step = min(3, max(0, n - (unsure ? 1 : 0)) * 4 / minimum)
         if n >= minimum, graded != nil, !remaining.isEmpty {
             focus = remaining[(n - minimum) % remaining.count]
-        } else if gaveName && n > 0 && !unsure && step == 0 {
-            focus = 1
         } else {
-            focus = step < 3 ? step : nil
+            focus = remaining.first { $0 >= step && !covered.contains($0) }
         }
         support = unsure || (n >= minimum && graded != nil && !remaining.isEmpty)
-        if n < minimum / 2 { variation = nil }
-        else if n < minimum - 1 { variation = 0 }
-        else { variation = 1 }
-    }
-
-    var phase: String {
-        if support { return "guidedHelp" }
-        if let focus { return ["sceneStart", "sceneDetail", "sceneGoal"][focus] }
-        return "sceneApply"
+        // Introduce a development once. The next turn can follow the learner's
+        // reaction without being told to restart that development.
+        variation = n == minimum / 2 ? 0 : n == minimum - 1 ? 1 : nil
     }
 
     func instruction(alreadyIntroduced: Bool) -> String {
         var rules = [String]()
+        if support, lastQuestion != nil, turns < lesson.band.minimum {
+            return "Help with your previous question. Offer a simpler choice within that same topic."
+        }
         if turns == 0 {
             rules.append("Open the scene in character.")
         }
         if lesson.id == 1 && alreadyIntroduced {
-            rules.append("You know their name. Continue their topic as a classmate. Keep any plans you made together.")
-        } else if let focus {
+            rules.append("You already know their name. Keep your shared plans.")
+        }
+        if choseSeat { rules.append("The seats are chosen. Start an activity together or make plans for after class.") }
+        if let focus, !(alreadyIntroduced && lesson.id == 1 && focus == 0) {
             let skill = lesson.steps[focus].skill
-            rules.append("Give your partner a chance to \(skill). Build on information already given.")
+            if lesson.id == 1 && focus == 1 {
+                rules.append("Get to know each other at school. Leave them room to ask about you.")
+            } else if lesson.id == 1 && focus == 2 {
+                rules.append("Make them feel welcome with an invitation at school.")
+            } else {
+                rules.append("When it fits, let them \(skill). Skip what they already did.")
+            }
+        } else if variation == nil {
+            rules.append("Use a new practical question to carry their idea forward in this scene.")
         }
         if support {
             rules.append("Simplify. Offer two concrete options or a hint, then let them choose. Do not give their answer.")
@@ -67,16 +96,49 @@ struct LessonPlan {
         return rules.joined(separator: " ")
     }
 
-    func caption(_ vocabulary: Vocabulary) -> String {
-        if let focus, let goals = vocabulary.objectives {
-            return goals[lesson.id - 1][focus]
+    // Concrete pivots for common dead ends. Use the remaining need in the
+    // exchange, rather than the turn number, to choose a possible question.
+    func pivot(in language: Language) -> String? {
+        guard !support, let column = Language.allCases.firstIndex(of: language) else { return nil }
+        let row: [String]
+        switch lesson.id {
+        case 1 where choseSeat && !asked.contains(.activity):
+            row = ["What do you do after school?", "Что ты делаешь после школы?", "你放学后做什么？", "你放學之後做咩呀？", "放課後は何をしますか？"]
+        case 1 where lastQuestion == .activity && !asked.contains(.place):
+            row = ["Where can we meet before the next class?", "Где встретимся перед следующим уроком?", "下次上课前我们在哪儿见？", "下堂之前我哋喺邊度見呀？", "次の授業の前にどこで会いましょうか？"]
+        case 1 where lastQuestion == .name && !asked.contains(.subject):
+            row = ["Which subject do you like?", "Какой предмет тебе нравится?", "你喜欢什么课？", "你鍾意邊一科呀？", "好きな科目は何ですか？"]
+        case 1 where lastQuestion == .subject && !asked.contains(.proposal):
+            row = ["Shall we sit together?", "Сядем вместе?", "我们坐在一起好吗？", "我哋坐埋一齊好唔好？", "一緒に座りませんか？"]
+        case 2 where lastQuestion == .place && !asked.contains(.origin):
+            row = ["Which country is that in?", "В какой это стране?", "那是在哪个国家？", "嗰度喺邊個國家呀？", "それはどの国にありますか？"]
+        case 7 where focus == 1 && !asked.contains(.proposal):
+            row = ["Would you like a snack?", "Хотите что-нибудь перекусить?", "你想吃点心吗？", "想唔想食啲點心呀？", "軽食はいかがですか？"]
+        case 7 where turns > 0 && !asked.contains(.choice):
+            row = ["Is that for here or to go?", "Здесь или с собой?", "在这儿吃还是带走？", "喺度食定係外賣呀？", "店内ですか、それともお持ち帰りですか？"]
+        case 13 where turns > 0 && focus == 1 && !asked.contains(.count):
+            row = ["How many tickets do you need?", "Сколько билетов вам нужно?", "你需要几张票？", "你要幾多張飛呀？", "切符は何枚必要ですか？"]
+        case 13 where turns > 0 && !asked.contains(.choice):
+            row = ["One way or return?", "В одну сторону или туда и обратно?", "单程还是往返？", "單程定來回呀？", "片道と往復のどちらですか？"]
+        case 5, 17, 25, 27:
+            if lastQuestion == .time && !asked.contains(.place) && lesson.id != 25 {
+                row = ["Where shall we meet?", "Где встретимся?", "我们在哪儿见？", "我哋喺邊度見呀？", "どこで会いましょうか？"]
+            } else if turns > 0 && !asked.contains(.time) {
+                row = ["What time works for you?", "Во сколько вам удобно?", "你几点方便？", "你幾點方便呀？", "何時がいいですか？"]
+            } else if lesson.id == 25 && !asked.contains(.place) {
+                row = ["Where can I leave the parcel?", "Где оставить посылку?", "包裹可以放在哪里？", "件包裹可以擺喺邊度呀？", "荷物はどこに置きましょうか？"]
+            } else { return nil }
+        case 16 where turns > 0 && !asked.contains(.frequency):
+            row = ["How often do you do that?", "Как часто ты этим занимаешься?", "你多久做一次？", "你幾耐做一次呀？", "どのくらいの頻度でしますか？"]
+        default: return nil
         }
-        return vocabulary[phase]
+        return row[column]
     }
 
     // Used only after the model repeatedly ends an open lesson or omits the
     // question. Preserve a useful response and invite the learner back in.
     func repair(in language: Language, past: [String], knowsName: Bool) -> String? {
+        if let question = pivot(in: language), !Wording.repeats(question, in: past) { return question }
         let options: [[String]]
         if lesson.id == 1 {
             options = [
@@ -129,8 +191,8 @@ extension Wording {
 
     static func questionOnly(_ text: String) -> String? {
         guard let end = text.firstIndex(where: { "?？".contains($0) }) else { return nil }
-        let parts = text[..<end].components(separatedBy: CharacterSet(charactersIn: ".!。！\n"))
-        guard let last = parts.last?.trimmingCharacters(in: .whitespacesAndNewlines), !key(last).isEmpty else { return nil }
+        let last = text[questionStart(in: text[..<end])..<end].trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !key(last).isEmpty else { return nil }
         return last + String(text[end])
     }
 }

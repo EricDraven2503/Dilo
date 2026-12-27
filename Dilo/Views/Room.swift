@@ -145,10 +145,12 @@ struct Room: View {
                     RoundButton(symbol: "arrow.counterclockwise", label: w["restart"], size: 44) { restartLesson = true }
                 }
             }
-            if let plan = model.dialog.plan(language: model.language) {
-                Label(plan.caption(w), systemImage: plan.support ? "lightbulb" : "target")
+            if !model.dialog.finished {
+                let hint = model.dialog.suggestion(in: w)
+                Label(hint ?? " ", systemImage: "lightbulb")
                     .font(.footnote.weight(.medium)).lineLimit(2)
                     .foregroundStyle(Color.muted).multilineTextAlignment(.center)
+                    .opacity(hint == nil ? 0 : 1).accessibilityHidden(hint == nil)
             }
         }.padding(.horizontal, 18)
     }

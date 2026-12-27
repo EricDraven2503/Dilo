@@ -19,7 +19,7 @@ enum Wording {
             "你叫什么", "你叫什麼", "你的名字", "怎么称呼", "你叫咩", "點稱呼你", "你個名",
             "お名前は", "名前を教え", "名前は何", "なんと呼", "何と呼"
         ]
-        if value.contains("mynameis") && value.hasSuffix("whatisyours") { return true }
+        if (value.contains("mynameis") || value.contains("mynames")) && value.hasSuffix("whatisyours") { return true }
         return nameQuestions.contains(where: { value.contains($0) })
     }
 
@@ -48,7 +48,8 @@ enum Wording {
     static func swapsSpeakers(_ answer: String) -> Bool {
         let value = key(answer)
         return ["mynameis", "mynames", "ilivein", "iamfrom", "imfrom", "менязовут", "яживу",
-                "thepersonisasked", "thecorrectresponse", "theyask", "thepartner",
+                "thepersonisasked", "thepersonsaid", "thecorrectresponse", "thecorrectanswer", "theyask", "thepartner",
+                "thespeaker", "theuser", "thelearner", "theysaid", "theytoldme",
                 "我叫", "我住在", "我住喺", "我個名係", "私の名前は"].contains(where: value.hasPrefix)
     }
 
@@ -83,12 +84,35 @@ enum Wording {
                 "はい", "いいえ", "そうです"].contains(value)
     }
 
-    private static func questions(_ text: String) -> [String] {
-        let sentences = text.components(separatedBy: CharacterSet(charactersIn: ".!。！\n"))
-        return sentences.flatMap { sentence in
-            sentence.components(separatedBy: CharacterSet(charactersIn: "?？")).dropLast()
-                .map(key).filter { !$0.isEmpty }
+    // A decimal point or the abbreviation in "5 p.m." is part of the
+    // question, not a boundary between the preceding reply and the question.
+    static func questionStart(in prefix: Substring) -> String.Index {
+        for i in prefix.indices.reversed() where ".!。！\n，".contains(prefix[i]) {
+            if prefix[i] == "，" {
+                let next = prefix[prefix.index(after: i)...]
+                if !["你","您","要不要","想唔想","可唔可以","要幾多","一齊","我哋","可以"].contains(where: next.hasPrefix) { continue }
+            }
+            if prefix[i] == "." {
+                let after = prefix.index(after: i)
+                if after < prefix.endIndex, !prefix[after].isWhitespace { continue }
+                let tail = prefix[...i].suffix(4).lowercased()
+                if tail == "p.m." || tail == "a.m." {
+                    if prefix[after...].first(where: { !$0.isWhitespace })?.isUppercase != true { continue }
+                }
+            }
+            return prefix.index(after: i)
         }
+        return prefix.startIndex
+    }
+
+    private static func questions(_ text: String) -> [String] {
+        var start = text.startIndex
+        var result = [String]()
+        for end in text.indices where "?？".contains(text[end]) {
+            if let question = questionOnly(String(text[start...end])) { result.append(key(question)) }
+            start = text.index(after: end)
+        }
+        return result
     }
 
     private static func similar(_ a: String, _ b: String) -> Bool {
@@ -133,8 +157,8 @@ enum Wording {
     static func singleTurn(_ answer: String, past: [String], nameGiven: Bool,
                            question: Bool, closing: Bool) -> String? {
         var text = answer.replacingOccurrences(
-            of: #"(?i)^\s*(assistant|tutor|partner)\s*:\s*"#, with: "", options: .regularExpression)
-        if let next = text.range(of: #"(?im)^\s*(assistant|user|tutor|student|learner|partner)\s*:"#,
+            of: #"(?i)^\s*(assistant|tutor|partner|you)\s*:\s*"#, with: "", options: .regularExpression)
+        if let next = text.range(of: #"(?im)^\s*(assistant|user|tutor|student|learner|partner(?: \(latest\))?|you)\s*:"#,
                                  options: .regularExpression) {
             text = String(text[..<next.lowerBound])
         }
@@ -143,10 +167,11 @@ enum Wording {
         if let mark = text.firstIndex(where: { "?？".contains($0) }) {
             let through = String(text[...mark])
             let prefix = text[..<mark]
-            if let boundary = prefix.lastIndex(where: { ".!。！\n".contains($0) }) {
-                choices.append(String(through[...boundary]).trimmingCharacters(in: .whitespacesAndNewlines))
-            } else if let comma = prefix.lastIndex(of: "，"), ["你呢", "你呢呀", "你呢啊", "您呢"].contains(String(prefix[prefix.index(after: comma)...])) {
-                choices.append(String(prefix[..<comma]) + "。")
+            let boundary = questionStart(in: prefix)
+            if boundary > prefix.startIndex, prefix[prefix.index(before: boundary)] == "，" {
+                choices.append(String(prefix[..<prefix.index(before: boundary)]) + "。")
+            } else if boundary > prefix.startIndex {
+                choices.append(String(prefix[..<boundary]).trimmingCharacters(in: .whitespacesAndNewlines))
             }
             let after = String(text[text.index(after: mark)...]).trimmingCharacters(in: .whitespacesAndNewlines)
             if !closing {

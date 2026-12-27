@@ -28,8 +28,10 @@ struct ConversationCoach: Sendable {
     private let standard: String
     private let destination: String?
     private let messages: [Message]
+    private let context: TurnContext
     private let agreedTime: String?
     private let recall: Bool
+    private let correction: DialogueContext.Correction?
     private let tutor: TutorKind
     let help: ExpressionTutor?
 
@@ -48,10 +50,13 @@ struct ConversationCoach: Sendable {
         standard = catalog.standards[request.band.rawValue] ?? ""
         destination = (request.explainIn ?? request.target).map { catalog.vocabulary($0).modelName }
         messages = request.messages
+        context = TurnContext(request)
         agreedTime = request.rephrase == nil ? Wording.agreedTime(request.messages) : nil
         recall = request.rephrase == nil && request.messages.last.map {
             Wording.directQuestion($0.text) && Wording.asksAboutSelf($0.text)
         } == true
+        correction = recall ? DialogueContext.correction(in: Array(request.messages.dropLast()),
+                                                           for: request.messages.last?.text ?? "") : nil
     }
 
     private var history: [Message] {
@@ -59,17 +64,7 @@ struct ConversationCoach: Sendable {
     }
 
     private var nameGiven: Bool {
-        guard lesson?.id == 1 else { return false }
-        for (i, item) in messages.enumerated() where item.role == "user" {
-            if item.text.range(
-                of: #"(?i)\b(my name('s| is)|i am|i['’]m|call me)\s+\p{L}|меня зовут|我叫|我姓|我個名係|私の名前は|と申します|私は.+です"#,
-                options: .regularExpression) != nil { return true }
-            if i > 0, Wording.asksName(messages[i-1].text), item.text.split(separator: " ").count <= 3,
-               !item.text.contains("?"), !["hi","hello","yes","no","what","sorry"].contains(Wording.key(item.text)) {
-                return true
-            }
-        }
-        return false
+        lesson?.id == 1 && Wording.introduced(in: messages)
     }
 
     private var voice: String {
@@ -98,7 +93,21 @@ struct ConversationCoach: Sendable {
     private func direction(_ review: LessonReview?) -> String {
         guard let lesson else { return "" }
         let plan = LessonPlan(lesson, request: request, review: review)
-        return plan.instruction(alreadyIntroduced: nameGiven)
+        var instruction = plan.instruction(alreadyIntroduced: nameGiven)
+        if request.language != .english, plan.variation == nil, plan.turns > 0, context.move != .answer,
+           let pivot = plan.pivot(in: request.language) {
+            instruction += " If it fits, ask in your own words: \(pivot)"
+        }
+        return instruction
+    }
+
+    // If a model keeps asking for a settled detail, first try a follow-up
+    // about the outstanding part of this same exchange.
+    private func pivot(_ review: LessonReview?, afterAnswer: Bool = false) -> String? {
+        guard let lesson, !messages.isEmpty, !recall, afterAnswer || context.move != .answer,
+              request.rephrase == nil else { return nil }
+        let plan = LessonPlan(lesson, request: request, review: review)
+        return plan.pivot(in: request.language)
     }
 
     func prompt(after review: LessonReview? = nil) -> TutorPrompt {
@@ -111,13 +120,13 @@ struct ConversationCoach: Sendable {
         let input = messages.last?.text ?? "Begin the scene now."
         if tutor == .qwen, recall, end == nil, agreedTime == nil {
             let output = request.language == .english && request.band == .a1 ? "simple English" : language
-            var instruction = "Answer in \(output) about the other person using 'you' or 'your'. Use their most recent information. Corrected details take priority. One short answer. If unknown, ask them."
+            var instruction = "Speak directly to your friend in \(output). Answer their question in one short sentence using 'you' or 'your'. Use the corrected fact only. No reasoning or reported speech. If unknown, ask them."
             if lesson != nil {
                 instruction += " \(role) \(direction(review)) End with one short follow-up question."
             }
             return TutorPrompt(kind: .dialogue, instructions: instruction,
-                               input: DialogueContext.partnerFacts(history, question: input),
-                               maxTokens: 112, temperature: 0.7, guided: lesson != nil)
+                               input: DialogueContext.partnerFacts(history, question: input, correction: correction),
+                               maxTokens: 112, temperature: 0.35, guided: lesson != nil)
         }
         if let old = request.rephrase {
             return TutorPrompt(kind: .dialogue, instructions: """
@@ -132,24 +141,21 @@ struct ConversationCoach: Sendable {
                 rules.append("Confirm the agreed time exactly as \(agreedTime). Do not propose another time.")
             } else if recall {
                 rules.append("Refer to the speaker as 'you' when recalling the details they shared.")
-            } else if !messages.isEmpty {
-                rules.append("First respond to their exact words, answering any direct question. Respect their corrections, budget, timing and exclusions.")
+            } else {
+                rules.append(context.instruction)
             }
-            rules.append("Finish with ONE concrete question about the LAST detail they gave. Stay on that topic. Use a question mark. No score or goodbye.")
+            rules.append("End with ONE short question about something still open in this exchange. Use a question mark. No praise, recap or goodbye.")
         } else if let agreedTime {
             rules.append("You agreed on \(agreedTime). Confirm that exact time, written as \(agreedTime), with no new proposal.")
         } else if recall {
             rules.append("They ask about themselves. Refer to the speaker as 'you'. Recall only facts they gave in this chat. If unsure, ask them. Keep their identity separate from yours.")
-        } else if !messages.isEmpty && Wording.directQuestion(input) {
-            rules.append("Answer the specific question directly. Respect what the speaker already told you, including corrections and exclusions. Give a concrete answer. No follow-up question.")
         } else {
-            if !messages.isEmpty {
-                rules.append("React to a specific detail or feeling in their message. Ask one short question about something still unknown.")
-            }
-            if let last = messages.last, messages.dropLast().contains(where: { Wording.key($0.text) == Wording.key(last.text) }) {
-                rules.append("They repeated themselves. Move on with a new detail or a simple choice.")
-            }
+            rules.append(context.instruction)
+            if context.move == .answer { rules.append("No follow-up question.") }
+            rules.append("Skip praise and summaries. Respect corrections and previous choices.")
         }
+        if let correction { rules.append("Use the speaker's corrected value «\(correction.value)».") }
+        if end == nil, let constraint = context.availability { rules.append(constraint.instruction) }
         rules.append("Only your next line. Keep names and facts consistent.")
         return TutorPrompt(kind: .dialogue, instructions: rules.joined(separator: " "), input: input,
                            history: history, maxTokens: request.band.index < 2 ? 112 : 196,
@@ -175,15 +181,19 @@ struct ConversationCoach: Sendable {
             instruction = "Reword this question using a different sentence structure. Keep the same topic. End with one question mark."
         } else if messages.isEmpty {
             instruction = "Start the scene with one short question. \(direction(nil))"
-        } else if request.retryIndex > 0 && attempt == request.retryIndex {
-            instruction = "Restart from the last thing your partner said. Answer them, then ask one specific question that is easy to answer. Keep your role."
-        } else if attempt.isMultiple(of: 2) {
-            instruction = "Reply to their exact words as a friend, then ask one new concrete question. Skip introductions."
         } else {
-            instruction = "Respond with one short, specific comment about what they just said. Answer any question. No greeting."
+            let adjustment = attempt.isMultiple(of: 2)
+                ? "Make a concrete suggestion for this situation. Skip greetings."
+                : "Use a different opening. Move past what is already known. No praise."
+            instruction = context.instruction + " " + adjustment
         }
         // Retrying changes the instructions, not what the partner has said.
-        let finish = prompt.guided ? " \(direction(review)) End with one new question about the situation. No farewell." : ""
+        var finish = prompt.guided ? " \(direction(review)) End with one new question about the situation. No farewell." : ""
+        if prompt.guided, let pivot = pivot(review) {
+            finish = " Follow their latest message. Ask about this missing point: \(pivot)"
+        }
+        if let constraint = context.availability, !closing { finish += " " + constraint.instruction }
+        if let correction { finish += " Use their corrected value «\(correction.value)»." }
         return TutorPrompt(kind: .dialogue, instructions: "\(voice) \(role) \(instruction)\(finish) Only your line.",
                            input: prompt.input, history: prompt.history,
                            maxTokens: prompt.maxTokens, temperature: attempt.isMultiple(of: 2) ? 0.72 : 0.48, guided: prompt.guided)
@@ -228,13 +238,24 @@ struct ConversationCoach: Sendable {
         if let old = request.rephrase { past.append(old.text) }
         var lead: String?
         var needsRepair = false
+        var reciprocalQuestion: String?
+        let alternative = current.guided ? pivot(review) : nil
         let attempts = current.kind == .dialogue && end == nil ? 3 : 2
         for attempt in 0..<attempts {
             let index = request.retryIndex + attempt
             let next: TutorPrompt
-            if current.guided, let lead {
+            if let question = reciprocalQuestion, attempt == 1 {
+                // Resolve "And you?" from the tutor's own previous question.
+                // For this one sentence, let the character pick an answer
+                // without copying the learner's preference. The next exchange
+                // still has the entire original transcript.
+                next = TutorPrompt(kind: .dialogue, instructions: """
+                \(voice) \(role) Answer for yourself with a specific detail and a brief reason. One short statement.
+                """, input: question, history: Array(current.history.dropLast()),
+                                  maxTokens: 80, temperature: 0.72)
+            } else if current.guided, let lead {
                 // Keep the useful answer. A repair must supply only the missing question.
-                let strategy = attempt == 1 ? direction(review) : "Give a short choice of two possibilities."
+                let strategy = attempt == 1 ? direction(review) : "Offer a choice that respects their last answer."
                 next = TutorPrompt(kind: .dialogue, instructions: """
                 \(voice) \(role) \(strategy)
                 Add just one simple follow-up QUESTION to your reply. No greeting or answer. End with a question mark.
@@ -262,16 +283,43 @@ struct ConversationCoach: Sendable {
                     return Reply(text: source, translation: text)
                 }
             case .dialogue:
-                let direct = !current.guided && request.rephrase == nil && !messages.isEmpty && Wording.directQuestion(current.input)
+                let ordinary = request.rephrase == nil && end == nil
                 if current.guided && Self.readable(answer, in: request.language.id) {
                     needsRepair = true
                     if Wording.prematureEnd(answer) { continue }
                 }
-                guard var line = Wording.singleTurn(answer, past: past, nameGiven: nameGiven,
-                                                   question: request.rephrase != nil, closing: end != nil || (direct && attempt == 0)),
-                      keepsIdentity(line), Self.readable(line, in: request.language.id) else { continue }
+                let candidate = ordinary ? context.cleaned(answer) : answer
+                if ordinary, context.availability?.conflicts(with: candidate) == true { continue }
+                if ordinary, attempt == 0, !recall, context.mirrorsAgain(candidate),
+                   let question = Wording.questionOnly(context.previous) {
+                    reciprocalQuestion = question
+                    continue
+                }
+                let turn = Wording.singleTurn(candidate, past: past, nameGiven: nameGiven,
+                                              question: request.rephrase != nil,
+                                              closing: end != nil || (ordinary && context.avoidQuestion && attempt < 2))
+                if let alternative, let ask = Wording.questionOnly(turn ?? candidate),
+                   Self.readable(candidate, in: request.language.id), !Wording.repeats(alternative, in: past),
+                   !context.redundant(alternative) {
+                    let cue = QuestionCue.classify(ask)
+                    let missed = lesson?.id == 1 && nameGiven && Wording.asksName(context.previous) && cue == .detail
+                    let repeated = context.redundant(ask) ||
+                        (context.move == .adapt || attempt > 0) && Wording.repeats(ask, in: past)
+                    if missed || repeated || context.changesDay(candidate) {
+                        return Reply(text: (lead.map { $0 + " " } ?? "") + alternative, review: review)
+                    }
+                }
+                guard var line = turn, keepsIdentity(line), Self.readable(line, in: request.language.id) else { continue }
                 if end == nil, let last = messages.last, Wording.emptyEcho(line, of: last.text) { continue }
-                if recall && Wording.swapsSpeakers(line) { continue }
+                if ordinary, let question = Wording.questionOnly(line), let start = line.range(of: question)?.lowerBound {
+                    let reply = line[..<start].trimmingCharacters(in: .whitespacesAndNewlines)
+                    if lead == nil && context.move == .answer && reply.isEmpty && !recall { continue }
+                    if context.redundant(question) || (context.move == .share && !reply.isEmpty) {
+                        guard !reply.isEmpty, !Wording.repeats(reply, in: past) else { continue }
+                        line = reply
+                    }
+                }
+                if recall && (Wording.swapsSpeakers(line) || correction?.contradicts(line) == true) { continue }
                 if tutor == .qwen, recall, !current.guided,
                    let extra = line.range(of: #"(?i)\.\s+(?:they asked|the question|the correct response|they ask)\b"#, options: .regularExpression) {
                     line = String(line[...extra.lowerBound])
@@ -283,6 +331,12 @@ struct ConversationCoach: Sendable {
                 if current.guided {
                     guard let question = Wording.questionOnly(line), !Wording.repeats(question, in: past) else {
                         if lead == nil && !Wording.directQuestion(line) { lead = line }
+                        let oldQuestion = Wording.questionOnly(candidate)
+                        if let lead, reciprocalQuestion != nil || oldQuestion.map({ Wording.repeats($0, in: past) || context.redundant($0) }) == true,
+                           let newQuestion = pivot(review, afterAnswer: true),
+                           !context.redundant(newQuestion), !Wording.repeats(newQuestion, in: past) {
+                            return Reply(text: lead + " " + newQuestion, review: review)
+                        }
                         continue
                     }
                     if let lead { return Reply(text: lead + " " + question, review: review) }

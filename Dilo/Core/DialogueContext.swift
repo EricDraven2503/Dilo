@@ -4,10 +4,52 @@ import Foundation
 /// This selection only affects the next conversational turn. Assessment still
 /// uses the full transcript, and language help has its own isolated prompt.
 enum DialogueContext {
+    struct Correction {
+        let value: String
+        let replaced: String
+
+        func contradicts(_ line: String) -> Bool {
+            DialogueContext.mentions(replaced, in: line) && !DialogueContext.mentions(value, in: line)
+        }
+    }
+
+    private static func mentions(_ word: String, in text: String) -> Bool {
+        if word.range(of: #"[\p{Han}\p{Hiragana}\p{Katakana}]"#, options: .regularExpression) != nil {
+            return text.contains(word)
+        }
+        return text.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).contains { $0.lowercased() == word.lowercased() }
+    }
+
+    // Only promote an explicit replacement if the learner had supplied the
+    // old value for the same topic. Never rewrite saved lines or exam evidence.
+    static func correction(in history: [Message], for question: String) -> Correction? {
+        let facts = history.filter { $0.role == "user" }.map(\.text)
+        let topic = keywords(question)
+        guard facts.count > 1, !topic.isEmpty else { return nil }
+        let patterns = [
+            #"(?i)(?:\b(?:i meant|i mean|name is|it['’]s|it is|actually|точнее|имя|зовут)[ ,]+|应该是|更正为|應該係|其實係)([\p{L}\d]{1,32})[,， ]+(?:not |а не |不是|唔係)([\p{L}\d]{1,32})"#,
+            #"(?i)(?:not |не |不是|唔係)([\p{L}\d]{1,32})[,， ]+(?:but |а |而是|而係)([\p{L}\d]{1,32})"#,
+            #"([\p{L}\d]{1,32})(?:ではなく|じゃなくて)[、 ]?([\p{L}\d]{1,32}?)(?:です|だ[。！])"#
+        ]
+        for i in facts.indices.reversed() where i > 0 {
+            let line = facts[i]
+            for (n, pattern) in patterns.enumerated() {
+                guard let match = try? NSRegularExpression(pattern: pattern).firstMatch(in: line, range: NSRange(line.startIndex..., in: line)),
+                      let a = Range(match.range(at: 1), in: line), let b = Range(match.range(at: 2), in: line) else { continue }
+                let old = String(line[n == 0 ? b : a]), new = String(line[n == 0 ? a : b])
+                guard old.lowercased() != new.lowercased(), facts[..<i].contains(where: {
+                    mentions(old, in: $0) && !topic.isDisjoint(with: keywords($0))
+                }), !facts.dropFirst(i+1).contains(where: { mentions(old, in: $0) || mentions(new, in: $0) }) else { continue }
+                return Correction(value: new, replaced: old)
+            }
+        }
+        return nil
+    }
+
     // For questions about the learner, Qwen tends to take the tutor's name or
     // city as evidence. Attribute facts to the learner explicitly. Short answers
     // may only be meaningful alongside the question that prompted them.
-    static func partnerFacts(_ history: [Message], question: String) -> String {
+    static func partnerFacts(_ history: [Message], question: String, correction: Correction? = nil) -> String {
         var statements = [String]()
         for (i, line) in history.enumerated() where line.role == "user" {
             let text = line.text.replacingOccurrences(of: "\n", with: " ")
@@ -17,6 +59,7 @@ enum DialogueContext {
             }
             statements.append("They said: " + text)
         }
+        if let correction { statements.append("Corrected value to use: " + correction.value) }
         return (statements + ["They ask: " + question]).joined(separator: "\n")
     }
 

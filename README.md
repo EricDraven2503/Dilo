@@ -46,9 +46,13 @@ Dilo usa la [conversione MLX a 4 bit](https://huggingface.co/mlx-community/Qwen3
 
 ## Come si svolge una lezione
 
-I 100 scenari di `Dilo/Resources/Catalog.json` contengono ciascuno un ruolo, tre obiettivi osservabili e due possibili sviluppi. La stessa logica guida Apple Intelligence e Qwen sia a voce sia in chat. Durante la lezione il tutor risponde alla frase appena ricevuta e conclude la battuta con una domanda. Se manca la domanda, Dilo conserva la parte utile e chiede al modello di completarla. Se il modello continua a ripetersi o prova a congedarsi prima del tempo, Dilo può proporre una breve domanda di supporto nella lingua di studio. Se il tutor non risponde, puoi continuare nella stessa chat.
+I 100 scenari di `Dilo/Resources/Catalog.json` contengono ciascuno un ruolo, tre obiettivi osservabili e due possibili sviluppi. La stessa logica guida Apple Intelligence e Qwen sia a voce sia in chat. Il tutor tiene conto delle ultime battute per scegliere come continuare. Può rispondere a una richiesta, fare una proposta, chiedere un dettaglio o facilitare una risposta. Nel dialogo libero può anche lasciare spazio all’interlocutore dopo un commento.
 
-Il percorso introduce le tre abilità della scena, propone una variante pratica e torna sui punti che richiedono altro lavoro. Con l’interfaccia italiana o inglese, sotto il titolo compare l’obiettivo corrente. A fine lezione puoi vedere quali obiettivi sono stati riconosciuti. Nelle altre interfacce vengono mostrati la fase localizzata e il totale degli obiettivi. Il suggerimento sotto il titolo indica cosa esercitare. La verifica avviene separatamente.
+Durante una lezione aperta la battuta termina con una domanda. Se manca, Dilo conserva la parte utile della risposta e chiede al modello di completarla. Filtra alcune ripetizioni e può ricorrere a una domanda di supporto se il modello insiste sullo stesso punto o si congeda in anticipo. Se il tutor non risponde, puoi continuare nella stessa chat.
+
+Il suggerimento sotto il titolo dipende dalla domanda effettiva. Per esempio, nella stessa lezione può aiutarti prima a concordare un orario e poi a scegliere il luogo. Si aggiorna quando il tutor riformula la domanda e resta collegato alla lezione dopo un «Come si dice…?». Dilo lo sceglie sul dispositivo con regole linguistiche, senza un’altra richiesta al modello. Se la richiesta è ambigua, il suggerimento può mancare o essere impreciso.
+
+La valutazione usa le risposte dell’allievo e resta separata dai suggerimenti. A fine lezione puoi vedere quanti obiettivi sono stati riconosciuti. Con l’interfaccia italiana o inglese puoi leggere anche i singoli obiettivi.
 
 Il contatore mostra gli interventi effettuati e il limite della lezione. Il modello valuta lo scambio in momenti precisi. Le spiegazioni richieste con «Come si dice…?» e le riformulazioni restano fuori dal conteggio.
 

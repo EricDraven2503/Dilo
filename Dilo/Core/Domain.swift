@@ -246,11 +246,17 @@ struct Dialog: Codable, Sendable {
         !finished && !needsReply && lastOrdinary?.user == false
     }
     static func free() -> Dialog { Dialog(lesson: nil) }
-    func plan(language: Language) -> LessonPlan? {
-        guard let lesson, !finished else { return nil }
-        let request = TutorRequest(language: language, band: lesson.band, lesson: lesson.id,
-                                   target: nil, messages: transcript, translateOnly: nil, previous: review)
-        return LessonPlan(lesson, request: request, review: review)
+    func suggestion(in vocabulary: Vocabulary) -> String? {
+        guard let lesson, canRephrase, let line = lastOrdinary,
+              let question = Wording.questionOnly(line.text) else { return nil }
+        // "And you?" points back to what the learner asked, even with
+        // language-help lines between the two ordinary messages.
+        if Wording.reciprocal(question),
+           let partner = lines.last(where: { $0.user && $0.helpLanguage == nil }),
+           let earlier = Wording.questionOnly(partner.text) {
+            return QuestionCue.classify(partner.text).caption(for: earlier, lesson: lesson, vocabulary: vocabulary)
+        }
+        return QuestionCue.classify(line.text).caption(for: question, lesson: lesson, vocabulary: vocabulary)
     }
     var lastUser: Line? { lines.last(where: \.user) }
     var lastTutor: Line? { lines.last { !$0.user } }

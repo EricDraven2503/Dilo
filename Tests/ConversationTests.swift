@@ -44,6 +44,8 @@ enum ConversationTests {
         precondition(Band.allCases.map(\.maximum) == [10, 14, 18, 24, 30])
         precondition(Set(catalog.lessons.map(\.scene)).count == 100)
         try await guidance(catalog)
+        try contextualSuggestions(catalog)
+        try await adaptiveDialogue(catalog)
         try await recordedIntroduction(catalog)
         try await recovery(catalog)
         try await expressions(catalog)
@@ -51,6 +53,171 @@ enum ConversationTests {
         try await review(catalog)
         try longContext(catalog)
         print("OK · real conversation state, retries, rephrasing, malformed output, evidence and context")
+    }
+
+    static func contextualSuggestions(_ catalog: Catalog) throws {
+        let it = catalog.vocabulary("it")
+        for locale in catalog.locales {
+            for cue in QuestionCue.allCases where cue != .detail {
+                precondition(locale.words[cue.key]?.isEmpty == false, "\(locale.id) \(cue.key)")
+            }
+        }
+        let questions: [(QuestionCue, [String])] = [
+            (.name, ["Hi, I'm Sam. What's your name?", "Как вас зовут?", "你叫什么名字？", "你叫咩名呀？", "お名前は何ですか？"]),
+            (.subject, ["Luca. What school subject do you like?", "Какой предмет тебе нравится?", "你喜欢什么课？", "你鍾意邊一科呀？", "好きな科目は何ですか？"]),
+            (.choice, ["Tea or coffee?", "Чай или кофе?", "你喝茶还是咖啡？", "你飲茶定係咖啡呀？", "どちらがいいですか？"]),
+            (.price, ["How much does it cost?", "Сколько стоит билет?", "多少钱？", "幾多錢？", "いくらですか？"]),
+            (.time, ["I know where to go. When should we meet?", "Во сколько встретимся?", "你几点方便？", "你幾點方便呀？", "何時に会いましょうか？"]),
+            (.place, ["The ticket costs $4.50. Where are you going?", "Куда вы едете?", "你去哪里？", "我哋喺邊度見呀？", "どこで会いましょうか？"]),
+            (.reason, ["Why did you choose tea or coffee?", "Почему вы так решили?", "为什么选这个？", "點解你咁諗？", "どうしてそう思いますか？"]),
+            (.example, ["Can you give me a concrete example?", "Можете привести пример?", "能举个例子吗？", "可唔可以舉個例子？", "具体例を挙げてもらえますか？"]),
+            (.proposal, ["Would 7 p.m. work?", "Вам подойдёт вечер?", "我们一起去好吗？", "一齊去好唔好？", "一緒に行きませんか？"]),
+            (.count, ["How many tickets do you need?", "Сколько билетов вам нужно?", "你需要几张票？", "你要幾多張飛呀？", "切符は何枚必要ですか？"]),
+            (.frequency, ["How often do you run?", "Как часто ты бегаешь?", "多久一次？", "幾耐一次？", "どのくらいの頻度で走りますか？"])
+        ]
+        for (cue, lines) in questions {
+            for line in lines {
+                let result = QuestionCue.classify(line)
+                precondition(result == cue, "\(line) -> \(result) expected \(cue)")
+            }
+        }
+        precondition(QuestionCue.classify("How long does it take?") == .duration)
+        precondition(QuestionCue.classify("Would you like me to give you an example?") == .proposal)
+        precondition(QuestionCue.classify("What's something you've done that made a difference?") == .example)
+        precondition(QuestionCue.classify("What do you think about this plan?") == .opinion)
+        precondition(QuestionCue.classify("What grade are you in?") == .grade)
+        precondition(QuestionCue.classify("А какая у тебя школа?") == .school)
+        precondition(QuestionCue.classify("What does it look like?") == .description)
+        precondition(QuestionCue.classify("Who will you invite?") == .person)
+        precondition(QuestionCue.classify("How old is your sister?") == .age)
+        precondition(QuestionCue.classify("What is the difference between the two?") == .compare)
+        precondition(QuestionCue.classify("My name is Sam. What's yours?") == .name)
+        precondition(QuestionCue.classify("My name’s Sam. What’s yours?") == .name)
+        precondition(Wording.questionOnly("Would $3.50 work?") == "Would $3.50 work?")
+        precondition(!Wording.repeats("Would $3.50 work?", in: ["Would $4.50 work?"]))
+        precondition(Wording.questionOnly("小杯咖啡要20元，你想要什么点心吗？") == "你想要什么点心吗？")
+        var intro = Dialog(lesson: catalog.lesson(1))
+        intro.lines = [Line(user: true, text: "I love art. Which subject do you like?"),
+                       Line(user: false, text: "I like maths. And you?")]
+        precondition(intro.suggestion(in: it) == it["cue_subject"])
+        var d = Dialog(lesson: catalog.lesson(17))
+        d.lines.append(Line(user: false, text: "What time works for you?"))
+        precondition(d.suggestion(in: it) == "Concorda un orario")
+        let first = d.rephraseRequest(language: .english, level: .a1, translateTo: nil)!
+        precondition(d.append(Reply(text: "Do you prefer 5 pm or 6 pm?"), to: first))
+        precondition(d.turns == 0 && d.suggestion(in: it) == it["cue_choice"])
+        d.addUser("Come si dice ho fame?", interface: "it")
+        precondition(d.suggestion(in: it) == nil)
+        let aside = d.request(language: .english, level: .a1, translateTo: nil)
+        precondition(d.append(Reply(text: "Per dire che hai fame.", example: "I'm hungry."), to: aside))
+        precondition(d.suggestion(in: it) == it["cue_choice"])
+        d.addUser("I prefer 6 pm.", interface: "it")
+        precondition(d.suggestion(in: it) == nil)
+        let answer = d.request(language: .english, level: .a1, translateTo: nil)
+        precondition(d.append(Reply(text: "Six it is. Where shall we meet?"), to: answer))
+        let restored = try JSONDecoder().decode(Dialog.self, from: JSONEncoder().encode(d))
+        precondition(restored.suggestion(in: it) == "Scegli un luogo")
+        precondition(restored.suggestion(in: catalog.vocabulary("fr")) == "Précise le lieu")
+        var other = Dialog(lesson: catalog.lesson(7))
+        other.lines.append(Line(user: false, text: "$6.00. Would you like a snack?"))
+        precondition(other.suggestion(in: it) == "Scegli uno spuntino")
+        other.lines.append(Line(user: false, text: "Hmm?"))
+        precondition(other.suggestion(in: it) == nil)
+        precondition(Dialog.free().suggestion(in: it) == nil)
+        print("OK · contextual suggestions, 55 multilingual questions, 22 interfaces, rephrasing, help and restoration")
+    }
+
+    static func adaptiveDialogue(_ catalog: Catalog) async throws {
+        func exchange(_ id: Int?, _ lines: [String]) -> TutorRequest {
+            let messages = lines.enumerated().map { i, line in
+                Message(role: i % 2 == 0 ? "assistant" : "user", text: line)
+            }
+            return TutorRequest(language: .english, band: .a1, lesson: id, target: nil, messages: messages, translateOnly: nil)
+        }
+        let name = exchange(1, ["Hi! What's your name?", "My name is Luca."])
+        let subject = exchange(1, ["What subject do you like?", "I love art."])
+        let cafe = exchange(7, ["Small or large?", "Small, please. How much is it?"])
+        let travel = exchange(13, ["Where are you going?", "Bristol.", "What time would you like to leave?", "Actually, Bath instead, after 6 pm."])
+        let change = exchange(17, ["Does 6 pm work for you?", "No, I can't leave work before 7 pm."])
+        let free = exchange(nil, ["What are you painting?", "A portrait of my dog."])
+        let stuck = exchange(2, ["Where do you live?", "I don't understand."])
+        precondition(TurnContext(name).move == .ask && TurnContext(subject).move == .explore)
+        precondition(TurnContext(change).move == .adapt && TurnContext(cafe).move == .answer)
+        precondition(TurnContext(free).move == .share && TurnContext(stuck).move == .help)
+        precondition(!Wording.introduced(in: exchange(1, ["How are you?", "I'm fine."]).messages))
+        precondition(Wording.introduced(in: exchange(1, ["What's your name?", "Paolo."]).messages))
+        precondition(!TurnContext(stuck).redundant("Which city do you live in?"))
+        precondition(TurnContext(exchange(2, ["Where are you from?", "Italy."])).redundant("Which country do you come from?"))
+        precondition(TurnContext(exchange(2, ["Where do you live?", "Rome."])).redundant("What city do you live in?"))
+        precondition(!TurnContext(change).redundant("Would 8 pm work?"))
+        let offered = exchange(17, ["いつ会いましょうか？","土曜日の午後がいいです。"])
+        precondition(TurnContext(offered).changesDay("今日はどこで会いましょうか？"))
+        precondition(!TurnContext(offered).changesDay("土曜日の何時に会いますか？"))
+        let continued = exchange(1, ["I'm in class 2B too. What's your favorite subject?", "I like art. What about you?"])
+        let seats = exchange(1, ["Shall we sit together?", "Yes, let's sit near the window."])
+        precondition(TurnContext(seats).redundant("Where should we sit?"))
+        precondition(!TurnContext(seats).redundant("Where shall we meet after class?"))
+        precondition(TurnContext(seats).cleaned("Okay, let's sit near the window. What do you do after school?") == "What do you do after school?")
+        precondition(TurnContext.asksAgain("Do you play football in your free time?", after: "I play football after school."))
+        precondition(!TurnContext.asksAgain("Do you play football with friends?", after: "I play football after school."))
+        precondition(TurnContext.asksAgain("你喜欢画画吗？", after: "我喜欢画画。"))
+        precondition(!TurnContext.asksAgain("你喜欢画画吗？", after: "我喜欢唱歌。"))
+        precondition(TurnContext(exchange(7, ["What would you like?", "A small coffee."])).redundant("What size would you like?"))
+        precondition(TurnContext(exchange(17, ["Can we meet?", "Let's meet at 7 pm."])).redundant("When should we meet?"))
+        precondition(!TurnContext(exchange(17, ["Can we meet?", "Let's meet at 7 pm."])).redundant("What time does the train arrive?"))
+        precondition(TurnContext(continued).mirrorsAgain("I like art too. What do you draw?"))
+        precondition(!TurnContext(continued).mirrorsAgain("I like history. Shall we sit together?"))
+        let advanced = exchange(96, ["What do you think of that?", "We should spend more time with family."])
+        let deep = TutorRequest(language: .english, band: .c1, lesson: 96, target: nil, messages: advanced.messages, translateOnly: nil)
+        precondition(TurnContext(deep).instruction.contains("consequence"))
+        let again = exchange(16, ["What do you like about music?", "The rhythm.", "What do you like about dancing?", "The movement."])
+        precondition(TurnContext(again).redundant("What do you like about running?"))
+        precondition(MeetingTime("Before 7 pm.") == nil && MeetingTime("After 6 pm and before 8 pm.") == nil)
+        precondition(MeetingTime("Not before 7 pm.")?.conflicts(with: "What about 7 pm?") == false)
+        precondition(MeetingTime("After 7 pm.")?.conflicts(with: "What about 7 pm?") == true)
+        precondition(MeetingTime("После 19:00.")?.conflicts(with: "В 18:30?") == true)
+        precondition(MeetingTime("我七点以后有空。") == nil)
+        precondition(MeetingTime("我19点以后有空。")?.conflicts(with: "18点？") == true)
+        precondition(MeetingTime("19時以降です。")?.conflicts(with: "20時はどうですか？") == false)
+        for tutor in [TutorKind.apple, .qwen] {
+            func play(_ input: TutorRequest, _ options: [String]) async throws -> String {
+                let script = Script(options)
+                let reply = try await ConversationCoach(input, catalog: catalog, tutor: tutor).respond { try await script.generate($0) }
+                return reply.text
+            }
+            let natural = try await play(name, ["Great! Luca. What school subject do you like?"])
+            precondition(natural == "What school subject do you like?")
+            let grade = try await play(name, ["Luca? What grade are you in?"])
+            precondition(grade == "What grade are you in?")
+            let chosen = try await play(seats, ["Yes. Where should we sit?"])
+            precondition(chosen == "What do you do after school?")
+            let mirror = Script(["I like art too. What do you draw?", "History is my favourite."])
+            let independent = try await ConversationCoach(continued, catalog: catalog, tutor: tutor).respond { try await mirror.generate($0) }
+            let prompts = await mirror.prompts
+            precondition(prompts.count == 2 && prompts[1].input == "What's your favorite subject?")
+            precondition(continued.messages.last?.text == "I like art. What about you?")
+            precondition(independent.text == "History is my favourite. Shall we sit together?")
+            let keepAnswer = try await play(continued, ["I love maths. What's your favorite subject?"])
+            precondition(keepAnswer == "I love maths. Shall we sit together?")
+            let next = try await play(subject, ["Which subject do you prefer?", "Shall we sit together?"])
+            precondition(next == "Shall we sit together?")
+            let price = try await play(cafe, ["Would you like a snack?", "It's $4.50. Would you like a snack?"])
+            precondition(price == "It's $4.50. Would you like a snack?")
+            let later = try await play(change, ["Let's try at 6:30. Would that work?", "Would 8 pm work?"])
+            precondition(later == "Would 8 pm work?")
+            let train = try await play(travel, Array(repeating: "What time would you like to leave?", count: 3))
+            precondition(train == "How many tickets do you need?")
+            let chat = try await play(free, ["That's nice! I use charcoal for the fur. What's your dog's name?"])
+            precondition(chat == "I use charcoal for the fur.")
+            let recall = exchange(nil, ["Do you have any pets?", "My cat's name is Luna.", "How old is Luna?", "I meant Lila, not Luna.", "Does she like fish?", "What is my cat's name?"])
+            let correction = DialogueContext.correction(in: Array(recall.messages.dropLast()), for: "What is my cat's name?")
+            precondition(correction?.value == "Lila" && correction?.replaced == "Luna")
+            precondition(correction?.contradicts("Your cat is Lunar.") == false)
+            precondition(DialogueContext.correction(in: recall.messages, for: "Where do I live?") == nil)
+            let cat = try await play(recall, ["The person said their cat's name is Lila.", "Your cat's name is Luna.", "Your cat is called Lila."])
+            precondition(cat == "Your cat is called Lila.")
+        }
+        print("OK · both tutors, conversational variety, answer before follow-up, user constraints and repeated questions")
     }
 
     // Replay a recorded Qwen exchange and the examiner's real numbered citations.
