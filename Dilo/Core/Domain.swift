@@ -56,6 +56,8 @@ struct Lesson: Codable, Identifiable, Sendable {
 
     struct Step: Codable, Sendable {
         let skill: String
+        // Optional in lesson snapshots saved before guided invitations.
+        let cue: QuestionCue?
     }
 }
 
@@ -66,6 +68,7 @@ struct Vocabulary: Decodable, Identifiable, Sendable {
     let words: [String: String]
     let titles: [String]
     let objectives: [[String]]?
+    let invitations: [[String]]?
     func title(_ lesson: Lesson) -> String { titles[lesson.id - 1] }
     func name(of language: Language) -> String { words[language.rawValue] ?? language.rawValue }
     subscript(key: String) -> String { words[key] ?? key }
@@ -83,10 +86,16 @@ struct Catalog: Decodable, Sendable {
               catalog.lessons.allSatisfy({ $0.band.numbers.contains($0.id) }),
               catalog.lessons.allSatisfy({ lesson in
                   lesson.steps.count == 3 && !lesson.scene.isEmpty && !lesson.goal.isEmpty &&
-                  lesson.steps.allSatisfy { !$0.skill.isEmpty } &&
+                  lesson.steps.allSatisfy { !$0.skill.isEmpty && $0.cue != nil } &&
                   lesson.developments.count == 2 && lesson.developments.allSatisfy { !$0.isEmpty }
               }),
               catalog.locales.first?.id == "it",
+              Language.allCases.allSatisfy({ language in
+                  guard let rows = catalog.locales.first(where: { $0.id == language.id })?.invitations else { return false }
+                  return rows.count == 100 && rows.allSatisfy { row in
+                      Set(row).count == 3 && row.count == 3 && row.allSatisfy { Wording.questionOnly($0) != nil }
+                  }
+              }),
               catalog.locales.allSatisfy({ locale in
                   guard locale.titles.count == 100 else { return false }
                   guard let rows = locale.objectives else { return true }
@@ -179,6 +188,8 @@ struct Line: Identifiable, Sendable, Codable {
     var translations: [String: String] = [:]
     var helpLanguage: String?
     var example: String?
+    // One-based, like LessonReview.evidence. Older chats and free follow-ups have no tag.
+    var objective: Int?
 
     struct Part: Identifiable {
         enum Kind { case example, body }
@@ -217,7 +228,7 @@ struct LessonReview: Sendable, Codable {
 }
 
 struct Dialog: Codable, Sendable {
-    let lesson: Lesson?
+    var lesson: Lesson?
     var lines: [Line] = []
     var draft = ""
     private(set) var review: LessonReview?
@@ -236,7 +247,7 @@ struct Dialog: Codable, Sendable {
                 let joined = last.text + "\n" + line.text
                 messages[messages.count - 1] = Message(role: "user", text: String(joined.suffix(1200)))
             } else {
-                messages.append(Message(role: line.user ? "user" : "assistant", text: line.text))
+                messages.append(Message(role: line.user ? "user" : "assistant", text: line.text, objective: line.objective))
             }
         }
         return messages
@@ -246,12 +257,22 @@ struct Dialog: Codable, Sendable {
         !finished && !needsReply && lastOrdinary?.user == false
     }
     static func free() -> Dialog { Dialog(lesson: nil) }
+    var activeObjective: Int? {
+        guard let lesson, !finished,
+              let number = lines.last(where: { !$0.user && $0.helpLanguage == nil })?.objective,
+              (1...lesson.steps.count).contains(number) else { return nil }
+        return number
+    }
     func suggestion(in vocabulary: Vocabulary) -> String? {
         // Keep the last cue until its replacement arrives, including during
         // a retry, a language-help aside or a switch between voice and text.
         guard let lesson, !finished,
               let index = lines.lastIndex(where: { !$0.user && $0.helpLanguage == nil }) else { return nil }
         let line = lines[index]
+        if let number = activeObjective {
+            let index = number - 1
+            return vocabulary.objectives?[lesson.id - 1][index] ?? vocabulary[(lesson.steps[index].cue ?? .detail).key]
+        }
         let question = Wording.questionOnly(line.text) ?? line.text
         // "And you?" points back to what the learner asked, even with
         // language-help lines between the two ordinary messages.
@@ -297,7 +318,7 @@ struct Dialog: Codable, Sendable {
                   let index = lines.lastIndex(where: { $0.helpLanguage == nil }),
                   lines[index].id == old.id else { return false }
             lines.remove(at: index)
-            lines.append(Line(user: false, text: reply.text))
+            lines.append(Line(user: false, text: reply.text, objective: old.objective))
             return true
         }
         guard needsReply else { return false }
@@ -312,7 +333,7 @@ struct Dialog: Codable, Sendable {
             guard !reply.text.isEmpty || end != nil else { return false }
             if request.shouldReview, reply.review != nil || end != nil { review = reply.review }
             outcome = end
-            if !reply.text.isEmpty { lines.append(Line(user: false, text: reply.text)) }
+            if !reply.text.isEmpty { lines.append(Line(user: false, text: reply.text, objective: reply.objective)) }
         }
         // A guided attempt fits in 61 ordinary lines. Never discard its opening
         // because someone asked for help. Free chat keeps the most recent 80.
@@ -330,6 +351,7 @@ struct Dialog: Codable, Sendable {
 struct Message: Codable, Sendable, Equatable {
     let role: String
     let text: String
+    var objective: Int?
 }
 
 struct TutorRequest: Sendable {
@@ -375,4 +397,5 @@ struct Reply: Sendable {
     var translation = ""
     var example: String?
     var review: LessonReview?
+    var objective: Int?
 }

@@ -54,12 +54,14 @@ struct ConversationCoach: Sendable {
     private let recall: Bool
     private let correction: DialogueContext.Correction?
     private let tutor: TutorKind
+    private let invitations: [String]
     let help: ExpressionTutor?
 
     init(_ request: TutorRequest, catalog: Catalog, tutor: TutorKind = .apple) {
         self.request = request
         self.tutor = tutor
         lesson = catalog.lesson(request.lesson)
+        invitations = lesson.flatMap { catalog.vocabulary(request.language.id).invitations?[$0.id - 1] } ?? []
         let name = catalog.vocabulary(request.language.id).modelName
         language = name
         if let code = request.explainIn, let question = request.messages.last {
@@ -116,10 +118,34 @@ struct ConversationCoach: Sendable {
         }
     }
 
+    private func invitation(for focus: Int) -> String {
+        let original = invitations[focus]
+        guard messages.contains(where: { $0.objective == focus + 1 }) || request.rephrase != nil ||
+                (lesson?.id == 1 && focus == 0 && nameGiven) else { return original }
+        // Returning to a missing skill should never reopen the conversation.
+        let variants: [String]
+        switch (lesson?.id, focus) {
+        case (1, 0):
+            variants = ["What name should I put on your class card?", "Какое имя написать на твоей карточке?", "你的名牌上写什么名字？", "你張名牌要寫咩名呀？", "名札には何と書きますか？"]
+        case (1, 1):
+            variants = ["Do you have a question for me about school?", "Что хочешь спросить у меня о школе?", "关于学校，你想问我什么？", "關於學校你想問我咩呀？", "学校のことで私に何を聞きたいですか？"]
+        case (1, 2):
+            variants = ["I'm happy we met. Are you glad too?", "Я рад нашему знакомству. А ты?", "认识你我很开心，你呢？", "識到你好開心，你呢？", "知り合えてうれしいです。あなたはどうですか？"]
+        case (7, 2):
+            variants = ["What would you like to ask about the total?", "Что вы хотите спросить о сумме заказа?", "您想问问总价吗？", "你想唔想問吓埋單幾錢呀？", "合計金額について何か聞きたいですか？"]
+        default: return original
+        }
+        guard let column = Language.allCases.firstIndex(of: request.language) else { return original }
+        return variants[column]
+    }
+
     private func direction(_ review: LessonReview?) -> String {
         guard let lesson else { return "" }
         let plan = LessonPlan(lesson, request: request, review: review)
         var instruction = plan.instruction(alreadyIntroduced: nameGiven)
+        if let focus = plan.focus {
+            return instruction + " Answer their latest point briefly, then ask this in character: " + invitation(for: focus)
+        }
         if request.language != .english, plan.variation == nil, plan.turns > 0, context.move != .answer,
            let pivot = plan.pivot(in: request.language) {
             instruction += " If it fits, ask in your own words: \(pivot)"
@@ -133,7 +159,7 @@ struct ConversationCoach: Sendable {
         guard let lesson, !messages.isEmpty, !recall, afterAnswer || context.move != .answer,
               request.rephrase == nil else { return nil }
         let plan = LessonPlan(lesson, request: request, review: review)
-        return plan.pivot(in: request.language)
+        return plan.focus == nil ? plan.pivot(in: request.language) : nil
     }
 
     func prompt(after review: LessonReview? = nil) -> TutorPrompt {
@@ -155,8 +181,12 @@ struct ConversationCoach: Sendable {
                                maxTokens: 112, temperature: 0.35, guided: lesson != nil)
         }
         if let old = request.rephrase {
+            let goal: String
+            if let lesson, let number = old.objective, (1...lesson.steps.count).contains(number) {
+                goal = " The learner must still be invited to \(lesson.steps[number - 1].skill)."
+            } else { goal = "" }
             return TutorPrompt(kind: .dialogue, instructions: """
-            \(voice) Rewrite the following line as ONE simpler question. Keep the same facts and change the wording.
+            \(voice) Rewrite the following line as ONE simpler question. Keep the same facts and change the wording.\(goal)
             Output only the new question. Do not reply to the question or repeat the greeting.
             """, input: old.text, history: Array(history.suffix(2)), maxTokens: 96, temperature: 0.6)
         } else if end != nil {
@@ -259,6 +289,68 @@ struct ConversationCoach: Sendable {
                                   levelMet: false, independent: false, feedback: "")
         }
         let end = request.result(for: review)
+        guard let lesson, end == nil, request.translateOnly == nil else {
+            return try await generateTurn(review: review, end: end, using: generate)
+        }
+        let plan = LessonPlan(lesson, request: request, review: review)
+        let focus = plan.focus
+        if let focus, messages.isEmpty, request.rephrase == nil {
+            // Start in the right role, including when it is the learner who
+            // must ask a question. No model round trip for a fixed opening.
+            return Reply(text: invitations[focus], objective: focus + 1)
+        }
+        let reply = try await generateTurn(review: review, end: nil, using: generate)
+        guard let focus else {
+            var followUp = reply
+            if request.rephrase == nil, let question = Wording.questionOnly(reply.text),
+               let index = QuestionCue.classify(question).objective(for: question, lesson: lesson),
+               (review ?? request.previous)?.evidence[index + 1] == nil,
+               matchesObjective(question, index: index, lesson: lesson) {
+                followUp.objective = index + 1
+            }
+            return followUp
+        }
+        let invitation = invitation(for: focus)
+        let question = Wording.questionOnly(reply.text)
+        let matches = question.map { matchesObjective($0, index: focus, lesson: lesson) } ?? false
+        // Keep the answer to the learner before replacing a wandering follow-up.
+        // Store the objective on the exact line shown and spoken, never on a
+        // tentative plan or a failed generation.
+        var text = reply.text
+        if !matches {
+            let lead = question.flatMap { reply.text.range(of: $0) }.map {
+                reply.text[..<$0.lowerBound].trimmingCharacters(in: .whitespacesAndNewlines)
+            } ?? ""
+            if request.rephrase != nil || plan.support,
+               let question, LessonPlan.sameTopic(question, as: invitations[focus], language: request.language),
+               lesson.steps[focus].cue != .ask || QuestionCue.classify(question) == .ask {
+                text = reply.text
+            } else if request.rephrase != nil {
+                text = Wording.questionOnly(invitation) ?? invitation
+                if text == request.rephrase?.text { throw ConversationFailure.invalidResponse }
+            } else {
+                let useful = !lead.isEmpty && !Wording.repeats(lead, in: [invitation]) &&
+                    (context.move == .answer || recall || context.move == .adapt || agreedTime != nil)
+                text = useful ? lead + " " + invitation : invitation
+            }
+        }
+        return Reply(text: text, review: review, objective: focus + 1)
+    }
+
+    private func matchesObjective(_ question: String, index: Int, lesson: Lesson) -> Bool {
+        let reference = invitation(for: index)
+        if Wording.key(question) == Wording.key(Wording.questionOnly(reference) ?? reference) { return true }
+        let cue = QuestionCue.classify(question)
+        guard cue.objective(for: question, lesson: lesson) == index else { return false }
+        // A generic "where" or "when" could refer to a different place or
+        // event. Only a specific match can replace a scheduled invitation.
+        switch (lesson.id, cue) {
+        case (1, .ask), (1, .name), (2, .origin), (7, _), (13, .count): return true
+        default: return LessonPlan.sameTopic(question, as: reference, language: request.language)
+        }
+    }
+
+    private func generateTurn(review: LessonReview?, end: LessonOutcome?, using generate: Generator) async throws -> Reply {
         let current = prompt(after: review)
         var past = messages.filter { $0.role == "assistant" }.map(\.text)
         if let old = request.rephrase { past.append(old.text) }

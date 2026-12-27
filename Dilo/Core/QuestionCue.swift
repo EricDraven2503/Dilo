@@ -1,8 +1,7 @@
 import Foundation
 
-/// The line actually shown to the learner determines what would be useful to
-/// say next. This is independent of the examiner and the number of turns.
-enum QuestionCue: String, CaseIterable, Sendable {
+/// An authored cue for an objective or a contextual hint for a follow-up.
+enum QuestionCue: String, CaseIterable, Codable, Sendable {
     case name, origin, place, time, count, price, size, frequency, choice, preference
     case reason, example, feeling, compare, proposal, clarify, next, confirm, ask, person, activity, detail
     case subject, grade, school, duration, age, opinion, description

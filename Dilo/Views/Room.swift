@@ -14,6 +14,7 @@ struct Room: View {
     @State private var lastTutorRevision = 0
     @State private var lastTarget = ""
     @State private var restartLesson = false
+    @State private var showingObjectives = false
 
     var body: some View {
         GeometryReader { geometry in
@@ -147,10 +148,32 @@ struct Room: View {
             }
             if !model.dialog.finished {
                 let hint = model.dialog.suggestion(in: w)
-                Label(hint ?? " ", systemImage: "lightbulb")
-                    .font(.footnote.weight(.medium)).lineLimit(2)
-                    .foregroundStyle(Color.muted).multilineTextAlignment(.center)
-                    .opacity(hint == nil ? 0 : 1).accessibilityHidden(hint == nil)
+                let active = model.dialog.activeObjective
+                Button {
+                    typing = false
+                    showingObjectives = true
+                } label: {
+                    HStack(spacing: 7) {
+                        Image(systemName: active == nil ? "lightbulb" : "target")
+                        if let active { Text("\(active)/3").monospacedDigit() }
+                        Text(hint ?? w["skills"]).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                        Image(systemName: "list.bullet").accessibilityHidden(true)
+                    }
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(active == nil ? Color.muted : .white)
+                    .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(Press()).accessibilityHint(Text(w["skills"]))
+                .sheet(isPresented: $showingObjectives) {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text(w["skills"]).font(.title2.bold()).padding(.horizontal, 18)
+                            objectives(lesson)
+                        }.padding(.vertical, 30)
+                    }
+                    .presentationDetents([.medium, .large]).presentationBackground(Color.ink)
+                    .presentationDragIndicator(.visible).preferredColorScheme(.dark)
+                }
             }
         }.padding(.horizontal, 18)
     }
@@ -285,17 +308,35 @@ struct Room: View {
                 .background(Color.surface, in: RoundedRectangle(cornerRadius: 18))
                 .padding(.horizontal, 12).fixedSize(horizontal: false, vertical: true)
         }
-        if model.dialog.finished, let lesson = model.dialog.lesson, let review = model.dialog.review,
-           let objectives = w.objectives {
-            VStack(alignment: .leading, spacing: 6) {
-                ForEach(0..<3, id: \.self) { index in
-                    let met = review.evidence[index + 1] != nil
-                    Label(objectives[lesson.id - 1][index], systemImage: met ? "checkmark.circle.fill" : "circle")
-                        .font(.subheadline).foregroundStyle(met ? Color.complete : Color.muted)
-                }
-            }.frame(maxWidth: .infinity, alignment: .leading)
-                .multilineTextAlignment(.leading).padding(.horizontal, 18).padding(.vertical, 6)
+        if model.dialog.finished, let lesson = model.dialog.lesson, model.dialog.review != nil {
+            objectives(lesson)
         }
+    }
+
+    private func objectives(_ lesson: Lesson) -> some View {
+        let rows = w.objectives ?? model.catalog.vocabulary(model.language.id).invitations
+        return VStack(alignment: .leading, spacing: 10) {
+            ForEach(lesson.steps.indices, id: \.self) { index in
+                let number = index + 1
+                let met = model.dialog.review?.evidence[number] != nil
+                let active = model.dialog.activeObjective == number
+                let title = rows?[lesson.id - 1][index] ?? lesson.steps[index].skill
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Image(systemName: met ? "checkmark.circle.fill" : active ? "target" : "\(number).circle")
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(title)
+                        if w.objectives == nil, let reading = Romanization.reading(title, code: model.language.id) {
+                            Text(reading)
+                        }
+                    }
+                }
+                .font(.subheadline.weight(active ? .semibold : .regular))
+                .foregroundStyle(met ? Color.complete : active ? Color.white : Color.muted)
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(active ? .isSelected : [])
+            }
+        }.frame(maxWidth: .infinity, alignment: .leading)
+            .multilineTextAlignment(.leading).padding(.horizontal, 18).padding(.vertical, 6)
     }
 
     private var completion: some View {

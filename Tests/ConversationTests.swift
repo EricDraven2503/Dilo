@@ -44,6 +44,7 @@ enum ConversationTests {
         precondition(Band.allCases.map(\.maximum) == [10, 14, 18, 24, 30])
         precondition(Set(catalog.lessons.map(\.scene)).count == 100)
         try await guidance(catalog)
+        try await objectiveAlignment(catalog)
         try contextualSuggestions(catalog)
         try await continuingLesson(catalog)
         try await adaptiveDialogue(catalog)
@@ -126,6 +127,133 @@ enum ConversationTests {
         precondition(other.suggestion(in: it) == it["cue_detail"])
         precondition(Dialog.free().suggestion(in: it) == nil)
         print("OK · contextual suggestions, 55 multilingual questions, 22 interfaces, rephrasing, help and restoration")
+    }
+
+    // A perfectly grammatical question about stamps must not replace a task
+    // about a ticket, a bill or a compromise. Run the actual coach and dialog.
+    static func objectiveAlignment(_ catalog: Catalog) async throws {
+        let it = catalog.vocabulary("it"), en = catalog.vocabulary("en")
+        let distractions: [Language: String] = [
+            .english: "Do you collect stamps?", .russian: "Вы коллекционируете марки?",
+            .mandarin: "你集邮吗？", .cantonese: "你有冇集郵呀？", .japanese: "切手を集めていますか？"
+        ]
+        for language in Language.allCases {
+            let irrelevant = distractions[language]!
+            for lesson in catalog.lessons {
+                let invites = catalog.vocabulary(language.id).invitations![lesson.id - 1]
+                var dialog = Dialog(lesson: lesson)
+                var reached = Set<Int>()
+                for n in 0..<lesson.band.minimum {
+                    let r = dialog.request(language: language, level: .a1, translateTo: "it")
+                    let plan = LessonPlan(lesson, request: r, review: nil)
+                    if let index = plan.focus {
+                        let coach = ConversationCoach(r, catalog: catalog, tutor: n.isMultiple(of: 2) ? .apple : .qwen)
+                        precondition(coach.prompt().instructions.contains(lesson.steps[index].skill))
+                        let result = try await coach.respond { _ in irrelevant }
+                        precondition(result.text == invites[index] && result.objective == index + 1,
+                                     "\(language) \(lesson.id) \(n) \(result.text)")
+                        precondition(ConversationCoach.readable(result.text, in: language.id))
+                        precondition(dialog.append(result, to: r) && dialog.activeObjective == index + 1)
+                        for locale in [it, en] {
+                            precondition(dialog.suggestion(in: locale) == locale.objectives![lesson.id - 1][index])
+                        }
+                        for locale in catalog.locales where locale.objectives == nil {
+                            precondition(dialog.suggestion(in: locale) == locale[lesson.steps[index].cue!.key])
+                        }
+                        reached.insert(index)
+                    } else {
+                        precondition(dialog.append(Reply(text: "Follow up \(n)?"), to: r))
+                    }
+                    precondition(dialog.addUser("Detail \(n + 1)", interface: "it"))
+                }
+                precondition(reached == [0, 1, 2] && dialog.review == nil)
+                let check = dialog.request(language: language, level: .a1, translateTo: nil)
+                precondition(check.shouldReview)
+                for gap in 1...3 {
+                    let proof = [1: 1, 2: 2, 3: 3].filter { $0.key != gap }
+                    let review = LessonReview(evidence: proof, levelMet: true, independent: true, feedback: "")
+                    let plan = LessonPlan(lesson, request: check, review: review)
+                    precondition(plan.focus == gap - 1 && plan.support, "\(language) \(lesson.id) \(gap)")
+                }
+                // An unsuccessful review must give every missing skill a
+                // chance, even across A1's next checkpoint two answers later.
+                var practice = dialog
+                let noCredit = LessonReview(evidence: [:], levelMet: false, independent: true, feedback: "")
+                var revisited = Set<Int>()
+                for i in 1...3 {
+                    let r = practice.request(language: language, level: .a1, translateTo: nil)
+                    let plan = LessonPlan(lesson, request: r, review: r.shouldReview ? noCredit : nil)
+                    guard let focus = plan.focus else { preconditionFailure("Missed opportunity \(i)") }
+                    revisited.insert(focus)
+                    let retry = Reply(text: invites[focus], review: r.shouldReview ? noCredit : nil, objective: focus + 1)
+                    precondition(practice.append(retry, to: r) && !practice.finished)
+                    precondition(practice.addUser("Another try \(i)", interface: "it"))
+                }
+                precondition(revisited == [0, 1, 2] && practice.review?.evidence.isEmpty == true)
+            }
+        }
+        for provider in [TutorKind.apple, .qwen] {
+            var intro = Dialog(lesson: catalog.lesson(1))
+            let statements = ["", "Which school subject do you like?", "What color are your pencils?",
+                              "I like history. Shall we sit together?", "What do you do after school?",
+                              "Where shall we meet tomorrow?", "See you tomorrow!"]
+            let student = ["My name is Luca.", "I like art.", "What subject do you like?",
+                           "Yes, let's sit by the window.", "Me too!", "At the bus stop."]
+            for n in 0...student.count {
+                let r = intro.request(language: .english, level: .a1, translateTo: "it")
+                let reply = try await ConversationCoach(r, catalog: catalog, tutor: provider).respond { p in
+                    if p.kind == .review {
+                        return #"{"a":"My name is Luca","b":"What subject do you like","c":"Me too","levelMet":true,"independent":true}"#
+                    }
+                    return statements[n]
+                }
+                precondition(intro.append(reply, to: r))
+                if n == 2 {
+                    precondition(reply.text == "What would you like to ask me?" && intro.suggestion(in: it) == "Fai una domanda al compagno")
+                }
+                if n < student.count { precondition(intro.addUser(student[n], interface: "it")) }
+            }
+            precondition(intro.outcome == .passed && intro.review?.evidence == [1: 1, 2: 3, 3: 5])
+
+            var d = Dialog(lesson: catalog.lesson(7))
+            let answers = ["A large tea, please.", "No sugar.", "A muffin, please.", "Blueberry.",
+                           "That's all.", "I can pay now.", "How much is it?", "I'll pay by card."]
+            for n in 0...8 {
+                let req = d.request(language: .english, level: .a1, translateTo: nil)
+                let coach = ConversationCoach(req, catalog: catalog, tutor: provider)
+                let response = try await coach.respond { p in
+                    if p.kind == .review {
+                        precondition(p.input.contains("Prompt for skill 3"))
+                        let quote = p.input.contains("Student 7:") ? "How much is it?" : ""
+                        return #"{"a":"A large tea","b":"A muffin","c":"\#(quote)","levelMet":true,"independent":true}"#
+                    }
+                    if n == 8 { return "Thank you!" }
+                    return n == 7 ? "It's four pounds. Would you like to pay by card?" : "Do you collect stamps \(n)?"
+                }
+                precondition(d.append(response, to: req))
+                if n == 4 || n == 6 {
+                    precondition(d.activeObjective == 3 && d.suggestion(in: it) == "Chiedi il prezzo")
+                    precondition(!response.text.contains("stamps") && !d.finished)
+                    if n == 4 {
+                        d.addUser("Come si dice ho fame?", interface: "it")
+                        let aside = d.request(language: .english, level: .a1, translateTo: nil)
+                        precondition(d.append(Reply(text: "Per dire che hai fame.", example: "I'm hungry."), to: aside))
+                        d = try JSONDecoder().decode(Dialog.self, from: JSONEncoder().encode(d))
+                        precondition(d.turns == 4 && d.activeObjective == 3 && d.suggestion(in: it) == "Chiedi il prezzo")
+                        let retry = d.rephraseRequest(language: .english, level: .a1, translateTo: nil)!
+                        let simpler = try await ConversationCoach(retry, catalog: catalog, tutor: provider).respond { _ in
+                            "Any questions about the price before you pay?"
+                        }
+                        precondition(d.append(simpler, to: retry) && d.turns == 4 && d.activeObjective == 3)
+                    } else {
+                        precondition(d.review?.evidence == [1: 1, 2: 3])
+                    }
+                }
+                if n < answers.count { precondition(d.addUser(answers[n], interface: "it")) }
+            }
+            precondition(d.outcome == .passed && d.review?.evidence == [1: 1, 2: 3, 3: 7])
+        }
+        print("OK · 1500 delivered invitations, matching hints, missed objectives, cafe recovery and verified pass on both coach paths")
     }
 
     static func continuingLesson(_ catalog: Catalog) async throws {
@@ -510,6 +638,15 @@ enum ConversationTests {
         let forged = ReviewPage.Assessment(a: "Partner", b: "nice", c: "ghost", levelMet: true,
                                            independent: true, feedback: nil)
         precondition(ReviewPage.split(req.messages)[0].verify(forged, request: req).isEmpty)
+        let brief = ReviewPage.Assessment(a: "", b: "", c: "Me too!", levelMet: true,
+                                          independent: true, feedback: nil)
+        for target in [true, false] {
+            var response = req
+            response.messages = [Message(role: "assistant", text: target ? "I'm glad we're classmates! How about you?" : "I like art. And you?", objective: target ? 3 : nil),
+                                 Message(role: "user", text: "Me too!")]
+            let evidence = ReviewPage.split(response.messages)[0].verify(brief, request: response)
+            precondition(evidence == (target ? [3: 1] : [:]))
+        }
         let fragment = ReviewPage.Assessment(a: "Luca", b: "And you?", c: "meet yo", levelMet: true,
                                              independent: true, feedback: nil)
         precondition(ReviewPage.split(req.messages)[0].verify(fragment, request: req) == [1:1, 2:2])

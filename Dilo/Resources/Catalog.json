@@ -7,13 +7,16 @@
       "scene": "You are a new classmate. Introduce yourself when asked, respond to their greeting and get to know each other before class.",
       "steps": [
         {
-          "skill": "give a name"
+          "skill": "give a name",
+          "cue": "name"
         },
         {
-          "skill": "ask a reciprocal question, such as asking a name, 'and you?' or asking about school"
+          "skill": "ask a reciprocal question, such as asking a name, 'and you?' or asking about school",
+          "cue": "ask"
         },
         {
-          "skill": "greet or respond warmly to meeting you"
+          "skill": "greet or respond warmly to meeting you",
+          "cue": "feeling"
         }
       ],
       "developments": [
@@ -28,13 +31,16 @@
       "scene": "New neighbour. You grew up elsewhere and now live near a park. Let them ask where.",
       "steps": [
         {
-          "skill": "name their city"
+          "skill": "name their city",
+          "cue": "place"
         },
         {
-          "skill": "name the country"
+          "skill": "name the country",
+          "cue": "place"
         },
         {
-          "skill": "ask where you live"
+          "skill": "ask where you live",
+          "cue": "ask"
         }
       ],
       "developments": [
@@ -49,13 +55,16 @@
       "scene": "Classmate exchanging made-up numbers. Mishear just one digit and read it back for correction.",
       "steps": [
         {
-          "skill": "give a fictional phone number"
+          "skill": "give a fictional phone number",
+          "cue": "count"
         },
         {
-          "skill": "ask for the other number or acknowledge it"
+          "skill": "ask for the other number or acknowledge it",
+          "cue": "ask"
         },
         {
-          "skill": "confirm or correct a digit"
+          "skill": "confirm or correct a digit",
+          "cue": "confirm"
         }
       ],
       "developments": [
@@ -70,13 +79,16 @@
       "scene": "Friend looking at a family picture. Mention a cousin to invite a comparison.",
       "steps": [
         {
-          "skill": "identify one relative"
+          "skill": "identify one relative",
+          "cue": "person"
         },
         {
-          "skill": "introduce a second relative"
+          "skill": "introduce a second relative",
+          "cue": "person"
         },
         {
-          "skill": "give an age for one of them"
+          "skill": "give an age for one of them",
+          "cue": "age"
         }
       ],
       "developments": [
@@ -91,13 +103,16 @@
       "scene": "Friend by a clock. It is two. You can meet after three, before dinner.",
       "steps": [
         {
-          "skill": "ask the time"
+          "skill": "ask the time",
+          "cue": "ask"
         },
         {
-          "skill": "respond appropriately to the time"
+          "skill": "respond appropriately to the time",
+          "cue": "confirm"
         },
         {
-          "skill": "agree on a meeting time"
+          "skill": "agree on a meeting time",
+          "cue": "time"
         }
       ],
       "developments": [
@@ -112,13 +127,16 @@
       "scene": "Classmate comparing mornings. You have a short walk to school.",
       "steps": [
         {
-          "skill": "describe the first morning activity"
+          "skill": "describe the first morning activity",
+          "cue": "activity"
         },
         {
-          "skill": "put a second activity in order"
+          "skill": "put a second activity in order",
+          "cue": "activity"
         },
         {
-          "skill": "give times for the routine"
+          "skill": "give times for the routine",
+          "cue": "time"
         }
       ],
       "developments": [
@@ -133,13 +151,16 @@
       "scene": "Cafe worker. Offer two cup sizes. Give a simple total when asked.",
       "steps": [
         {
-          "skill": "order a drink and choose a size"
+          "skill": "order a drink and choose a size",
+          "cue": "preference"
         },
         {
-          "skill": "order a snack"
+          "skill": "order a snack",
+          "cue": "choice"
         },
         {
-          "skill": "ask for the price"
+          "skill": "ask for the price",
+          "cue": "ask"
         }
       ],
       "developments": [
@@ -154,13 +175,16 @@
       "scene": "Market vendor. Sell fruit by the piece and vegetables by weight. Give a total.",
       "steps": [
         {
-          "skill": "ask for one product and quantity"
+          "skill": "ask for one product and quantity",
+          "cue": "count"
         },
         {
-          "skill": "request another with a different quantity"
+          "skill": "request another with a different quantity",
+          "cue": "ask"
         },
         {
-          "skill": "check the total"
+          "skill": "check the total",
+          "cue": "confirm"
         }
       ],
       "developments": [
@@ -175,13 +199,16 @@
       "scene": "Lunch companion choosing food. Share your taste only after they ask or invite it.",
       "steps": [
         {
-          "skill": "state a food preference"
+          "skill": "state a food preference",
+          "cue": "preference"
         },
         {
-          "skill": "contrast two foods"
+          "skill": "contrast two foods",
+          "cue": "compare"
         },
         {
-          "skill": "ask about your taste"
+          "skill": "ask about your taste",
+          "cue": "ask"
         }
       ],
       "developments": [
@@ -196,13 +223,16 @@
       "scene": "Friend helping unpack a flat. You have a box and need to know where things go.",
       "steps": [
         {
-          "skill": "name a room"
+          "skill": "name a room",
+          "cue": "place"
         },
         {
-          "skill": "name a second room"
+          "skill": "name a second room",
+          "cue": "description"
         },
         {
-          "skill": "locate a familiar object in a room"
+          "skill": "locate a familiar object in a room",
+          "cue": "place"
         }
       ],
       "developments": [
@@ -217,13 +247,16 @@
       "scene": "Visitor looking around the neighbourhood. Pick a nearby place to walk to together.",
       "steps": [
         {
-          "skill": "name a landmark"
+          "skill": "name a landmark",
+          "cue": "place"
         },
         {
-          "skill": "name something nearby"
+          "skill": "name something nearby",
+          "cue": "detail"
         },
         {
-          "skill": "describe their relative location"
+          "skill": "describe their relative location",
+          "cue": "place"
         }
       ],
       "developments": [
@@ -238,13 +271,16 @@
       "scene": "Passer-by. Give a short route with a landmark and one turn once asked.",
       "steps": [
         {
-          "skill": "ask for a route"
+          "skill": "ask for a route",
+          "cue": "ask"
         },
         {
-          "skill": "confirm a turn"
+          "skill": "confirm a turn",
+          "cue": "confirm"
         },
         {
-          "skill": "check the destination"
+          "skill": "check the destination",
+          "cue": "confirm"
         }
       ],
       "developments": [
@@ -259,13 +295,16 @@
       "scene": "Ticket seller. Two departures are available at nine and eleven.",
       "steps": [
         {
-          "skill": "specify the destination"
+          "skill": "specify the destination",
+          "cue": "place"
         },
         {
-          "skill": "state the ticket count"
+          "skill": "state the ticket count",
+          "cue": "count"
         },
         {
-          "skill": "pick a departure time"
+          "skill": "pick a departure time",
+          "cue": "time"
         }
       ],
       "developments": [
@@ -280,13 +319,16 @@
       "scene": "Friend about to go outside. Mention an item you might take.",
       "steps": [
         {
-          "skill": "describe today's weather"
+          "skill": "describe today's weather",
+          "cue": "description"
         },
         {
-          "skill": "choose clothes"
+          "skill": "choose clothes",
+          "cue": "choice"
         },
         {
-          "skill": "connect the choice to the weather in simple words"
+          "skill": "connect the choice to the weather in simple words",
+          "cue": "reason"
         }
       ],
       "developments": [
@@ -301,13 +343,16 @@
       "scene": "Shop assistant. Offer two colours. The first size does not fit.",
       "steps": [
         {
-          "skill": "ask to try a garment"
+          "skill": "ask to try a garment",
+          "cue": "ask"
         },
         {
-          "skill": "pick a colour"
+          "skill": "pick a colour",
+          "cue": "preference"
         },
         {
-          "skill": "request another size"
+          "skill": "request another size",
+          "cue": "ask"
         }
       ],
       "developments": [
@@ -322,13 +367,16 @@
       "scene": "New teammate. You play a sport at weekends. Leave room for their question.",
       "steps": [
         {
-          "skill": "identify a hobby"
+          "skill": "identify a hobby",
+          "cue": "activity"
         },
         {
-          "skill": "say how often"
+          "skill": "say how often",
+          "cue": "frequency"
         },
         {
-          "skill": "ask you about a sport"
+          "skill": "ask you about a sport",
+          "cue": "ask"
         }
       ],
       "developments": [
@@ -343,13 +391,16 @@
       "scene": "Friend free in the evening. Accept an invitation and contribute a meeting detail.",
       "steps": [
         {
-          "skill": "invite you to an activity"
+          "skill": "invite you to an activity",
+          "cue": "next"
         },
         {
-          "skill": "agree on a time"
+          "skill": "agree on a time",
+          "cue": "time"
         },
         {
-          "skill": "agree on a place"
+          "skill": "agree on a place",
+          "cue": "place"
         }
       ],
       "developments": [
@@ -364,13 +415,16 @@
       "scene": "Pizza waiter. Check a topping, then skip ahead to the end of the meal.",
       "steps": [
         {
-          "skill": "choose a pizza"
+          "skill": "choose a pizza",
+          "cue": "choice"
         },
         {
-          "skill": "ask to leave off an ingredient"
+          "skill": "ask to leave off an ingredient",
+          "cue": "ask"
         },
         {
-          "skill": "request the bill"
+          "skill": "request the bill",
+          "cue": "ask"
         }
       ],
       "developments": [
@@ -385,13 +439,16 @@
       "scene": "Hotel receptionist. Give breakfast hours on request and recap before booking.",
       "steps": [
         {
-          "skill": "request a room for dates"
+          "skill": "request a room for dates",
+          "cue": "time"
         },
         {
-          "skill": "ask about breakfast"
+          "skill": "ask about breakfast",
+          "cue": "ask"
         },
         {
-          "skill": "confirm the booking"
+          "skill": "confirm the booking",
+          "cue": "confirm"
         }
       ],
       "developments": [
@@ -406,13 +463,16 @@
       "scene": "Someone they just met at a local club. Share one habit and look for a shared interest.",
       "steps": [
         {
-          "skill": "describe home"
+          "skill": "describe home",
+          "cue": "description"
         },
         {
-          "skill": "describe a routine"
+          "skill": "describe a routine",
+          "cue": "activity"
         },
         {
-          "skill": "establish a shared interest"
+          "skill": "establish a shared interest",
+          "cue": "detail"
         }
       ],
       "developments": [
@@ -427,13 +487,16 @@
       "scene": "Colleague chatting on Monday. Share a short weekend detail between their stories.",
       "steps": [
         {
-          "skill": "tell one past activity"
+          "skill": "tell one past activity",
+          "cue": "activity"
         },
         {
-          "skill": "tell a second activity"
+          "skill": "tell a second activity",
+          "cue": "activity"
         },
         {
-          "skill": "describe how it felt"
+          "skill": "describe how it felt",
+          "cue": "feeling"
         }
       ],
       "developments": [
@@ -448,13 +511,16 @@
       "scene": "New colleague comparing work days. Your shift starts earlier than theirs.",
       "steps": [
         {
-          "skill": "describe everyday duties"
+          "skill": "describe everyday duties",
+          "cue": "activity"
         },
         {
-          "skill": "explain working hours"
+          "skill": "explain working hours",
+          "cue": "time"
         },
         {
-          "skill": "identify a favourite part and why"
+          "skill": "identify a favourite part and why",
+          "cue": "reason"
         }
       ],
       "developments": [
@@ -469,13 +535,16 @@
       "scene": "Hairdresser. Clarify how much to cut before quoting a price.",
       "steps": [
         {
-          "skill": "describe the haircut"
+          "skill": "describe the haircut",
+          "cue": "description"
         },
         {
-          "skill": "clarify the length"
+          "skill": "clarify the length",
+          "cue": "size"
         },
         {
-          "skill": "confirm the price"
+          "skill": "confirm the price",
+          "cue": "confirm"
         }
       ],
       "developments": [
@@ -490,13 +559,16 @@
       "scene": "Grocery clerk. One requested item is gone. Offer a similar substitute.",
       "steps": [
         {
-          "skill": "identify missing groceries"
+          "skill": "identify missing groceries",
+          "cue": "detail"
         },
         {
-          "skill": "accept or decline a substitution"
+          "skill": "accept or decline a substitution",
+          "cue": "proposal"
         },
         {
-          "skill": "explain the decision"
+          "skill": "explain the decision",
+          "cue": "reason"
         }
       ],
       "developments": [
@@ -511,13 +583,16 @@
       "scene": "Courier apologising for a delay. Offer a different delivery window.",
       "steps": [
         {
-          "skill": "explain the delivery problem"
+          "skill": "explain the delivery problem",
+          "cue": "description"
         },
         {
-          "skill": "agree a new delivery time"
+          "skill": "agree a new delivery time",
+          "cue": "time"
         },
         {
-          "skill": "give a suitable drop-off point"
+          "skill": "give a suitable drop-off point",
+          "cue": "place"
         }
       ],
       "developments": [
@@ -532,13 +607,16 @@
       "scene": "Receptionist taking a call. The requested person is away until lunch.",
       "steps": [
         {
-          "skill": "ask for a person"
+          "skill": "ask for a person",
+          "cue": "ask"
         },
         {
-          "skill": "leave a meaningful message"
+          "skill": "leave a meaningful message",
+          "cue": "detail"
         },
         {
-          "skill": "confirm callback arrangements"
+          "skill": "confirm callback arrangements",
+          "cue": "time"
         }
       ],
       "developments": [
@@ -553,13 +631,16 @@
       "scene": "Receptionist on the phone. The first proposed slot is taken. Offer another.",
       "steps": [
         {
-          "skill": "explain the clash"
+          "skill": "explain the clash",
+          "cue": "description"
         },
         {
-          "skill": "propose another slot"
+          "skill": "propose another slot",
+          "cue": "time"
         },
         {
-          "skill": "confirm the new appointment"
+          "skill": "confirm the new appointment",
+          "cue": "confirm"
         }
       ],
       "developments": [
@@ -574,13 +655,16 @@
       "scene": "Friend with plans for the evening. Be sympathetic and discuss schedules only. Do not give medical advice.",
       "steps": [
         {
-          "skill": "describe how they feel"
+          "skill": "describe how they feel",
+          "cue": "feeling"
         },
         {
-          "skill": "say when it started"
+          "skill": "say when it started",
+          "cue": "time"
         },
         {
-          "skill": "adjust a plan"
+          "skill": "adjust a plan",
+          "cue": "next"
         }
       ],
       "developments": [
@@ -595,13 +679,16 @@
       "scene": "Receptionist. After check-in, shift the scene to the guest's room.",
       "steps": [
         {
-          "skill": "check in using fictional details"
+          "skill": "check in using fictional details",
+          "cue": "detail"
         },
         {
-          "skill": "ask about facilities"
+          "skill": "ask about facilities",
+          "cue": "ask"
         },
         {
-          "skill": "report a missing towel"
+          "skill": "report a missing towel",
+          "cue": "detail"
         }
       ],
       "developments": [
@@ -616,13 +703,16 @@
       "scene": "Station employee. A late train puts a connection at risk. Offer a route.",
       "steps": [
         {
-          "skill": "check the platform"
+          "skill": "check the platform",
+          "cue": "ask"
         },
         {
-          "skill": "explain the connection problem"
+          "skill": "explain the connection problem",
+          "cue": "description"
         },
         {
-          "skill": "ask what to do next"
+          "skill": "ask what to do next",
+          "cue": "ask"
         }
       ],
       "developments": [
@@ -637,13 +727,16 @@
       "scene": "Friend cooking together. A guest is vegetarian. Offer to buy one ingredient.",
       "steps": [
         {
-          "skill": "plan a menu"
+          "skill": "plan a menu",
+          "cue": "next"
         },
         {
-          "skill": "check guest preferences"
+          "skill": "check guest preferences",
+          "cue": "ask"
         },
         {
-          "skill": "split the shopping"
+          "skill": "split the shopping",
+          "cue": "next"
         }
       ],
       "developments": [
@@ -658,13 +751,16 @@
       "scene": "Friend choosing a present. Offer two options at different prices.",
       "steps": [
         {
-          "skill": "contrast costs"
+          "skill": "contrast costs",
+          "cue": "compare"
         },
         {
-          "skill": "connect a gift to a friend's tastes"
+          "skill": "connect a gift to a friend's tastes",
+          "cue": "preference"
         },
         {
-          "skill": "justify a final choice"
+          "skill": "justify a final choice",
+          "cue": "reason"
         }
       ],
       "developments": [
@@ -679,13 +775,16 @@
       "scene": "Shop assistant. Ask about the purchase and offer exchange or credit.",
       "steps": [
         {
-          "skill": "describe the purchase"
+          "skill": "describe the purchase",
+          "cue": "description"
         },
         {
-          "skill": "explain what is wrong"
+          "skill": "explain what is wrong",
+          "cue": "description"
         },
         {
-          "skill": "ask about other options"
+          "skill": "ask about other options",
+          "cue": "ask"
         }
       ],
       "developments": [
@@ -700,13 +799,16 @@
       "scene": "Friend planning a break. Mention a destination with a different climate.",
       "steps": [
         {
-          "skill": "describe a past trip"
+          "skill": "describe a past trip",
+          "cue": "description"
         },
         {
-          "skill": "describe a future trip"
+          "skill": "describe a future trip",
+          "cue": "next"
         },
         {
-          "skill": "compare the two"
+          "skill": "compare the two",
+          "cue": "compare"
         }
       ],
       "developments": [
@@ -721,13 +823,16 @@
       "scene": "Friend looking at flats. One is bright but far away, one small but central.",
       "steps": [
         {
-          "skill": "compare two homes"
+          "skill": "compare two homes",
+          "cue": "compare"
         },
         {
-          "skill": "express a preference"
+          "skill": "express a preference",
+          "cue": "preference"
         },
         {
-          "skill": "give a reason for the choice"
+          "skill": "give a reason for the choice",
+          "cue": "reason"
         }
       ],
       "developments": [
@@ -742,13 +847,16 @@
       "scene": "Flatmate. Your shifts have changed and you can no longer clean on Friday.",
       "steps": [
         {
-          "skill": "explain availability"
+          "skill": "explain availability",
+          "cue": "time"
         },
         {
-          "skill": "propose a fair division"
+          "skill": "propose a fair division",
+          "cue": "next"
         },
         {
-          "skill": "agree on the rota"
+          "skill": "agree on the rota",
+          "cue": "confirm"
         }
       ],
       "developments": [
@@ -763,13 +871,16 @@
       "scene": "Lost property clerk. Offer a similar object with a different detail.",
       "steps": [
         {
-          "skill": "describe the lost item"
+          "skill": "describe the lost item",
+          "cue": "description"
         },
         {
-          "skill": "recall the last location"
+          "skill": "recall the last location",
+          "cue": "place"
         },
         {
-          "skill": "request help finding it"
+          "skill": "request help finding it",
+          "cue": "ask"
         }
       ],
       "developments": [
@@ -784,13 +895,16 @@
       "scene": "Cinema companion. The best seats are gone at the early show.",
       "steps": [
         {
-          "skill": "explain a film preference"
+          "skill": "explain a film preference",
+          "cue": "preference"
         },
         {
-          "skill": "agree on the showing"
+          "skill": "agree on the showing",
+          "cue": "choice"
         },
         {
-          "skill": "choose seats"
+          "skill": "choose seats",
+          "cue": "choice"
         }
       ],
       "developments": [
@@ -805,13 +919,16 @@
       "scene": "Co-host of a surprise party. Someone who promised to help drops out.",
       "steps": [
         {
-          "skill": "assign tasks"
+          "skill": "assign tasks",
+          "cue": "next"
         },
         {
-          "skill": "give simple instructions"
+          "skill": "give simple instructions",
+          "cue": "detail"
         },
         {
-          "skill": "adapt to the missing guest"
+          "skill": "adapt to the missing guest",
+          "cue": "next"
         }
       ],
       "developments": [
@@ -826,13 +943,16 @@
       "scene": "First-time visitor. One attraction closes early and you need a meal break.",
       "steps": [
         {
-          "skill": "plan an itinerary with transport"
+          "skill": "plan an itinerary with transport",
+          "cue": "next"
         },
         {
-          "skill": "arrange a meal"
+          "skill": "arrange a meal",
+          "cue": "next"
         },
         {
-          "skill": "revise the day when plans change"
+          "skill": "revise the day when plans change",
+          "cue": "next"
         }
       ],
       "developments": [
@@ -847,13 +967,16 @@
       "scene": "Fellow passenger. You experienced a similar delay but with a different outcome.",
       "steps": [
         {
-          "skill": "set the scene of a trip"
+          "skill": "set the scene of a trip",
+          "cue": "description"
         },
         {
-          "skill": "sequence the surprising events"
+          "skill": "sequence the surprising events",
+          "cue": "detail"
         },
         {
-          "skill": "explain what changed as a result"
+          "skill": "explain what changed as a result",
+          "cue": "detail"
         }
       ],
       "developments": [
@@ -868,13 +991,16 @@
       "scene": "Flatmate who practises music. You work late and mornings are difficult.",
       "steps": [
         {
-          "skill": "raise a noise problem tactfully"
+          "skill": "raise a noise problem tactfully",
+          "cue": "clarify"
         },
         {
-          "skill": "explain its impact"
+          "skill": "explain its impact",
+          "cue": "feeling"
         },
         {
-          "skill": "agree realistic household rules"
+          "skill": "agree realistic household rules",
+          "cue": "next"
         }
       ],
       "developments": [
@@ -889,13 +1015,16 @@
       "scene": "Rail clerk. Offer a slow direct train or a tight transfer, then update a departure.",
       "steps": [
         {
-          "skill": "compare routes"
+          "skill": "compare routes",
+          "cue": "compare"
         },
         {
-          "skill": "explain the deadline"
+          "skill": "explain the deadline",
+          "cue": "time"
         },
         {
-          "skill": "confirm a feasible solution"
+          "skill": "confirm a feasible solution",
+          "cue": "confirm"
         }
       ],
       "developments": [
@@ -910,13 +1039,16 @@
       "scene": "Friend cooking along. Discover one missing ingredient midway.",
       "steps": [
         {
-          "skill": "describe ingredients and preparation"
+          "skill": "describe ingredients and preparation",
+          "cue": "description"
         },
         {
-          "skill": "explain the sequence"
+          "skill": "explain the sequence",
+          "cue": "next"
         },
         {
-          "skill": "adapt the recipe"
+          "skill": "adapt the recipe",
+          "cue": "next"
         }
       ],
       "developments": [
@@ -931,13 +1063,16 @@
       "scene": "Friend who misunderstood a short message about meeting up. Share your reading.",
       "steps": [
         {
-          "skill": "recount the message"
+          "skill": "recount the message",
+          "cue": "detail"
         },
         {
-          "skill": "explain both interpretations"
+          "skill": "explain both interpretations",
+          "cue": "compare"
         },
         {
-          "skill": "clarify the intended meaning gently"
+          "skill": "clarify the intended meaning gently",
+          "cue": "clarify"
         }
       ],
       "developments": [
@@ -952,13 +1087,16 @@
       "scene": "Interviewer for a neighbourhood shop. Describe a typical busy day, then invite questions.",
       "steps": [
         {
-          "skill": "relate relevant experience"
+          "skill": "relate relevant experience",
+          "cue": "description"
         },
         {
-          "skill": "give a concrete example"
+          "skill": "give a concrete example",
+          "cue": "example"
         },
         {
-          "skill": "ask about the position"
+          "skill": "ask about the position",
+          "cue": "ask"
         }
       ],
       "developments": [
@@ -973,13 +1111,16 @@
       "scene": "Repairer arranging access. Your only free slot is during work hours.",
       "steps": [
         {
-          "skill": "describe the fault"
+          "skill": "describe the fault",
+          "cue": "description"
         },
         {
-          "skill": "explain recurrence and circumstances"
+          "skill": "explain recurrence and circumstances",
+          "cue": "time"
         },
         {
-          "skill": "negotiate a feasible visit"
+          "skill": "negotiate a feasible visit",
+          "cue": "time"
         }
       ],
       "developments": [
@@ -994,13 +1135,16 @@
       "scene": "Friend who dislikes slow openings. Reveal that preference after hearing the premise.",
       "steps": [
         {
-          "skill": "summarise without spoilers"
+          "skill": "summarise without spoilers",
+          "cue": "description"
         },
         {
-          "skill": "establish the reader's taste"
+          "skill": "establish the reader's taste",
+          "cue": "ask"
         },
         {
-          "skill": "tailor a recommendation"
+          "skill": "tailor a recommendation",
+          "cue": "preference"
         }
       ],
       "developments": [
@@ -1015,13 +1159,16 @@
       "scene": "Friend taking up a new habit. Mention a setback and invite comparison.",
       "steps": [
         {
-          "skill": "contrast old and new habits"
+          "skill": "contrast old and new habits",
+          "cue": "compare"
         },
         {
-          "skill": "give the motivation"
+          "skill": "give the motivation",
+          "cue": "reason"
         },
         {
-          "skill": "describe a result"
+          "skill": "describe a result",
+          "cue": "detail"
         }
       ],
       "developments": [
@@ -1036,13 +1183,16 @@
       "scene": "Friend choosing weekend classes. One course costs less but takes longer.",
       "steps": [
         {
-          "skill": "weigh the options"
+          "skill": "weigh the options",
+          "cue": "compare"
         },
         {
-          "skill": "explain priorities"
+          "skill": "explain priorities",
+          "cue": "preference"
         },
         {
-          "skill": "justify a decision"
+          "skill": "justify a decision",
+          "cue": "reason"
         }
       ],
       "developments": [
@@ -1057,13 +1207,16 @@
       "scene": "Restaurant manager. Apologise and offer a replacement that will take time.",
       "steps": [
         {
-          "skill": "describe a disappointing meal politely"
+          "skill": "describe a disappointing meal politely",
+          "cue": "description"
         },
         {
-          "skill": "explain why it matters"
+          "skill": "explain why it matters",
+          "cue": "reason"
         },
         {
-          "skill": "respond to the remedy"
+          "skill": "respond to the remedy",
+          "cue": "proposal"
         }
       ],
       "developments": [
@@ -1078,13 +1231,16 @@
       "scene": "Trip organiser. Rain makes the cheapest route hard for a group member to use.",
       "steps": [
         {
-          "skill": "propose an itinerary within budget"
+          "skill": "propose an itinerary within budget",
+          "cue": "price"
         },
         {
-          "skill": "address weather and access"
+          "skill": "address weather and access",
+          "cue": "detail"
         },
         {
-          "skill": "adapt the group plan"
+          "skill": "adapt the group plan",
+          "cue": "next"
         }
       ],
       "developments": [
@@ -1099,13 +1255,16 @@
       "scene": "Old friend you have not seen in years. Volunteer news they can ask about.",
       "steps": [
         {
-          "skill": "reconnect naturally"
+          "skill": "reconnect naturally",
+          "cue": "detail"
         },
         {
-          "skill": "describe changes over time"
+          "skill": "describe changes over time",
+          "cue": "description"
         },
         {
-          "skill": "ask about your news"
+          "skill": "ask about your news",
+          "cue": "ask"
         }
       ],
       "developments": [
@@ -1120,13 +1279,16 @@
       "scene": "Colleague deciding whether to work from home. Mention a noisy household.",
       "steps": [
         {
-          "skill": "explain a benefit"
+          "skill": "explain a benefit",
+          "cue": "opinion"
         },
         {
-          "skill": "explain a drawback"
+          "skill": "explain a drawback",
+          "cue": "detail"
         },
         {
-          "skill": "illustrate with personal experience"
+          "skill": "illustrate with personal experience",
+          "cue": "example"
         }
       ],
       "developments": [
@@ -1141,13 +1303,16 @@
       "scene": "Neighbour needing help with an errand. Ask for a little more than initially agreed.",
       "steps": [
         {
-          "skill": "offer practical help"
+          "skill": "offer practical help",
+          "cue": "next"
         },
         {
-          "skill": "set limits kindly"
+          "skill": "set limits kindly",
+          "cue": "clarify"
         },
         {
-          "skill": "agree on next steps"
+          "skill": "agree on next steps",
+          "cue": "next"
         }
       ],
       "developments": [
@@ -1162,13 +1327,16 @@
       "scene": "Friend listening to a missed chance. Suggest they may have another opportunity.",
       "steps": [
         {
-          "skill": "narrate the opportunity"
+          "skill": "narrate the opportunity",
+          "cue": "description"
         },
         {
-          "skill": "explain why it was missed"
+          "skill": "explain why it was missed",
+          "cue": "reason"
         },
         {
-          "skill": "describe a different future response"
+          "skill": "describe a different future response",
+          "cue": "next"
         }
       ],
       "developments": [
@@ -1183,13 +1351,16 @@
       "scene": "Beginner who finds a skill intimidating. Explain one specific difficulty.",
       "steps": [
         {
-          "skill": "describe a learning challenge"
+          "skill": "describe a learning challenge",
+          "cue": "description"
         },
         {
-          "skill": "illustrate what helped"
+          "skill": "illustrate what helped",
+          "cue": "detail"
         },
         {
-          "skill": "adapt advice to a beginner"
+          "skill": "adapt advice to a beginner",
+          "cue": "next"
         }
       ],
       "developments": [
@@ -1204,13 +1375,16 @@
       "scene": "Close friend hosting an important event. Insist gently just once.",
       "steps": [
         {
-          "skill": "decline considerately"
+          "skill": "decline considerately",
+          "cue": "proposal"
         },
         {
-          "skill": "respond to the insistence"
+          "skill": "respond to the insistence",
+          "cue": "clarify"
         },
         {
-          "skill": "offer another way to connect"
+          "skill": "offer another way to connect",
+          "cue": "next"
         }
       ],
       "developments": [
@@ -1225,13 +1399,16 @@
       "scene": "New neighbour adjusting to life abroad. Describe confusion about a local habit.",
       "steps": [
         {
-          "skill": "explain an adjustment"
+          "skill": "explain an adjustment",
+          "cue": "description"
         },
         {
-          "skill": "contrast customs with care"
+          "skill": "contrast customs with care",
+          "cue": "compare"
         },
         {
-          "skill": "offer a practical suggestion"
+          "skill": "offer a practical suggestion",
+          "cue": "next"
         }
       ],
       "developments": [
@@ -1246,13 +1423,16 @@
       "scene": "Friend left waiting after several mishaps. You need a reliable new plan.",
       "steps": [
         {
-          "skill": "link events in order"
+          "skill": "link events in order",
+          "cue": "detail"
         },
         {
-          "skill": "take appropriate responsibility"
+          "skill": "take appropriate responsibility",
+          "cue": "clarify"
         },
         {
-          "skill": "agree on a revised plan"
+          "skill": "agree on a revised plan",
+          "cue": "next"
         }
       ],
       "developments": [
@@ -1267,13 +1447,16 @@
       "scene": "Landlord facing repair costs. Resist a rent reduction but offer faster repairs.",
       "steps": [
         {
-          "skill": "state priorities on rent and repairs"
+          "skill": "state priorities on rent and repairs",
+          "cue": "preference"
         },
         {
-          "skill": "trade concessions"
+          "skill": "trade concessions",
+          "cue": "next"
         },
         {
-          "skill": "reach a tentative compromise"
+          "skill": "reach a tentative compromise",
+          "cue": "next"
         }
       ],
       "developments": [
@@ -1288,13 +1471,16 @@
       "scene": "Friend concerned about an uncertain career change. Challenge the timing.",
       "steps": [
         {
-          "skill": "defend the change"
+          "skill": "defend the change",
+          "cue": "reason"
         },
         {
-          "skill": "acknowledge uncertainty"
+          "skill": "acknowledge uncertainty",
+          "cue": "detail"
         },
         {
-          "skill": "answer a practical objection"
+          "skill": "answer a practical objection",
+          "cue": "opinion"
         }
       ],
       "developments": [
@@ -1309,13 +1495,16 @@
       "scene": "Friend helping with a move. Two helpers have competing commitments and the van is delayed.",
       "steps": [
         {
-          "skill": "identify conflicting priorities"
+          "skill": "identify conflicting priorities",
+          "cue": "detail"
         },
         {
-          "skill": "reconcile responsibilities"
+          "skill": "reconcile responsibilities",
+          "cue": "next"
         },
         {
-          "skill": "revise the plan after the delay"
+          "skill": "revise the plan after the delay",
+          "cue": "next"
         }
       ],
       "developments": [
@@ -1330,13 +1519,16 @@
       "scene": "Teammate who worked hard on a disappointing result. React a little defensively.",
       "steps": [
         {
-          "skill": "give specific observations"
+          "skill": "give specific observations",
+          "cue": "detail"
         },
         {
-          "skill": "soften criticism without hiding it"
+          "skill": "soften criticism without hiding it",
+          "cue": "clarify"
         },
         {
-          "skill": "agree on an improvement"
+          "skill": "agree on an improvement",
+          "cue": "next"
         }
       ],
       "developments": [
@@ -1351,13 +1543,16 @@
       "scene": "Friend in a dispute over a cancelled plan. Question the motive attributed to you.",
       "steps": [
         {
-          "skill": "distinguish facts from interpretations"
+          "skill": "distinguish facts from interpretations",
+          "cue": "clarify"
         },
         {
-          "skill": "address each view"
+          "skill": "address each view",
+          "cue": "compare"
         },
         {
-          "skill": "find common ground"
+          "skill": "find common ground",
+          "cue": "detail"
         }
       ],
       "developments": [
@@ -1372,13 +1567,16 @@
       "scene": "Shopkeeper who depends on visitors. Describe a neighbour's complaint and defend local trade.",
       "steps": [
         {
-          "skill": "explain neighbourhood impacts"
+          "skill": "explain neighbourhood impacts",
+          "cue": "description"
         },
         {
-          "skill": "address the shopkeeper's case"
+          "skill": "address the shopkeeper's case",
+          "cue": "opinion"
         },
         {
-          "skill": "balance competing interests"
+          "skill": "balance competing interests",
+          "cue": "next"
         }
       ],
       "developments": [
@@ -1393,13 +1591,16 @@
       "scene": "Housemate with an unreliable appliance. A repair quote carries no guarantee.",
       "steps": [
         {
-          "skill": "compare repair and replacement costs"
+          "skill": "compare repair and replacement costs",
+          "cue": "compare"
         },
         {
-          "skill": "weigh reliability and environmental cost"
+          "skill": "weigh reliability and environmental cost",
+          "cue": "opinion"
         },
         {
-          "skill": "justify a decision under uncertainty"
+          "skill": "justify a decision under uncertainty",
+          "cue": "choice"
         }
       ],
       "developments": [
@@ -1414,13 +1615,16 @@
       "scene": "Relative keen to post family pictures. Another relative objects.",
       "steps": [
         {
-          "skill": "recognise different privacy expectations"
+          "skill": "recognise different privacy expectations",
+          "cue": "opinion"
         },
         {
-          "skill": "propose consent boundaries"
+          "skill": "propose consent boundaries",
+          "cue": "next"
         },
         {
-          "skill": "negotiate a shared rule"
+          "skill": "negotiate a shared rule",
+          "cue": "next"
         }
       ],
       "developments": [
@@ -1435,13 +1639,16 @@
       "scene": "Friend who often needs support. Worry that less time together means rejection.",
       "steps": [
         {
-          "skill": "acknowledge the friend's needs"
+          "skill": "acknowledge the friend's needs",
+          "cue": "detail"
         },
         {
-          "skill": "set clear personal boundaries"
+          "skill": "set clear personal boundaries",
+          "cue": "clarify"
         },
         {
-          "skill": "suggest a sustainable alternative"
+          "skill": "suggest a sustainable alternative",
+          "cue": "next"
         }
       ],
       "developments": [
@@ -1456,13 +1663,16 @@
       "scene": "Colleague affected by an error. Question whether a proposed fix would prevent recurrence.",
       "steps": [
         {
-          "skill": "explain what happened"
+          "skill": "explain what happened",
+          "cue": "description"
         },
         {
-          "skill": "accept responsibility"
+          "skill": "accept responsibility",
+          "cue": "detail"
         },
         {
-          "skill": "propose credible prevention"
+          "skill": "propose credible prevention",
+          "cue": "next"
         }
       ],
       "developments": [
@@ -1477,13 +1687,16 @@
       "scene": "Resident concerned about a local event. Object to noise, then mention access.",
       "steps": [
         {
-          "skill": "pitch the event"
+          "skill": "pitch the event",
+          "cue": "description"
         },
         {
-          "skill": "respond to a noise objection"
+          "skill": "respond to a noise objection",
+          "cue": "opinion"
         },
         {
-          "skill": "adjust for access needs"
+          "skill": "adjust for access needs",
+          "cue": "next"
         }
       ],
       "developments": [
@@ -1498,13 +1711,16 @@
       "scene": "Owner disputing a negative review. Challenge one factual detail.",
       "steps": [
         {
-          "skill": "separate evidence from taste"
+          "skill": "separate evidence from taste",
+          "cue": "clarify"
         },
         {
-          "skill": "defend criticism"
+          "skill": "defend criticism",
+          "cue": "example"
         },
         {
-          "skill": "qualify a contested claim"
+          "skill": "qualify a contested claim",
+          "cue": "clarify"
         }
       ],
       "developments": [
@@ -1519,13 +1735,16 @@
       "scene": "Disappointed friend relying on a promise. Reject an easy postponement.",
       "steps": [
         {
-          "skill": "acknowledge the impact"
+          "skill": "acknowledge the impact",
+          "cue": "detail"
         },
         {
-          "skill": "explain the new constraints"
+          "skill": "explain the new constraints",
+          "cue": "description"
         },
         {
-          "skill": "renegotiate the commitment"
+          "skill": "renegotiate the commitment",
+          "cue": "next"
         }
       ],
       "developments": [
@@ -1540,13 +1759,16 @@
       "scene": "Housemate disputing unequal bills. Another flatmate is often away.",
       "steps": [
         {
-          "skill": "represent both views fairly"
+          "skill": "represent both views fairly",
+          "cue": "compare"
         },
         {
-          "skill": "compare ways to split costs"
+          "skill": "compare ways to split costs",
+          "cue": "compare"
         },
         {
-          "skill": "offer a transparent arrangement"
+          "skill": "offer a transparent arrangement",
+          "cue": "next"
         }
       ],
       "developments": [
@@ -1561,13 +1783,16 @@
       "scene": "Parent weighing two schools. Share conflicting reports from two families.",
       "steps": [
         {
-          "skill": "identify educational priorities"
+          "skill": "identify educational priorities",
+          "cue": "preference"
         },
         {
-          "skill": "weigh competing testimony"
+          "skill": "weigh competing testimony",
+          "cue": "compare"
         },
         {
-          "skill": "justify a choice"
+          "skill": "justify a choice",
+          "cue": "reason"
         }
       ],
       "developments": [
@@ -1582,13 +1807,16 @@
       "scene": "Resident worried about access to a pedestrian street. Give a specific counterexample.",
       "steps": [
         {
-          "skill": "argue a position"
+          "skill": "argue a position",
+          "cue": "opinion"
         },
         {
-          "skill": "address a legitimate exception"
+          "skill": "address a legitimate exception",
+          "cue": "detail"
         },
         {
-          "skill": "propose a workable trial"
+          "skill": "propose a workable trial",
+          "cue": "next"
         }
       ],
       "developments": [
@@ -1603,13 +1831,16 @@
       "scene": "Travel companion wanting early starts while another wants rest. The tour time changes.",
       "steps": [
         {
-          "skill": "acknowledge different rhythms"
+          "skill": "acknowledge different rhythms",
+          "cue": "compare"
         },
         {
-          "skill": "make a precise conditional offer"
+          "skill": "make a precise conditional offer",
+          "cue": "next"
         },
         {
-          "skill": "resolve the schedule"
+          "skill": "resolve the schedule",
+          "cue": "time"
         }
       ],
       "developments": [
@@ -1624,13 +1855,16 @@
       "scene": "Friend hurt by a dismissive remark. Explain the impact even after a clarification.",
       "steps": [
         {
-          "skill": "rephrase the intention"
+          "skill": "rephrase the intention",
+          "cue": "clarify"
         },
         {
-          "skill": "acknowledge how it sounded"
+          "skill": "acknowledge how it sounded",
+          "cue": "feeling"
         },
         {
-          "skill": "rebuild trust with a concrete step"
+          "skill": "rebuild trust with a concrete step",
+          "cue": "next"
         }
       ],
       "developments": [
@@ -1645,13 +1879,16 @@
       "scene": "Mutual friend asking about a dispute. Press for certainty where accounts differ.",
       "steps": [
         {
-          "skill": "recount one account"
+          "skill": "recount one account",
+          "cue": "description"
         },
         {
-          "skill": "reconstruct the other"
+          "skill": "reconstruct the other",
+          "cue": "description"
         },
         {
-          "skill": "identify limits in the evidence"
+          "skill": "identify limits in the evidence",
+          "cue": "detail"
         }
       ],
       "developments": [
@@ -1666,13 +1903,16 @@
       "scene": "Friend planning a trip. Money, access and availability pull in different directions.",
       "steps": [
         {
-          "skill": "identify all three constraints"
+          "skill": "identify all three constraints",
+          "cue": "detail"
         },
         {
-          "skill": "reconcile competing priorities"
+          "skill": "reconcile competing priorities",
+          "cue": "next"
         },
         {
-          "skill": "summarise the final compromise"
+          "skill": "summarise the final compromise",
+          "cue": "clarify"
         }
       ],
       "developments": [
@@ -1687,13 +1927,16 @@
       "scene": "Friend declining an invitation indirectly. Cite a busy week without explicitly refusing.",
       "steps": [
         {
-          "skill": "interpret the indirect refusal"
+          "skill": "interpret the indirect refusal",
+          "cue": "opinion"
         },
         {
-          "skill": "check the meaning tactfully"
+          "skill": "check the meaning tactfully",
+          "cue": "ask"
         },
         {
-          "skill": "offer a face-saving response"
+          "skill": "offer a face-saving response",
+          "cue": "detail"
         }
       ],
       "developments": [
@@ -1708,13 +1951,16 @@
       "scene": "Friend making a gently ironic comment about a late bus. Leave room for a literal reading.",
       "steps": [
         {
-          "skill": "recognise irony"
+          "skill": "recognise irony",
+          "cue": "clarify"
         },
         {
-          "skill": "respond in a suitable tone"
+          "skill": "respond in a suitable tone",
+          "cue": "opinion"
         },
         {
-          "skill": "repair a possible misreading"
+          "skill": "repair a possible misreading",
+          "cue": "clarify"
         }
       ],
       "developments": [
@@ -1729,13 +1975,16 @@
       "scene": "Friend hesitant to do a demanding favour. Hint that time is tight.",
       "steps": [
         {
-          "skill": "make a considerate request"
+          "skill": "make a considerate request",
+          "cue": "ask"
         },
         {
-          "skill": "allow an easy refusal"
+          "skill": "allow an easy refusal",
+          "cue": "detail"
         },
         {
-          "skill": "adapt to hesitation without pressure"
+          "skill": "adapt to hesitation without pressure",
+          "cue": "proposal"
         }
       ],
       "developments": [
@@ -1750,13 +1999,16 @@
       "scene": "Flatmate who assumed guests could always stay. Imply the rule was obvious.",
       "steps": [
         {
-          "skill": "identify the hidden assumption"
+          "skill": "identify the hidden assumption",
+          "cue": "clarify"
         },
         {
-          "skill": "discuss it without blame"
+          "skill": "discuss it without blame",
+          "cue": "opinion"
         },
         {
-          "skill": "renegotiate expectations"
+          "skill": "renegotiate expectations",
+          "cue": "next"
         }
       ],
       "developments": [
@@ -1771,13 +2023,16 @@
       "scene": "Start as a close friend discussing a minor work conflict. Then explicitly take the supervisor's role.",
       "steps": [
         {
-          "skill": "explain the issue informally"
+          "skill": "explain the issue informally",
+          "cue": "description"
         },
         {
-          "skill": "restate it to a supervisor"
+          "skill": "restate it to a supervisor",
+          "cue": "clarify"
         },
         {
-          "skill": "adapt tone while keeping the facts"
+          "skill": "adapt tone while keeping the facts",
+          "cue": "clarify"
         }
       ],
       "developments": [
@@ -1792,13 +2047,16 @@
       "scene": "Relative at a family disagreement about caring for a pet. Voice both sides in turn.",
       "steps": [
         {
-          "skill": "reflect opposing views neutrally"
+          "skill": "reflect opposing views neutrally",
+          "cue": "compare"
         },
         {
-          "skill": "uncover shared concerns"
+          "skill": "uncover shared concerns",
+          "cue": "detail"
         },
         {
-          "skill": "negotiate a durable agreement"
+          "skill": "negotiate a durable agreement",
+          "cue": "next"
         }
       ],
       "developments": [
@@ -1813,13 +2071,16 @@
       "scene": "Friend still hurt by a broken confidence. A first apology does not fully reassure you.",
       "steps": [
         {
-          "skill": "apologise and own the action"
+          "skill": "apologise and own the action",
+          "cue": "detail"
         },
         {
-          "skill": "recognise the lingering impact"
+          "skill": "recognise the lingering impact",
+          "cue": "feeling"
         },
         {
-          "skill": "propose a repair without excuses"
+          "skill": "propose a repair without excuses",
+          "cue": "next"
         }
       ],
       "developments": [
@@ -1834,13 +2095,16 @@
       "scene": "Organiser pressing for a commitment. Appeal first to loyalty, then to urgency.",
       "steps": [
         {
-          "skill": "set a firm boundary"
+          "skill": "set a firm boundary",
+          "cue": "clarify"
         },
         {
-          "skill": "maintain it under renewed pressure"
+          "skill": "maintain it under renewed pressure",
+          "cue": "opinion"
         },
         {
-          "skill": "preserve rapport without conceding"
+          "skill": "preserve rapport without conceding",
+          "cue": "next"
         }
       ],
       "developments": [
@@ -1855,13 +2119,16 @@
       "scene": "Neighbour questioning a one-off rule exception. Raise the precedent it would create.",
       "steps": [
         {
-          "skill": "justify a fair exception"
+          "skill": "justify a fair exception",
+          "cue": "reason"
         },
         {
-          "skill": "respond to precedent concerns"
+          "skill": "respond to precedent concerns",
+          "cue": "opinion"
         },
         {
-          "skill": "define limits on future cases"
+          "skill": "define limits on future cases",
+          "cue": "detail"
         }
       ],
       "developments": [
@@ -1876,13 +2143,16 @@
       "scene": "Old friend noticing distance between you. Hint at feeling replaced.",
       "steps": [
         {
-          "skill": "express mixed feelings"
+          "skill": "express mixed feelings",
+          "cue": "feeling"
         },
         {
-          "skill": "address distance without blame"
+          "skill": "address distance without blame",
+          "cue": "description"
         },
         {
-          "skill": "explore a realistic future for the friendship"
+          "skill": "explore a realistic future for the friendship",
+          "cue": "opinion"
         }
       ],
       "developments": [
@@ -1897,13 +2167,16 @@
       "scene": "Friend with a different memory of a shared outing. Gently contradict one detail.",
       "steps": [
         {
-          "skill": "evoke a vivid memory"
+          "skill": "evoke a vivid memory",
+          "cue": "description"
         },
         {
-          "skill": "qualify uncertain details"
+          "skill": "qualify uncertain details",
+          "cue": "detail"
         },
         {
-          "skill": "reconcile different recollections"
+          "skill": "reconcile different recollections",
+          "cue": "clarify"
         }
       ],
       "developments": [
@@ -1918,13 +2191,16 @@
       "scene": "Disappointed friend. Explain why a well-meant reassurance missed the point.",
       "steps": [
         {
-          "skill": "acknowledge disappointment"
+          "skill": "acknowledge disappointment",
+          "cue": "feeling"
         },
         {
-          "skill": "notice and address the failed reassurance"
+          "skill": "notice and address the failed reassurance",
+          "cue": "clarify"
         },
         {
-          "skill": "adapt support to what the friend needs"
+          "skill": "adapt support to what the friend needs",
+          "cue": "next"
         }
       ],
       "developments": [
@@ -1939,13 +2215,16 @@
       "scene": "Neighbour who took a gesture the wrong way. Express surprise without stereotyping.",
       "steps": [
         {
-          "skill": "explore competing readings"
+          "skill": "explore competing readings",
+          "cue": "compare"
         },
         {
-          "skill": "avoid broad cultural claims"
+          "skill": "avoid broad cultural claims",
+          "cue": "clarify"
         },
         {
-          "skill": "repair the misunderstanding"
+          "skill": "repair the misunderstanding",
+          "cue": "clarify"
         }
       ],
       "developments": [
@@ -1960,13 +2239,16 @@
       "scene": "Friend who remembers an old opinion and questions the change. Present a difficult edge case.",
       "steps": [
         {
-          "skill": "explain the change of mind"
+          "skill": "explain the change of mind",
+          "cue": "reason"
         },
         {
-          "skill": "qualify the current view"
+          "skill": "qualify the current view",
+          "cue": "opinion"
         },
         {
-          "skill": "handle a thoughtful challenge"
+          "skill": "handle a thoughtful challenge",
+          "cue": "opinion"
         }
       ],
       "developments": [
@@ -1981,13 +2263,16 @@
       "scene": "Friend affected by a long-standing promise that can no longer be kept. Explain what was lost.",
       "steps": [
         {
-          "skill": "explain changed circumstances"
+          "skill": "explain changed circumstances",
+          "cue": "description"
         },
         {
-          "skill": "acknowledge the value of the promise"
+          "skill": "acknowledge the value of the promise",
+          "cue": "detail"
         },
         {
-          "skill": "negotiate meaningful restitution"
+          "skill": "negotiate meaningful restitution",
+          "cue": "next"
         }
       ],
       "developments": [
@@ -2002,13 +2287,16 @@
       "scene": "Friend valuing a very different way of spending time. Raise an indirect objection.",
       "steps": [
         {
-          "skill": "contrast ideas of a worthwhile life"
+          "skill": "contrast ideas of a worthwhile life",
+          "cue": "compare"
         },
         {
-          "skill": "illustrate with personal anecdotes"
+          "skill": "illustrate with personal anecdotes",
+          "cue": "example"
         },
         {
-          "skill": "respond to a subtle objection"
+          "skill": "respond to a subtle objection",
+          "cue": "opinion"
         }
       ],
       "developments": [
@@ -2023,13 +2311,16 @@
       "scene": "Chair of a tense residents' meeting. Quote a neighbour's loaded complaint about noise.",
       "steps": [
         {
-          "skill": "reframe the accusation neutrally"
+          "skill": "reframe the accusation neutrally",
+          "cue": "clarify"
         },
         {
-          "skill": "identify shared interests"
+          "skill": "identify shared interests",
+          "cue": "detail"
         },
         {
-          "skill": "propose a face-saving next step"
+          "skill": "propose a face-saving next step",
+          "cue": "next"
         }
       ],
       "developments": [
@@ -2044,13 +2335,16 @@
       "scene": "Member of a group choosing a shared space. Voice an overlooked minority concern.",
       "steps": [
         {
-          "skill": "facilitate fair participation"
+          "skill": "facilitate fair participation",
+          "cue": "next"
         },
         {
-          "skill": "synthesise the minority view into the decision"
+          "skill": "synthesise the minority view into the decision",
+          "cue": "opinion"
         },
         {
-          "skill": "identify what must remain open"
+          "skill": "identify what must remain open",
+          "cue": "detail"
         }
       ],
       "developments": [
@@ -2065,13 +2359,16 @@
       "scene": "Listener sceptical about the cause of a turning point. Probe an apparent inconsistency.",
       "steps": [
         {
-          "skill": "narrate the turning point"
+          "skill": "narrate the turning point",
+          "cue": "description"
         },
         {
-          "skill": "show a shift in perspective"
+          "skill": "show a shift in perspective",
+          "cue": "compare"
         },
         {
-          "skill": "respond spontaneously to scepticism"
+          "skill": "respond spontaneously to scepticism",
+          "cue": "opinion"
         }
       ],
       "developments": [
@@ -2086,13 +2383,16 @@
       "scene": "Close friend upset about shared responsibilities. Hint at an unspoken disappointment, then involve a third person.",
       "steps": [
         {
-          "skill": "identify the unstated issue"
+          "skill": "identify the unstated issue",
+          "cue": "detail"
         },
         {
-          "skill": "adapt register and negotiate reciprocal concessions"
+          "skill": "adapt register and negotiate reciprocal concessions",
+          "cue": "next"
         },
         {
-          "skill": "agree on a precise plan with responsibilities and timing"
+          "skill": "agree on a precise plan with responsibilities and timing",
+          "cue": "next"
         }
       ],
       "developments": [
@@ -3548,6 +3848,508 @@
           "adapt register and negotiate reciprocal concessions",
           "agree on a precise plan with responsibilities and timing"
         ]
+      ],
+      "invitations": [
+        [
+          "Hi, I'm Sam. What's your name?",
+          "What would you like to ask me?",
+          "I'm glad we're classmates! How about you?"
+        ],
+        [
+          "Which city do you live in?",
+          "Which country is that in?",
+          "Is there anything you'd like to ask about my neighbourhood?"
+        ],
+        [
+          "Can you give me a made-up phone number?",
+          "Would you like to ask for my number too?",
+          "I missed the last digit. What was it?"
+        ],
+        [
+          "Who's this in your family photo?",
+          "Who else is in the photo?",
+          "How old is that person?"
+        ],
+        [
+          "I have a watch. What would you like to ask me?",
+          "It's two o'clock. Is that too early?",
+          "What time after three can we meet?"
+        ],
+        [
+          "What do you do first in the morning?",
+          "What do you do next?",
+          "What time do you do those things?"
+        ],
+        [
+        "We have small and large cups. What drink and size would you like?",
+          "What would you like for a snack?",
+          "Before you pay, what would you like to ask about the price?"
+        ],
+        [
+          "What fruit would you like and how many?",
+          "What else would you like and how much?",
+          "Would you like to check the total?"
+        ],
+        [
+          "What do you like to eat?",
+          "How does that compare with another food you like?",
+          "What would you like to ask about my tastes?"
+        ],
+        [
+          "Which room shall we unpack first?",
+          "What's another room like?",
+          "Where exactly should I put this box?"
+        ],
+        [
+          "What landmark should I look for?",
+          "What's near it?",
+          "Where is it in relation to the landmark?"
+        ],
+        [
+          "You look lost. Can I help?",
+          "Which way will you turn there?",
+          "Can you check where that takes you?"
+        ],
+        [
+          "Where are you travelling to?",
+          "How many tickets do you need?",
+          "Would you like to leave at nine or eleven?"
+        ],
+        [
+          "What's the weather like today?",
+          "What will you wear outside?",
+          "Why is that good for today's weather?"
+        ],
+        [
+          "The fitting room is free. What would you like to try on?",
+          "Would you prefer blue or black?",
+          "That doesn't fit. What size should I bring instead?"
+        ],
+        [
+          "What's your hobby?",
+          "How often do you do that?",
+          "I play sports at weekends. What do you want to ask me about that?"
+        ],
+        [
+          "I'm free tonight. What would you like to invite me to?",
+          "What time shall we meet?",
+          "Where shall we meet?"
+        ],
+        [
+          "Which pizza would you like?",
+          "Which topping should we leave off?",
+          "You've finished eating. What can I bring you so you can pay?"
+        ],
+        [
+          "What dates do you need a room for?",
+          "What would you like to know about breakfast?",
+          "Shall I confirm the room for those dates?"
+        ],
+        [
+          "What's your home like?",
+          "What do you usually do at home?",
+          "What do we both like doing?"
+        ],
+        [
+          "What did you do at the weekend?",
+          "What else did you do?",
+          "How did that make you feel?"
+        ],
+        [
+          "What do you do at work each day?",
+          "What hours do you work?",
+          "Which part do you enjoy most and why?"
+        ],
+        [
+          "How would you like your hair cut?",
+          "How much should I take off?",
+          "Does the price work for you?"
+        ],
+        [
+          "What's missing from your grocery order?",
+          "We have a similar item. Would you take it instead?",
+          "Why does that option suit you better?"
+        ],
+        [
+          "I'm sorry about the delivery. What went wrong?",
+          "What new delivery time works for you?",
+          "Where can I leave the parcel?"
+        ],
+        [
+          "Good morning. Who would you like to speak to?",
+          "What exactly should I tell them?",
+          "What time should we call you back?"
+        ],
+        [
+          "What clashes with your appointment?",
+          "What other time could you suggest?",
+          "Can you confirm the new appointment?"
+        ],
+        [
+          "How are you feeling today?",
+          "When did you start feeling that way?",
+          "How should we change tonight's plans?"
+        ],
+        [
+          "What made-up name and address shall I use for this practice check-in?",
+          "What would you like to know about our hotel services?",
+          "You're in the room now. What's missing in the bathroom?"
+        ],
+        [
+          "I work at the station. What do you need to know about your platform?",
+          "How does the delay affect your connection?",
+          "What do you need to ask me about your next step?"
+        ],
+        [
+          "What menu do you suggest for our guests?",
+          "What should we ask about their food preferences?",
+          "Who will buy which ingredients?"
+        ],
+        [
+          "One gift costs £15 and the other £25. How do the prices compare?",
+          "What does the person we're buying for like?",
+          "Why would you choose that gift?"
+        ],
+        [
+          "What did you buy here and when?",
+          "What exactly is wrong with it?",
+          "What other options would you like to ask about?"
+        ],
+        [
+          "What was your last trip like?",
+          "What are you planning for your next trip?",
+          "How will the two trips differ?"
+        ],
+        [
+          "One flat is bright but far away, the other small but central. How do they compare?",
+          "Which flat would you prefer?",
+          "Why does that flat suit you better?"
+        ],
+        [
+          "I can't clean on Fridays now. When are you free?",
+          "How can we split the chores fairly?",
+          "Who takes which shifts, then?"
+        ],
+        [
+          "Could you describe the item you lost?",
+          "Where did you last see it?",
+          "What help would you like with the search?"
+        ],
+        [
+          "What sort of films do you like?",
+          "Which showing shall we go to?",
+          "Which seats should we choose?"
+        ],
+        [
+          "Who's doing what for the surprise party?",
+          "How do I do my part, step by step?",
+          "One guest can't come. How shall we cover their tasks?"
+        ],
+        [
+          "It's my first visit. What route and transport do you suggest?",
+          "Where and when shall we stop to eat?",
+          "One attraction closes early. How should we change the plan?"
+        ],
+        [
+          "I had a delay too. What was your journey like?",
+          "What went wrong first and what happened next?",
+          "What were the consequences for you?"
+        ],
+        [
+          "I practise music at home. Is there something you'd like to bring up?",
+          "How does the noise affect your day?",
+          "What practice rules could we both stick to?"
+        ],
+        [
+          "How do you weigh a slow direct train against a tight connection?",
+          "When do you need to arrive and why?",
+          "Which route can you confirm given the timetable?"
+        ],
+        [
+          "What ingredients do we need and how do we prepare them?",
+          "In what order should I do the steps?",
+          "We're missing an ingredient. How can we adapt the recipe?"
+        ],
+        [
+          "What exactly did the message about meeting up say?",
+          "What are the two ways to read it?",
+          "How could we check what was meant without offending anyone?"
+        ],
+        [
+          "What experience would help you work in our shop?",
+          "Could you give a specific example from that experience?",
+          "What would you like to ask about the role?"
+        ],
+        [
+          "Can you describe what's broken?",
+          "When does the fault come back?",
+          "When can we arrange a repair visit?"
+        ],
+        [
+          "What's the book about, without giving away the ending?",
+          "What would you ask me about my reading tastes?",
+          "Given my tastes, what would you recommend and why?"
+        ],
+        [
+          "How does your new routine compare with your old one?",
+          "What made you change your habits?",
+          "What results have you noticed?"
+        ],
+        [
+          "One weekend course is cheaper but longer. How do the options compare?",
+          "What matters most to you in choosing a course?",
+          "Which course would you choose and why?"
+        ],
+        [
+          "I'm the manager. What was wrong with your meal?",
+          "Why is this particularly important to you?",
+          "A replacement takes time. Would that solution work for you?"
+        ],
+        [
+          "Which route keeps our group within budget?",
+          "How will the rain affect access for everyone?",
+          "How can we adapt the plan for the whole group?"
+        ],
+        [
+          "It's been years! How about getting back in touch?",
+          "What's changed in your life since then?",
+          "I've got news too. What would you like to ask me?"
+        ],
+        [
+          "What's one advantage of working from home?",
+          "What downside should I consider?",
+          "Could you give an example from your own work?"
+        ],
+        [
+          "I'm struggling to run an errand. What could you help with?",
+          "Could you also stay longer, or would that be too much?",
+          "What shall we each do next?"
+        ],
+        [
+          "What was the opportunity you missed?",
+          "Why did you miss it?",
+          "What would you do differently if it came up again?"
+        ],
+        [
+          "What did you find hard when you were learning?",
+          "What helped you get past that difficulty?",
+          "How would you adapt that advice for a beginner like me?"
+        ],
+        [
+          "I know you're busy. Can you still come to my celebration?",
+          "It means a lot to me. Couldn't you come just briefly?",
+          "What other occasion could we plan together?"
+        ],
+        [
+          "How did you adapt to living abroad?",
+          "How would you compare the customs respectfully?",
+          "What practical tip would help me settle in?"
+        ],
+        [
+          "I've been waiting. What happened, in order?",
+          "What part of this was your responsibility?",
+          "What new plan can we both rely on?"
+        ],
+        [
+          "As your landlord, I face repair costs. How would you prioritise rent and repairs?",
+          "What could each of us concede?",
+          "What initial compromise could we agree on?"
+        ],
+        [
+          "Why do you think changing careers is worth the risk?",
+          "Which uncertainties still worry you?",
+          "What if the timing leaves you without an income?"
+        ],
+        [
+          "Our two helpers have other commitments on moving day. Which priorities clash?",
+          "How can we reconcile everyone's responsibilities?",
+          "The van is late. How should we revise the plan?"
+        ],
+        [
+          "Our result was disappointing. What did you actually observe?",
+          "I worked hard on this. How would you put your criticism tactfully?",
+          "What improvement can we agree on?"
+        ],
+        [
+          "Our plans fell through. Which parts are facts and which are assumptions?",
+          "How does this look from each of our perspectives?",
+          "What can we both agree on?"
+        ],
+        [
+          "My shop depends on visitors. How do they affect our neighbourhood?",
+          "Fewer visitors could cost me my shop. How would you respond?",
+          "How can we balance trade and residents' needs?"
+        ],
+        [
+          "Our appliance keeps breaking. How do repair and replacement compare?",
+          "How do you weigh reliability against environmental impact?",
+          "There is no guarantee. What would you decide with what we know?"
+        ],
+        [
+          "I'd like to post our family photos. What privacy do you expect?",
+          "Whose permission should we seek and how?",
+          "What shared rule can everyone accept?"
+        ],
+        [
+          "I keep asking for your support. What do you think I need?",
+          "What are the limits of what you can offer?",
+          "What alternative could we sustain over time?"
+        ],
+        [
+          "Your mistake affected my work. What happened?",
+          "What responsibility will you take for it?",
+          "How would you prevent it happening again?"
+        ],
+        [
+          "As a local resident, I'd like to hear what event you're planning. What's involved?",
+          "The noise could keep us awake. How will you address that?",
+          "How will you make the event accessible?"
+        ],
+        [
+          "I own the place you reviewed. Which comments are factual and which are personal taste?",
+          "What evidence supports your criticism?",
+          "I dispute that detail. Could you make your claim more precise?"
+        ],
+        [
+          "I was counting on your promise. How does this change affect me?",
+          "What new constraints are you facing?",
+          "A delay won't work for me. What new commitment can we agree on?"
+        ],
+        [
+          "One housemate is often away. What are both sides of the argument about bills?",
+          "How do the different ways of sharing costs compare?",
+          "What transparent arrangement would you propose?"
+        ],
+        [
+          "We're choosing between two schools. Which educational priorities matter most?",
+          "One family praises the structure, another finds it rigid. How do you weigh their accounts?",
+          "Which school would you choose and on what grounds?"
+        ],
+        [
+          "Should our street be pedestrian only, and why?",
+          "What exception would you allow for residents needing transport to the door?",
+          "What trial could we realistically run?"
+        ],
+        [
+          "I like an early start, but our friend needs rest. How do our travel rhythms differ?",
+          "What could you offer if we met your condition?",
+          "The tour time has changed. What's our schedule now?"
+        ],
+        [
+          "That sounded dismissive. Could you put what you meant another way?",
+          "What impression do you think it left on me?",
+          "What could you do to rebuild trust?"
+        ],
+        [
+          "I heard there was an argument. What's the first person's account?",
+          "How does the other person describe what happened?",
+          "What can't we establish from the evidence?"
+        ],
+        [
+          "For this trip, what limits our budget, access and dates?",
+          "How can we reconcile these priorities?",
+          "Could you sum up our compromise?"
+        ],
+        [
+          "Thanks for inviting me. My week is rather full… What do you think I'm trying to say?",
+          "How could you gently check what I meant?",
+          "What could you say to put me at ease?"
+        ],
+        [
+          "Only forty minutes late. What a punctual bus! How did you take that?",
+          "What tone would you use to reply?",
+          "I may have taken you literally. How would you clear that up?"
+        ],
+        [
+          "You needed a big favour and I'm short on time. How would you ask me?",
+          "How could you make it easy for me to decline?",
+          "I'm still hesitant. What could you say without pressing me?"
+        ],
+        [
+          "I thought guests could always stay over. What was I taking for granted?",
+          "How can we discuss this without blaming each other?",
+          "What should we expect of each other from now on?"
+        ],
+        [
+          "Just between friends, what went wrong at work?",
+          "I'm your supervisor now. How would you report the same incident to me?",
+          "Could you put that more diplomatically without changing the facts?"
+        ],
+        [
+          "One of us wants a pet sitter, another wants family care. How would you describe both views neutrally?",
+          "What concerns do both sides share?",
+          "What lasting agreement could we negotiate?"
+        ],
+        [
+          "You shared something I told you in confidence. What would you like to say to me?",
+          "I'm still hurt. What effects do you think remain?",
+          "What will you do to put this right without making excuses?"
+        ],
+        [
+          "The team is relying on you. Where do you draw the line?",
+          "It's urgent now. Will you make an exception just this once?",
+          "How can we stay on good terms while you keep that limit?"
+        ],
+        [
+          "How could an exception to our building rules be fair to other neighbours?",
+          "Wouldn't that set a precedent for everyone?",
+          "What limits should apply to future requests?"
+        ],
+        [
+          "We've grown apart. What mixed feelings does that bring up for you?",
+          "How would you describe that distance without blaming either of us?",
+          "What future can you realistically see for our friendship?"
+        ],
+        [
+          "What moment from our outing can you still picture vividly?",
+          "Which details are you less certain about?",
+          "I remember it differently. How might our memories fit together?"
+        ],
+        [
+          "I was turned down after all that effort. Can you see why I'm so disappointed?",
+          "That reassurance didn't help. What do you think it missed?",
+          "I need someone to listen. How could you support me now?"
+        ],
+        [
+          "I took your gesture as a refusal. What other meanings could it have?",
+          "How could we explain this without generalising about a culture?",
+          "How would you clear up our misunderstanding?"
+        ],
+        [
+          "I remember you felt differently. What changed your mind?",
+          "How would you qualify your current position?",
+          "How would you defend that view if it harmed someone you meant to help?"
+        ],
+        [
+          "You can no longer keep that old promise. What changed?",
+          "What do you think that promise meant to me?",
+          "What concrete way of making up for it could we agree on?"
+        ],
+        [
+          "I value quiet days over achievements. How do our ideas of a good life differ?",
+          "Which stories from your own life illustrate that?",
+          "I wonder what that leaves out. How would you answer that concern?"
+        ],
+        [
+          "A resident says, “They make noise on purpose.” How could we put that neutrally?",
+          "What interests do the residents share?",
+          "What next step would protect everyone's dignity?"
+        ],
+        [
+          "We're choosing a shared space. How will you make sure everyone gets a say?",
+          "A few of us need quiet. How will that shape the decision?",
+          "Which issues should we leave open for now?"
+        ],
+        [
+          "Could you tell me the story of a turning point in your life?",
+          "How did your perspective change from before to after that moment?",
+          "Couldn't the change have started earlier than you think?"
+        ],
+        [
+          "I'm always the one who remembers our shared tasks. What do you think is really bothering me?",
+          "Our coordinator has joined us. How would you formally propose concessions on both sides?",
+          "Who exactly will do what, and by when?"
+        ]
       ]
     },
     {
@@ -3770,6 +4572,508 @@
         "Совместное решение",
         "Личная история в деталях",
         "Начать заново вместе"
+      ],
+      "invitations": [
+        [
+          "Привет, я Сэм. Как тебя зовут?",
+          "Что ты хочешь у меня спросить?",
+          "Я рад, что мы в одном классе! А ты?"
+        ],
+        [
+          "В каком городе ты живёшь?",
+          "В какой это стране?",
+          "Что ты хочешь узнать о том, где я живу?"
+        ],
+        [
+          "Назовёшь выдуманный номер телефона?",
+          "Хочешь спросить и мой номер?",
+          "Я не расслышал последнюю цифру. Какая она?"
+        ],
+        [
+          "Кто это на семейной фотографии?",
+          "Кто ещё есть на фото?",
+          "Сколько лет этому человеку?"
+        ],
+        [
+          "У меня есть часы. О чём хочешь спросить?",
+          "Сейчас два часа. Это слишком рано?",
+          "Во сколько после трёх встретимся?"
+        ],
+        [
+          "Что ты делаешь утром первым делом?",
+          "Что ты делаешь потом?",
+          "Во сколько ты всё это делаешь?"
+        ],
+        [
+          "Что будете пить и какой стакан взять, маленький или большой?",
+          "Что возьмёте на перекус?",
+          "Что хотите узнать о цене перед оплатой?"
+        ],
+        [
+          "Какие фрукты и сколько штук вам дать?",
+          "Что ещё вам взвесить и сколько?",
+          "Хотите уточнить общую сумму?"
+        ],
+        [
+          "Что ты любишь есть?",
+          "Чем это отличается от другого любимого блюда?",
+          "Что хочешь спросить о моих вкусах?"
+        ],
+        [
+          "В какой комнате сначала разберём вещи?",
+          "Какая у тебя ещё есть комната?",
+          "Куда именно поставить эту коробку?"
+        ],
+        [
+          "Какой ориентир мне искать?",
+          "Что рядом с ним?",
+          "Где это относительно ориентира?"
+        ],
+        [
+          "Вы заблудились. Чем помочь?",
+          "Куда там повернёте?",
+          "Уточните, куда вы так попадёте?"
+        ],
+        [
+          "Куда вы едете?",
+          "Сколько билетов вам нужно?",
+          "Поедете в девять или в одиннадцать?"
+        ],
+        [
+          "Какая сегодня погода?",
+          "Что ты наденешь на улицу?",
+          "Почему это подходит для такой погоды?"
+        ],
+        [
+          "Примерочная свободна. Что хотите примерить?",
+          "Вам синий или чёрный цвет?",
+          "Не подошло. Какой размер принести взамен?"
+        ],
+        [
+          "Какое у тебя хобби?",
+          "Как часто ты этим занимаешься?",
+          "По выходным я занимаюсь спортом. Что хочешь спросить об этом?"
+        ],
+        [
+          "Я сегодня вечером свободен. Куда меня пригласишь?",
+          "Во сколько встретимся?",
+          "Где встретимся?"
+        ],
+        [
+          "Какую пиццу хотите?",
+          "Какую начинку убрать?",
+          "Вы закончили. Что принести для оплаты?"
+        ],
+        [
+          "На какие даты вам нужен номер?",
+          "Что хотите узнать о завтраке?",
+          "Подтвердить бронирование на эти даты?"
+        ],
+        [
+          "Как выглядит твой дом?",
+          "Что ты обычно делаешь дома?",
+          "Чем мы оба любим заниматься?"
+        ],
+        [
+          "Чем ты занимался в выходные?",
+          "А что ещё ты делал?",
+          "Что ты при этом чувствовал?"
+        ],
+        [
+          "Чем ты занимаешься на работе каждый день?",
+          "Какой у тебя график работы?",
+          "Что тебе больше всего нравится и почему?"
+        ],
+        [
+          "Как вас подстричь?",
+          "Сколько сантиметров убрать?",
+          "Вас устраивает цена?"
+        ],
+        [
+          "Чего не хватает в вашем заказе продуктов?",
+          "Есть похожий товар. Возьмёте его взамен?",
+          "Почему этот вариант вам больше подходит?"
+        ],
+        [
+          "Извините за доставку. Что случилось?",
+          "В какое другое время вам удобно принять заказ?",
+          "Где можно оставить посылку?"
+        ],
+        [
+          "Добрый день. С кем вас соединить?",
+          "Что именно передать?",
+          "Когда вам перезвонить?"
+        ],
+        [
+          "С чем совпадает время вашей записи?",
+          "Какое другое время вы предлагаете?",
+          "Подтвердите новое время записи?"
+        ],
+        [
+          "Как ты сегодня себя чувствуешь?",
+          "Когда это началось?",
+          "Как нам изменить планы на вечер?"
+        ],
+        [
+          "Какие вымышленные имя и адрес взять для пробного заселения?",
+          "Что хотите узнать об услугах отеля?",
+          "Вы уже в номере. Чего не хватает в ванной?"
+        ],
+        [
+          "Я сотрудник станции. Что хотите уточнить о платформе?",
+          "Как опоздание повлияет на пересадку?",
+          "Что хотите спросить о дальнейших действиях?"
+        ],
+        [
+          "Какое меню предложишь для гостей?",
+          "Как узнать, что гости любят есть?",
+          "Кто какие продукты купит?"
+        ],
+        [
+          "Один подарок стоит 15, другой 25. Какая разница в цене?",
+          "Что любит получатель подарка?",
+          "Почему ты выберешь этот подарок?"
+        ],
+        [
+          "Что и когда вы у нас купили?",
+          "В чём именно дефект?",
+          "О каких других вариантах вы хотите спросить?"
+        ],
+        [
+          "Как прошла твоя последняя поездка?",
+          "Что планируешь для следующей поездки?",
+          "Чем будут отличаться эти две поездки?"
+        ],
+        [
+          "Одна квартира светлая, но далеко, вторая маленькая, но в центре. Как их сравнить?",
+          "Какую квартиру ты предпочитаешь?",
+          "Почему эта квартира тебе больше подходит?"
+        ],
+        [
+          "Теперь по пятницам я не могу убираться. Когда у тебя есть время?",
+          "Как честно разделить домашние дела?",
+          "Тогда кто в какие дни дежурит?"
+        ],
+        [
+          "Опишите, пожалуйста, что вы потеряли?",
+          "Где вы видели это в последний раз?",
+          "Какой помощи в поисках вы хотите попросить?"
+        ],
+        [
+          "Какие фильмы ты любишь?",
+          "На какой сеанс пойдём?",
+          "Какие места выберем?"
+        ],
+        [
+          "Кто за что отвечает на вечеринке-сюрпризе?",
+          "Объяснишь по шагам, что мне делать?",
+          "Один гость не придёт. Как распределим его дела?"
+        ],
+        [
+          "Я здесь впервые. Какой маршрут и транспорт посоветуешь?",
+          "Где и когда остановимся поесть?",
+          "Одно место закрывается рано. Как изменим план?"
+        ],
+        [
+          "У меня тоже была задержка. Как прошла твоя поездка?",
+          "Что пошло не так сначала и что случилось потом?",
+          "К чему это привело для тебя?"
+        ],
+        [
+          "Я дома занимаюсь музыкой. Хотелось бы что-то обсудить?",
+          "Как шум влияет на твой день?",
+          "Каких правил мы оба сможем придерживаться?"
+        ],
+        [
+          "Как сравнить медленный прямой поезд и быструю поездку с короткой пересадкой?",
+          "К какому времени и почему вам нужно приехать?",
+          "Какой маршрут вам подходит с учётом расписания?"
+        ],
+        [
+          "Какие нужны продукты и как их подготовить?",
+          "В каком порядке всё делать?",
+          "Одного ингредиента нет. Как изменить рецепт?"
+        ],
+        [
+          "Что именно было в сообщении о встрече?",
+          "Какие тут возможны два толкования?",
+          "Как деликатно уточнить смысл?"
+        ],
+        [
+          "Какой опыт пригодится вам в нашем магазине?",
+          "Приведёте конкретный пример из этого опыта?",
+          "Что вы хотите спросить об этой должности?"
+        ],
+        [
+          "Можете описать неисправность?",
+          "Когда неисправность возникает снова?",
+          "Когда договоримся о визите мастера?"
+        ],
+        [
+          "О чём книга, если не раскрывать финал?",
+          "Что хочешь спросить о моих вкусах в литературе?",
+          "Что ты посоветуешь с учётом моих вкусов и почему?"
+        ],
+        [
+          "Чем новые привычки отличаются от прежних?",
+          "Что заставило тебя изменить привычки?",
+          "Какие результаты ты замечаешь?"
+        ],
+        [
+          "Один курс выходного дня дешевле, но дольше. Как оценишь варианты?",
+          "Что для тебя важнее всего при выборе курса?",
+          "Какой курс ты выберешь и почему?"
+        ],
+        [
+          "Я администратор. Что было не так с блюдом?",
+          "Почему это для вас особенно важно?",
+          "Замена займёт время. Вас устроит такой вариант?"
+        ],
+        [
+          "Какой маршрут позволит группе уложиться в бюджет?",
+          "Как дождь повлияет на доступность маршрута для всех?",
+          "Как скорректировать план для всей группы?"
+        ],
+        [
+          "Столько лет прошло! Давай снова общаться?",
+          "Что изменилось в твоей жизни с тех пор?",
+          "У меня тоже есть новости. О чём хочешь спросить?"
+        ],
+        [
+          "В чём один из плюсов работы из дома?",
+          "Какой минус стоит учесть?",
+          "Приведёшь пример из своей работы?"
+        ],
+        [
+          "Не успеваю по делам. Чем можешь помочь?",
+          "А задержаться ещё получится или это уже слишком?",
+          "Кто что сделает дальше?"
+        ],
+        [
+          "Что за возможность ты упустил?",
+          "Почему ты её упустил?",
+          "Что сделаешь иначе, если шанс появится снова?"
+        ],
+        [
+          "Что давалось тебе с трудом во время учёбы?",
+          "Что помогло преодолеть эту трудность?",
+          "Как адаптировать этот совет для такого новичка, как я?"
+        ],
+        [
+          "Знаю, что ты занят. Всё же сможешь прийти на мой праздник?",
+          "Для меня это важно. Может, хотя бы ненадолго?",
+          "По какому другому поводу мы могли бы встретиться?"
+        ],
+        [
+          "Как ты привыкал к жизни за границей?",
+          "Как тактично сравнить эти обычаи?",
+          "Какой практический совет поможет мне освоиться?"
+        ],
+        [
+          "Я давно жду. Что случилось по порядку?",
+          "В чём здесь твоя ответственность?",
+          "О каком новом надёжном плане договоримся?"
+        ],
+        [
+          "Как вы расставите приоритеты между арендной платой и ремонтом?",
+          "На какие уступки может пойти каждая сторона?",
+          "О каком первом компромиссе договоримся?"
+        ],
+        [
+          "Почему ради смены профессии стоит рискнуть?",
+          "Что пока остаётся неопределённым и тревожит тебя?",
+          "А если из-за такого выбора момента ты останешься без дохода?"
+        ],
+        [
+          "У обоих помощников в день переезда другие дела. Какие приоритеты конфликтуют?",
+          "Как совместить обязанности всех участников?",
+          "Фургон опаздывает. Как пересмотреть план?"
+        ],
+        [
+          "Результат разочаровал. Что конкретно ты заметил?",
+          "Я очень старался. Как бы ты тактично высказал критику?",
+          "О каком улучшении мы можем договориться?"
+        ],
+        [
+          "Планы сорвались. Где здесь факты, а где предположения?",
+          "Как это выглядит с точки зрения каждого из нас?",
+          "В чём мы с тобой согласны?"
+        ],
+        [
+          "Моя лавка зависит от приезжих. Как они влияют на район?",
+          "Без посетителей я могу потерять магазин. Что вы на это скажете?",
+          "Как совместить интересы торговли и жителей?"
+        ],
+        [
+          "Техника постоянно ломается. Как сравнить ремонт и замену?",
+          "Как взвесить надёжность и ущерб для природы?",
+          "Гарантии нет. Какое решение примешь с имеющимися данными?"
+        ],
+        [
+          "Хочу опубликовать семейные фото. Чего ты ждёшь в плане приватности?",
+          "Чьё согласие и как нам получить?",
+          "Какое общее правило примут все?"
+        ],
+        [
+          "Я постоянно прошу поддержки. Как думаешь, чего мне не хватает?",
+          "Где границы твоей помощи?",
+          "Какой другой вариант подойдёт нам надолго?"
+        ],
+        [
+          "Твоя ошибка повлияла на мою работу. Что произошло?",
+          "Какую ответственность ты возьмёшь на себя?",
+          "Как ты предотвратишь повторение ошибки?"
+        ],
+        [
+          "Я живу рядом. Что за мероприятие вы планируете?",
+          "Шум может помешать нам спать. Как вы это решите?",
+          "Как обеспечить доступность мероприятия?"
+        ],
+        [
+          "Я владелец заведения. Где в вашем отзыве факты, а где личный вкус?",
+          "Чем вы подкрепите критику?",
+          "Я оспариваю эту деталь. Уточните своё утверждение?"
+        ],
+        [
+          "Я рассчитывал на твоё обещание. Как перемена отразится на мне?",
+          "Какие новые ограничения у тебя появились?",
+          "Отсрочка мне не подходит. О чём договоримся взамен?"
+        ],
+        [
+          "Один сосед часто уезжает. Каковы обе позиции по счетам?",
+          "Как сравнить способы делить расходы?",
+          "Какой прозрачный порядок расчётов предложишь?"
+        ],
+        [
+          "Мы выбираем из двух школ. Что важнее всего в образовании?",
+          "Одна семья хвалит порядок, другая видит жёсткость. Как сопоставить отзывы?",
+          "Какую школу выберешь и на каких основаниях?"
+        ],
+        [
+          "Стоит ли сделать нашу улицу пешеходной и почему?",
+          "Какое исключение вы сделаете для тех, кому нужен подъезд к двери?",
+          "Какой пробный вариант мы реально можем провести?"
+        ],
+        [
+          "Я люблю выезжать рано, а другу нужен отдых. Чем отличаются наши ритмы?",
+          "Что ты предложишь, если мы выполним твоё условие?",
+          "Время экскурсии изменилось. Какое у нас теперь расписание?"
+        ],
+        [
+          "Это прозвучало пренебрежительно. Как иначе выразить твою мысль?",
+          "Какое впечатление это на меня произвело?",
+          "Какой поступок поможет вернуть доверие?"
+        ],
+        [
+          "Говорят, был спор. Какова версия первого участника?",
+          "Как описывает события второй участник?",
+          "Чего нельзя установить по имеющимся доказательствам?"
+        ],
+        [
+          "Какие у нашей поездки ограничения по деньгам, доступности и датам?",
+          "Как согласовать эти приоритеты?",
+          "Подытожишь наш компромисс?"
+        ],
+        [
+          "Спасибо за приглашение. Неделя очень загружена… Как думаешь, на что я намекаю?",
+          "Как деликатно уточнить, что я имею в виду?",
+          "Как ответишь, чтобы я не чувствовал неловкости?"
+        ],
+        [
+          "Всего сорок минут опоздания. Какая пунктуальность! Как ты понял мои слова?",
+          "Каким тоном ты бы ответил?",
+          "Кажется, я понял тебя буквально. Как прояснишь недоразумение?"
+        ],
+        [
+          "Тебе нужна большая услуга, а у меня мало времени. Как ты попросишь?",
+          "Как дать мне возможность спокойно отказаться?",
+          "Я всё ещё сомневаюсь. Что скажешь без давления?"
+        ],
+        [
+          "Я думал, гости всегда могут ночевать у нас. Что я считал само собой разумеющимся?",
+          "Как обсудить это без взаимных обвинений?",
+          "О каких взаимных ожиданиях договоримся на будущее?"
+        ],
+        [
+          "Расскажи по-дружески, что у вас стряслось на работе?",
+          "Теперь я ваш руководитель. Как вы изложите мне тот же случай?",
+          "Как выразиться дипломатичнее, сохранив факты?"
+        ],
+        [
+          "Одни за зооняню, другие за уход силами семьи. Как беспристрастно изложить обе позиции?",
+          "Какие опасения объединяют обе стороны?",
+          "О каком долгосрочном решении можно договориться?"
+        ],
+        [
+          "Ты разгласил мой секрет. Что хочешь мне сказать?",
+          "Мне до сих пор больно. Какие последствия остались?",
+          "Как исправишь ситуацию без оправданий?"
+        ],
+        [
+          "Команда рассчитывает на вас. Где вы проведёте границу?",
+          "Теперь это срочно. Сделаете исключение хотя бы на этот раз?",
+          "Как сохранить хорошие отношения, не отступая от вашей границы?"
+        ],
+        [
+          "Почему исключение из правил дома справедливо по отношению к соседям?",
+          "Разве это не создаст прецедент для всех?",
+          "Какие ограничения ввести для будущих просьб?"
+        ],
+        [
+          "Мы отдалились. Какие противоречивые чувства это вызывает у тебя?",
+          "Как описать это отдаление, никого не обвиняя?",
+          "Какое будущее нашей дружбы ты считаешь реальным?"
+        ],
+        [
+          "Какой момент нашей прогулки ты до сих пор ярко представляешь?",
+          "В каких деталях ты не до конца уверен?",
+          "Я помню иначе. Как совместить наши воспоминания?"
+        ],
+        [
+          "После всех усилий мне отказали. Понимаешь, почему мне так обидно?",
+          "Эти утешения не помогли. Что они упустили?",
+          "Мне важно, чтобы меня выслушали. Как ты можешь поддержать меня сейчас?"
+        ],
+        [
+          "Я принял твой жест за отказ. Как ещё его можно понять?",
+          "Как объяснить это без обобщений о целой культуре?",
+          "Как прояснишь наше недоразумение?"
+        ],
+        [
+          "Помню, раньше ты думал иначе. Почему твоё мнение изменилось?",
+          "С какими оговорками ты изложишь нынешнюю позицию?",
+          "Как защитишь эту позицию, если она навредит тому, кому ты хотел помочь?"
+        ],
+        [
+          "Ты больше не можешь сдержать давнее обещание. Что изменилось?",
+          "Как думаешь, что для меня значило это обещание?",
+          "О какой конкретной компенсации договоримся?"
+        ],
+        [
+          "Для меня покой важнее достижений. Чем разнятся наши представления о хорошей жизни?",
+          "Какие истории из твоей жизни это иллюстрируют?",
+          "Мне интересно, что при этом упускается. Как ответишь на это сомнение?"
+        ],
+        [
+          "Сосед говорит: «Они нарочно шумят». Как сказать это нейтрально?",
+          "Какие общие интересы есть у жильцов?",
+          "Какой следующий шаг позволит всем сохранить лицо?"
+        ],
+        [
+          "Мы выбираем общее помещение. Как дать слово каждому?",
+          "Некоторым из нас нужна тишина. Как это повлияет на решение?",
+          "Какие вопросы пока оставить открытыми?"
+        ],
+        [
+          "Расскажешь о переломном моменте в своей жизни?",
+          "Как изменился твой взгляд по сравнению с тем, что было раньше?",
+          "Разве перемены не могли начаться раньше, чем тебе кажется?"
+        ],
+        [
+          "О наших общих делах всегда помню только я. Что меня на самом деле задевает?",
+          "К нам присоединился координатор. Как официально предложить взаимные уступки?",
+          "Кто конкретно что сделает и к какому сроку?"
+        ]
       ]
     },
     {
@@ -3992,6 +5296,508 @@
         "集体决定",
         "细腻地讲述自己",
         "一起重新开始"
+      ],
+      "invitations": [
+        [
+          "你好，我叫萨姆。你叫什么名字？",
+          "你想问我什么？",
+          "很高兴和你做同学！你呢？"
+        ],
+        [
+          "你住在哪座城市？",
+          "那是在哪个国家？",
+          "你想问问我住哪儿吗？"
+        ],
+        [
+          "能编个电话号码告诉我吗？",
+          "你也想问我的号码吗？",
+          "最后一位我没听清，是几？"
+        ],
+        [
+          "全家福里这位是谁？",
+          "照片里还有谁？",
+          "这位多大了？"
+        ],
+        [
+          "我戴着手表，你想问我什么？",
+          "现在两点，太早了吗？",
+          "三点以后我们几点见？"
+        ],
+        [
+          "你早上先做什么？",
+          "接着你做什么？",
+          "这些事你分别几点做？"
+        ],
+        [
+          "您想喝什么，要小杯还是大杯？",
+          "您想吃什么点心？",
+          "付款前，您想问问价钱吗？"
+        ],
+        [
+          "您要什么水果，要几个？",
+          "还要买什么，要多少？",
+          "您想核对一下总价吗？"
+        ],
+        [
+          "你喜欢吃什么？",
+          "跟另一种喜欢的食物比，有什么不同？",
+          "你想问问我爱吃什么吗？"
+        ],
+        [
+          "我们先整理哪个房间？",
+          "另一个房间是什么样的？",
+          "这个箱子具体放在哪儿？"
+        ],
+        [
+          "我该找什么地标？",
+          "附近有什么？",
+          "它在地标的哪一边？"
+        ],
+        [
+          "您是不是迷路了，需要帮忙吗？",
+          "到了那儿您往哪边拐？",
+          "您能确认一下这样走到哪儿吗？"
+        ],
+        [
+          "您要去哪儿？",
+          "您要几张票？",
+          "九点还是十一点出发？"
+        ],
+        [
+          "今天天气怎么样？",
+          "出门你打算穿什么？",
+          "为什么这样穿适合今天的天气？"
+        ],
+        [
+          "试衣间空着，您想试穿什么？",
+          "您喜欢蓝色还是黑色？",
+          "这件不合身，换什么尺码呢？"
+        ],
+        [
+          "你有什么爱好？",
+          "你多久做一次？",
+          "我周末运动，你想问我什么？"
+        ],
+        [
+          "我今晚有空，你想约我做什么？",
+          "我们几点见？",
+          "我们在哪儿见？"
+        ],
+        [
+          "您想点哪种比萨？",
+          "您想去掉哪种配料？",
+          "吃完了，您结账需要我拿什么来？"
+        ],
+        [
+          "您想订哪几天的房间？",
+          "关于早餐您想问什么？",
+          "确认预订这几天的房间吗？"
+        ],
+        [
+          "你家是什么样的？",
+          "你在家一般做什么？",
+          "我们俩都喜欢做什么？"
+        ],
+        [
+          "周末你做了什么？",
+          "你还做了什么？",
+          "当时你感觉怎么样？"
+        ],
+        [
+          "你每天工作都做些什么？",
+          "你几点上班，几点下班？",
+          "你最喜欢哪部分，为什么？"
+        ],
+        [
+          "您想剪什么发型？",
+          "要剪短多少？",
+          "您觉得这个价格可以吗？"
+        ],
+        [
+          "您订的东西少了什么？",
+          "有类似的商品，您愿意换吗？",
+          "为什么这个选择更合适？"
+        ],
+        [
+          "很抱歉，配送出了什么问题？",
+          "改到什么时候送货方便？",
+          "包裹可以放在哪儿？"
+        ],
+        [
+          "您好，您想找哪位？",
+          "您具体想留什么话？",
+          "什么时候给您回电话合适？"
+        ],
+        [
+          "您的预约和什么安排冲突了？",
+          "您建议改到几点？",
+          "能确认一下新预约的时间吗？"
+        ],
+        [
+          "你今天感觉怎么样？",
+          "从什么时候开始的？",
+          "今晚的计划怎么改？"
+        ],
+        [
+          "模拟入住时，您想用什么虚构的姓名和地址？",
+          "您想了解酒店的哪些服务？",
+          "您到房间了，浴室里缺什么？"
+        ],
+        [
+          "我是车站工作人员，您想问什么站台信息？",
+          "列车晚点对您换车有什么影响？",
+          "接下来怎么办，您想问我什么？"
+        ],
+        [
+          "你建议给客人做哪些菜？",
+          "怎么问问客人爱吃什么？",
+          "我们各自买哪些食材？"
+        ],
+        [
+          "两份礼物一份十五，一份二十五，价格差多少？",
+          "收礼物的人喜欢什么？",
+          "你为什么选这份礼物？"
+        ],
+        [
+          "您什么时候在这里买了什么？",
+          "具体有什么问题？",
+          "您还想问有哪些其他解决办法吗？"
+        ],
+        [
+          "上次旅行怎么样？",
+          "下次旅行你有什么打算？",
+          "两次旅行有什么不同？"
+        ],
+        [
+          "一套房采光好但远，一套小但在市中心，你怎么比较？",
+          "你更喜欢哪套房？",
+          "为什么这套房更适合你？"
+        ],
+        [
+          "我周五没法打扫了，你什么时候有空？",
+          "家务怎么分才公平？",
+          "那我们怎么轮班呢？"
+        ],
+        [
+          "能描述一下丢的东西吗？",
+          "最后一次看到它是在哪儿？",
+          "您想请我怎么帮您找？"
+        ],
+        [
+          "你喜欢看哪类电影？",
+          "我们看哪一场？",
+          "我们选哪些座位？"
+        ],
+        [
+          "惊喜派对上大家怎么分工？",
+          "我的任务具体怎么做？",
+          "有位客人来不了，他的任务怎么安排？"
+        ],
+        [
+          "我第一次来，你建议走什么路线，坐什么车？",
+          "我们什么时候在哪儿吃饭？",
+          "有个景点提前关门，行程怎么改？"
+        ],
+        [
+          "我也遇到延误了，你的旅程怎么样？",
+          "先出了什么意外，后来又发生了什么？",
+          "这给你带来了什么后果？"
+        ],
+        [
+          "我在家练琴，你有什么想跟我商量的吗？",
+          "噪音怎么影响你的日常生活？",
+          "我们都能遵守什么练习规定？"
+        ],
+        [
+          "慢些的直达车和换乘时间紧的车怎么比较？",
+          "您最晚几点到，为什么？",
+          "按现在的时刻表，您能确定走哪条路线吗？"
+        ],
+        [
+          "需要哪些食材，怎么准备？",
+          "这些步骤按什么顺序做？",
+          "少了一种食材，菜谱怎么改？"
+        ],
+        [
+          "约见面的消息原来怎么说的？",
+          "这句话有哪两种理解？",
+          "怎么委婉地问清楚原意？"
+        ],
+        [
+          "您有哪些经验适合在本店工作？",
+          "能从这段经历中举个具体例子吗？",
+          "关于这个职位，您有什么想问的？"
+        ],
+        [
+          "能描述一下故障吗？",
+          "故障什么时候会再出现？",
+          "我们约什么时候上门维修？"
+        ],
+        [
+          "不剧透结局的话，这本书讲什么？",
+          "你想问问我的阅读喜好吗？",
+          "根据我的喜好，你会推荐什么，为什么？"
+        ],
+        [
+          "新习惯和以前有什么不同？",
+          "你为什么改变习惯？",
+          "你看到了什么效果？"
+        ],
+        [
+          "一门周末课便宜但耗时，怎么比较这些选择？",
+          "选课时你最看重什么？",
+          "你会选哪门课，为什么？"
+        ],
+        [
+          "我是经理，您的餐点有什么问题？",
+          "为什么这对您特别重要？",
+          "重做需要时间，您能接受这个办法吗？"
+        ],
+        [
+          "哪条路线能让我们全组不超预算？",
+          "下雨会怎么影响大家通行？",
+          "怎么为整个团队调整计划？"
+        ],
+        [
+          "好几年没见了，咱们重新联系好吗？",
+          "这些年你的生活有什么变化？",
+          "我也有新消息，你想问我什么？"
+        ],
+        [
+          "在家工作有什么好处？",
+          "我应该考虑什么缺点？",
+          "能举个自己工作中的例子吗？"
+        ],
+        [
+          "我有件事忙不过来，你能帮什么忙？",
+          "还能多留一会儿吗，会不会太为难你？",
+          "接下来我们各做什么？"
+        ],
+        [
+          "你错过了什么机会？",
+          "为什么错过了？",
+          "再有机会你会怎么换个做法？"
+        ],
+        [
+          "你学习时觉得什么最难？",
+          "什么帮你克服了困难？",
+          "对我这样的新手，你会怎么调整建议？"
+        ],
+        [
+          "知道你忙，你还能来参加我的庆祝会吗？",
+          "这对我很重要，来一小会儿也不行吗？",
+          "那我们可以另约什么活动？"
+        ],
+        [
+          "你是怎么适应国外生活的？",
+          "怎么委婉地比较两地的习俗？",
+          "有什么实用建议帮我适应这里？"
+        ],
+        [
+          "我等了很久，事情的经过是怎样的？",
+          "这件事你该负哪部分责任？",
+          "能商量个什么可靠的新计划？"
+        ],
+        [
+          "作为房东我得承担维修费，租金和维修您会怎么排优先级？",
+          "我们双方各能让步什么？",
+          "我们能先达成什么折中方案？"
+        ],
+        [
+          "为什么你觉得转行值得冒险？",
+          "还有哪些不确定因素让你担心？",
+          "如果时机不对导致收入中断怎么办？"
+        ],
+        [
+          "搬家那天两位帮手都有别的事，哪些安排冲突了？",
+          "怎么兼顾每个人的责任？",
+          "货车晚到了，计划怎么调整？"
+        ],
+        [
+          "成果不理想，你具体观察到了什么？",
+          "我很努力了，你能委婉地说说具体问题吗？",
+          "我们能就哪项改进达成一致？"
+        ],
+        [
+          "计划取消了，哪些是事实，哪些是推测？",
+          "从我们各自的角度看是怎样的？",
+          "我们在哪一点上能达成共识？"
+        ],
+        [
+          "我的店靠游客，他们给社区带来什么影响？",
+          "游客少了我可能要关店，您怎么看？",
+          "怎么平衡商户和居民的需求？"
+        ],
+        [
+          "电器总出故障，修和换各有什么利弊？",
+          "你怎么权衡可靠性和环境影响？",
+          "没有保修，凭现有信息你怎么决定？"
+        ],
+        [
+          "我想发家庭照，你希望怎么保护隐私？",
+          "应该征得谁的同意，怎么征求？",
+          "大家能接受什么共同规则？"
+        ],
+        [
+          "我总是找你帮忙，你觉得我需要什么？",
+          "你能提供的帮助有什么限度？",
+          "还有什么办法能长期坚持？"
+        ],
+        [
+          "你的失误影响了我的工作，发生了什么？",
+          "你会承担什么责任？",
+          "你会怎么防止问题再次发生？"
+        ],
+        [
+          "我是附近居民，能介绍一下您筹备的活动吗？",
+          "噪音可能让我们睡不着，您怎么解决？",
+          "您怎么确保活动方便不同人群参加？"
+        ],
+        [
+          "我是店主，您的评价里哪些是事实，哪些是个人喜好？",
+          "有什么依据支持您的批评？",
+          "我对这个细节有异议，您能说得更准确些吗？"
+        ],
+        [
+          "我指望着你的承诺，这个变化对我有什么影响？",
+          "你现在面临哪些新限制？",
+          "我不能接受延期，我们能重新约定什么？"
+        ],
+        [
+          "一位室友经常不在，分摊账单的双方各持什么意见？",
+          "各种费用分摊办法有什么利弊？",
+          "你建议采用什么透明的结算办法？"
+        ],
+        [
+          "我们在两所学校之间选，最看重哪些教育目标？",
+          "一家称赞管理有序，另一家却觉得死板，怎么比较这两种说法？",
+          "你会选哪所学校，依据是什么？"
+        ],
+        [
+          "这条街应该改为步行街吗，为什么？",
+          "对需要车辆接送到门口的居民应允许什么例外？",
+          "我们实际能开展什么试行方案？"
+        ],
+        [
+          "我喜欢早出发，朋友想休息，我们的旅行节奏有什么差别？",
+          "你愿意在什么条件下做出什么提议？",
+          "参观时间变了，现在怎么排日程？"
+        ],
+        [
+          "这话听着有点轻视人，你能换个说法表达原意吗？",
+          "你觉得这给我留下了什么印象？",
+          "你能做什么来重建信任？"
+        ],
+        [
+          "听说发生了争执，第一位当事人怎么说？",
+          "另一位当事人怎么描述经过？",
+          "现有证据无法确定什么？"
+        ],
+        [
+          "这次旅行在预算、通行和日期上分别有什么限制？",
+          "怎么兼顾这些重点？",
+          "能总结一下我们的折中方案吗？"
+        ],
+        [
+          "谢谢邀请，这周我实在太忙了……你觉得我的言外之意是什么？",
+          "你会怎样委婉地确认我的意思？",
+          "你会怎么回应，让我不尴尬？"
+        ],
+        [
+          "才晚了四十分钟，这公交车真准时！你听出什么意味了？",
+          "你会用什么语气回应？",
+          "我可能当真了，你会怎么澄清？"
+        ],
+        [
+          "你想请我帮个大忙，但我时间很紧，你会怎么开口？",
+          "你会怎么说让我可以自在地拒绝？",
+          "我还是有些犹豫，你怎么回应才不会给我压力？"
+        ],
+        [
+          "我以为客人随时能留宿，我默认了什么？",
+          "怎么谈这件事才能不互相指责？",
+          "以后我们对彼此有什么新约定？"
+        ],
+        [
+          "咱俩是朋友，跟我说说工作上闹了什么矛盾？",
+          "现在我是您的主管，您会怎么向我汇报这件事？",
+          "能保留事实，换个更得体的说法吗？"
+        ],
+        [
+          "有人想请人照看宠物，有人想让家人照顾，怎么中立地概括双方意见？",
+          "双方有什么共同的顾虑？",
+          "我们能协商出什么长久的方案？"
+        ],
+        [
+          "你把我的秘密告诉了别人，你想对我说什么？",
+          "我还是很难过，你觉得还留下了什么影响？",
+          "不找借口的话，你会怎么补救？"
+        ],
+        [
+          "团队指望着你，你的底线是什么？",
+          "现在很紧急，你能不能破例一次？",
+          "坚持底线的同时，怎么维持我们的关系？"
+        ],
+        [
+          "为什么这次破例对楼里其他邻居也公平？",
+          "这样岂不是给大家开了先例？",
+          "今后的类似申请该有哪些限制？"
+        ],
+        [
+          "我们渐渐疏远了，你心里有哪些矛盾的感受？",
+          "不责怪任何一方，怎么描述这种疏远？",
+          "你觉得我们的友谊将来实际能发展成什么样？"
+        ],
+        [
+          "那次出游的哪个瞬间你还记得特别清楚？",
+          "哪些细节你不太确定？",
+          "我的记忆不太一样，怎么把两人的回忆结合起来？"
+        ],
+        [
+          "努力了这么久还是被拒了，你理解我为什么这么失望吗？",
+          "那些安慰没有用，你觉得忽略了什么？",
+          "我现在需要有人倾听，你会怎么支持我？"
+        ],
+        [
+          "我把你的手势理解为拒绝，还能怎么解读？",
+          "怎么解释才不会对一种文化一概而论？",
+          "你会怎么消除我们之间的误会？"
+        ],
+        [
+          "我记得你以前看法不同，为什么改变了想法？",
+          "你现在的立场有哪些前提或保留？",
+          "如果这反而伤害了你想帮助的人，你会怎么回应质疑？"
+        ],
+        [
+          "以前的承诺你现在兑现不了了，情况有什么变化？",
+          "你觉得那个承诺对我意味着什么？",
+          "我们能商定什么具体的补偿办法？"
+        ],
+        [
+          "比起成就我更看重平静的日子，我们对美好生活的理解有什么差别？",
+          "你自己的哪些经历能说明这一点？",
+          "我在想这样会错过什么，你怎么回应这种顾虑？"
+        ],
+        [
+          "有住户说“他们故意制造噪音”，怎么中立地转述？",
+          "住户们有哪些共同利益？",
+          "下一步怎么做能顾全各方的面子？"
+        ],
+        [
+          "我们在选公共空间，你会怎么确保每个人都有发言机会？",
+          "少数人需要安静，怎么把这点纳入决定？",
+          "哪些问题应该暂时保留讨论？"
+        ],
+        [
+          "能讲讲你人生中的一次转折吗？",
+          "那件事前后你的看法有什么变化？",
+          "有没有可能变化比你想的更早就开始了？"
+        ],
+        [
+          "共同的事总得我惦记，你觉得我真正介意的是什么？",
+          "协调员也来了，你会怎么正式提出双方各自的让步？",
+          "具体由谁负责什么，期限是什么时候？"
+        ]
       ]
     },
     {
@@ -4214,6 +6020,508 @@
         "一齊做決定",
         "細說自己嘅經歷",
         "一齊重新開始"
+      ],
+      "invitations": [
+        [
+          "你好，我係阿森。你叫咩名呀？",
+          "你想問我啲咩呀？",
+          "好開心同你同班！你呢？"
+        ],
+        [
+          "你住喺邊個城市呀？",
+          "嗰度喺邊個國家呀？",
+          "你想唔想問我住邊呀？"
+        ],
+        [
+          "可唔可以作個電話號碼畀我呀？",
+          "你想唔想問埋我嘅號碼呀？",
+          "我聽唔清楚最後個數字，係幾呀？"
+        ],
+        [
+          "全家福入面呢位係邊個呀？",
+          "相入面仲有邊個呀？",
+          "佢幾多歲呀？"
+        ],
+        [
+          "我戴咗手錶，你想問我咩呀？",
+          "而家兩點，會唔會太早呀？",
+          "三點之後我哋幾點見呀？"
+        ],
+        [
+          "你朝早最先做咩呀？",
+          "跟住你做咩呀？",
+          "呢啲嘢你分別幾點做呀？"
+        ],
+        [
+          "你想飲咩，要細杯定大杯呀？",
+          "你想食咩小食呀？",
+          "畀錢之前想唔想問吓價錢呀？"
+        ],
+        [
+          "你想買咩生果，要幾多個呀？",
+          "仲想買啲咩，要幾多呀？",
+          "想唔想對吓條數呀？"
+        ],
+        [
+          "你鍾意食咩呀？",
+          "同另一樣你鍾意嘅食物比有咩唔同呀？",
+          "想唔想問我鍾意食咩呀？"
+        ],
+        [
+          "我哋先執邊間房呀？",
+          "另一間房係點㗎？",
+          "呢個箱擺喺邊個位呀？"
+        ],
+        [
+          "我應該搵咩地標呀？",
+          "附近有啲咩呀？",
+          "佢喺地標邊一邊呀？"
+        ],
+        [
+          "你好似迷咗路，要唔要幫手呀？",
+          "去到嗰度你會轉邊邊呀？",
+          "你想唔想確認吓咁行會去到邊呀？"
+        ],
+        [
+          "你想去邊度呀？",
+          "你要幾多張飛呀？",
+          "九點定十一點出發呀？"
+        ],
+        [
+          "今日天氣點呀？",
+          "出街你會着咩呀？",
+          "點解今日咁嘅天氣適合咁着呀？"
+        ],
+        [
+          "試身室冇人，你想試咩衫呀？",
+          "你鍾意藍色定黑色呀？",
+          "呢件唔啱身，想換咩碼呀？"
+        ],
+        [
+          "你有咩嗜好呀？",
+          "你幾耐做一次呀？",
+          "我週末做運動，你想問我啲咩呀？"
+        ],
+        [
+          "我今晚得閒，你想約我做咩呀？",
+          "我哋幾點見呀？",
+          "我哋喺邊度見呀？"
+        ],
+        [
+          "你想要邊款薄餅呀？",
+          "你想走邊款配料呀？",
+          "食完喇，埋單要我攞咩嚟呀？"
+        ],
+        [
+          "你想訂邊幾日嘅房呀？",
+          "早餐方面你想問咩呀？",
+          "確認訂呢幾日嘅房好唔好呀？"
+        ],
+        [
+          "你屋企係點㗎？",
+          "你平時喺屋企做咩呀？",
+          "我哋兩個都鍾意做咩呀？"
+        ],
+        [
+          "週末你做咗咩呀？",
+          "你仲做咗啲咩呀？",
+          "嗰陣你有咩感受呀？"
+        ],
+        [
+          "你每日返工做啲咩呀？",
+          "你幾點返工幾點收工呀？",
+          "你最鍾意邊部分，點解呀？"
+        ],
+        [
+          "你想剪咩髮型呀？",
+          "想剪短幾多呀？",
+          "呢個價錢得唔得呀？"
+        ],
+        [
+          "你訂嘅餸少咗啲咩呀？",
+          "有樣差唔多嘅，換畀你好唔好呀？",
+          "點解咁揀啱你多啲呀？"
+        ],
+        [
+          "唔好意思，送貨出咗咩問題呀？",
+          "改到幾點送貨方便呀？",
+          "件包裹可以擺喺邊度呀？"
+        ],
+        [
+          "你好，你想搵邊位呀？",
+          "你想我點樣傳話呀？",
+          "幾點覆你電話好呀？"
+        ],
+        [
+          "個預約同咩安排撞咗時間呀？",
+          "你提議改做幾點呀？",
+          "可唔可以確認吓新預約時間呀？"
+        ],
+        [
+          "你今日覺得點呀？",
+          "幾時開始㗎？",
+          "今晚嘅安排點改好呀？"
+        ],
+        [
+          "模擬入住，你想用咩虛構姓名同地址呀？",
+          "你想問酒店有咩服務呀？",
+          "你入咗房喇，浴室少咗咩呀？"
+        ],
+        [
+          "我係車站職員，你想問月台嘅咩資料呀？",
+          "班車遲咗對你轉車有咩影響呀？",
+          "下一步點做，你想問我咩呀？"
+        ],
+        [
+          "你提議整咩餸招呼客人呀？",
+          "點問客人鍾意食啲咩好呀？",
+          "我哋分別買咩材料呀？"
+        ],
+        [
+          "兩份禮物一份十五蚊一份廿五蚊，差幾錢呀？",
+          "收禮物嗰個人鍾意啲咩呀？",
+          "點解你會揀呢份禮物呀？"
+        ],
+        [
+          "你幾時喺我哋度買咗啲咩呀？",
+          "件貨具體有咩問題呀？",
+          "你仲想問有咩其他處理方法呀？"
+        ],
+        [
+          "你上次旅行點呀？",
+          "下次旅行你有咩計劃呀？",
+          "兩次旅行有咩唔同呀？"
+        ],
+        [
+          "一間屋光猛但遠，另一間細但近市中心，你點比較呀？",
+          "你鍾意邊間屋多啲呀？",
+          "點解呢間屋啱你多啲呀？"
+        ],
+        [
+          "我星期五唔得閒打掃喇，你幾時得閒呀？",
+          "家務點分先公平呀？",
+          "咁我哋點輪更呀？"
+        ],
+        [
+          "可唔可以形容吓你唔見咗嘅嘢呀？",
+          "你最後一次見到佢喺邊度呀？",
+          "你想請我點幫你搵呀？"
+        ],
+        [
+          "你鍾意睇邊類戲呀？",
+          "我哋睇邊場呀？",
+          "我哋揀邊啲位呀？"
+        ],
+        [
+          "驚喜派對點分工呀？",
+          "我嗰部分一步一步點做呀？",
+          "有個客嚟唔到，佢嗰份點安排呀？"
+        ],
+        [
+          "我第一次嚟，你提議行咩路線搭咩車呀？",
+          "我哋幾時喺邊度食飯呀？",
+          "有個景點提早閂門，行程點改呀？"
+        ],
+        [
+          "我都遇到延誤，你程車點呀？",
+          "最初出咗咩事，之後又點呀？",
+          "對你有咩影響呀？"
+        ],
+        [
+          "我喺屋企練琴，你有咩想同我傾呀？",
+          "啲聲點影響你嘅日常生活呀？",
+          "點定練習規矩大家先跟到呀？"
+        ],
+        [
+          "慢啲嘅直車同趕住轉車嘅路線各有咩好壞呀？",
+          "你最遲要幾點到，點解呀？",
+          "按而家嘅時間表，你可以確定行邊條線呀？"
+        ],
+        [
+          "要咩材料，點樣準備呀？",
+          "各個步驟先後點排呀？",
+          "少咗一樣材料，食譜點改好呀？"
+        ],
+        [
+          "約見面嗰個訊息原本點講呀？",
+          "呢句有邊兩種解法呀？",
+          "點樣先可以婉轉噉問清楚原意呀？"
+        ],
+        [
+          "你有咩經驗幫到你喺本店做嘢呀？",
+          "可唔可以就呢段經驗舉個實例呀？",
+          "關於呢個職位你有咩想問呀？"
+        ],
+        [
+          "可唔可以講吓壞成點呀？",
+          "個故障幾時會再出現呀？",
+          "幾時方便上門維修呀？"
+        ],
+        [
+          "唔劇透結局嘅話，本書講咩呀？",
+          "你想問我鍾意睇咩書呀？",
+          "按我嘅口味你會推介咩，點解呀？"
+        ],
+        [
+          "新習慣同以前有咩唔同呀？",
+          "咩令你改變習慣呀？",
+          "你見到咩成效呀？"
+        ],
+        [
+          "有個週末班平啲但耐啲，你點比較幾個選擇呀？",
+          "揀課程你最重視咩呀？",
+          "你會揀邊個課程，點解呀？"
+        ],
+        [
+          "我係經理，份餐有咩問題呀？",
+          "點解呢點對你特別重要呀？",
+          "重新整要啲時間，咁樣解決得唔得呀？"
+        ],
+        [
+          "行邊條路線可以令成團人唔超支呀？",
+          "落雨會點影響大家出入呀？",
+          "點調整計劃先照顧到成團人呀？"
+        ],
+        [
+          "好耐冇見喇，不如再聯絡返好唔好呀？",
+          "呢幾年你嘅生活有咩變化呀？",
+          "我都有近況想講，你想問我啲咩呀？"
+        ],
+        [
+          "喺屋企做嘢有咩好處呀？",
+          "有咩壞處要考慮呀？",
+          "可唔可以講個你工作上嘅例子呀？"
+        ],
+        [
+          "我有件事忙唔切，你可以點幫手呀？",
+          "可唔可以留耐啲，會唔會太為難你呀？",
+          "跟住我哋各自做咩呀？"
+        ],
+        [
+          "你錯過咗咩機會呀？",
+          "點解會錯過咗呀？",
+          "再有機會你會點樣做得唔同呀？"
+        ],
+        [
+          "你學嗰陣覺得咩最難呀？",
+          "咩幫你克服咗個困難呀？",
+          "對我呢啲新手，你會點調整個建議呀？"
+        ],
+        [
+          "知道你好忙，你仲可唔可以嚟我嘅慶祝會呀？",
+          "對我好重要，嚟一陣都唔得咩？",
+          "咁我哋可以另外約咩活動呀？"
+        ],
+        [
+          "你點適應外地生活㗎？",
+          "點樣有禮貌噉比較兩地習俗呀？",
+          "有咩實用貼士幫我適應呢度呀？"
+        ],
+        [
+          "我等咗好耐，成件事先後係點㗎？",
+          "呢件事你要負邊部分責任呀？",
+          "我哋可以定個點樣嘅可靠新計劃呀？"
+        ],
+        [
+          "我做業主要畀維修費，租金同維修你會點排先後呀？",
+          "我哋雙方各自可以讓幾多呀？",
+          "我哋可以先達成咩折衷方案呀？"
+        ],
+        [
+          "點解你覺得轉行值得冒險呀？",
+          "仲有咩未知因素令你擔心呀？",
+          "萬一時機唔啱搞到冇收入點算呀？"
+        ],
+        [
+          "搬屋嗰日兩個幫手都有約，邊啲安排有衝突呀？",
+          "點樣兼顧各人嘅責任呀？",
+          "架貨車遲到，計劃點改呀？"
+        ],
+        [
+          "結果唔理想，你具體留意到啲咩呀？",
+          "我已經好努力，你可唔可以婉轉噉講出問題呀？",
+          "我哋可以同意點改善呀？"
+        ],
+        [
+          "計劃取消咗，邊啲係事實邊啲係推測呀？",
+          "從我哋各自嘅角度睇係點呀？",
+          "我哋有咩共識呀？"
+        ],
+        [
+          "我間舖靠遊客，佢哋對社區有咩影響呀？",
+          "少咗遊客我可能要執笠，你點睇呀？",
+          "點平衡商戶同居民嘅需要呀？"
+        ],
+        [
+          "件電器成日壞，整同換各有咩利弊呀？",
+          "可靠程度同環境影響你會點衡量呀？",
+          "冇保養，憑現有資料你會點決定呀？"
+        ],
+        [
+          "我想放家庭相上網，你希望點保障私隱呀？",
+          "要問邊個攞同意，點問好呀？",
+          "有咩共同規矩大家都接受到呀？"
+        ],
+        [
+          "我成日搵你幫手，你覺得我需要咩呀？",
+          "你可以幫到咩程度呀？",
+          "有咩其他方法可以長久維持呀？"
+        ],
+        [
+          "你個錯誤影響到我做嘢，發生咗咩事呀？",
+          "你會負起咩責任呀？",
+          "你會點預防同樣嘅事再發生呀？"
+        ],
+        [
+          "我住喺附近，可唔可以介紹吓你籌備緊嘅活動呀？",
+          "啲聲可能嘈到我哋瞓唔到，你點處理呀？",
+          "你點確保唔同需要嘅人都參加到呀？"
+        ],
+        [
+          "我係店主，你篇評論入面邊啲係事實邊啲係個人喜好呀？",
+          "你嘅批評有咩根據呀？",
+          "我對呢點有異議，你可唔可以講準確啲呀？"
+        ],
+        [
+          "我靠住你嘅承諾，咁改對我有咩影響呀？",
+          "你而家有咩新限制呀？",
+          "我唔接受延期，我哋可以點重新約定呀？"
+        ],
+        [
+          "有個室友成日唔喺度，分攤開支兩邊各有咩睇法呀？",
+          "幾種分攤開支嘅方法各有咩利弊呀？",
+          "你提議點樣分先夠透明呀？"
+        ],
+        [
+          "我哋喺兩間學校之間揀，最重視咩教育目標呀？",
+          "一家讚有規矩，另一家嫌太死板，你點比較兩家嘅講法呀？",
+          "你會揀邊間學校，有咩理據呀？"
+        ],
+        [
+          "呢條街應唔應該改做行人專用區，點解呀？",
+          "需要車接送到門口嘅居民可以有咩例外呀？",
+          "我哋實際可以試行咩方案呀？"
+        ],
+        [
+          "我鍾意早出發，朋友要休息，我哋嘅旅行節奏有咩分別呀？",
+          "你會喺咩條件下提出咩建議呀？",
+          "導賞時間改咗，而家個行程點排呀？"
+        ],
+        [
+          "聽落有啲睇唔起人，你可唔可以換個講法表達原意呀？",
+          "你覺得我聽完有咩感覺呀？",
+          "你可以做咩嚟重建信任呀？"
+        ],
+        [
+          "聽講有人爭執，第一個當事人點講呀？",
+          "另一個當事人點講件事呀？",
+          "現有證據確認唔到啲咩呀？"
+        ],
+        [
+          "今次旅行喺預算、出入同日期方面各有咩限制呀？",
+          "點樣兼顧呢幾項需要呀？",
+          "可唔可以總結吓我哋嘅折衷方案呀？"
+        ],
+        [
+          "多謝你邀請，今個星期真係好忙……你聽唔聽得出我嘅言下之意呀？",
+          "你會點婉轉噉確認我嘅意思呀？",
+          "你會點答先唔會令我尷尬呀？"
+        ],
+        [
+          "架巴士只係遲咗四十分鐘，真係準時！你聽出咩意思呀？",
+          "你會用咩語氣回應呀？",
+          "我可能當咗真，你會點澄清呀？"
+        ],
+        [
+          "你想我幫個大忙，但我時間好緊，你會點開口呀？",
+          "你會點講等我可以安心拒絕呀？",
+          "我仲有啲猶豫，你會點答先唔會畀我壓力呀？"
+        ],
+        [
+          "我以為隨時都可以留客過夜，我當咗咩係理所當然呀？",
+          "點傾先唔會互相指責呀？",
+          "以後我哋對彼此有咩新約定呀？"
+        ],
+        [
+          "大家朋友，講吓你返工同人有咩拗撬呀？",
+          "而家我係你上司，你會點向我匯報同一件事呀？",
+          "可唔可以保留事實，改用得體啲嘅講法呀？"
+        ],
+        [
+          "有人想請人照顧寵物，有人想屋企人照顧，點中立噉講出雙方意見呀？",
+          "雙方有咩共同顧慮呀？",
+          "我哋可以傾出咩長遠協議呀？"
+        ],
+        [
+          "你將我嘅秘密話咗畀人知，你想同我講咩呀？",
+          "我仲係好傷心，你覺得仲有咩影響呀？",
+          "唔搵藉口嘅話你會點補救呀？"
+        ],
+        [
+          "成隊人靠晒你，你嘅底線係咩呀？",
+          "而家好急，可唔可以破例一次呀？",
+          "堅持底線之餘點維繫我哋嘅關係呀？"
+        ],
+        [
+          "點解今次屋苑規矩破例對其他街坊都公平呀？",
+          "咁樣唔係開咗先例咩？",
+          "日後同類申請應該有咩限制呀？"
+        ],
+        [
+          "我哋疏遠咗，你有咩矛盾嘅感受呀？",
+          "唔怪任何一方，你會點形容呢種疏離呀？",
+          "你覺得我哋段友情將來實際可以點發展呀？"
+        ],
+        [
+          "嗰次出遊邊一幕你仲歷歷在目呀？",
+          "邊啲細節你唔係好肯定呀？",
+          "我記得唔同喎，點樣可以將我哋嘅回憶拼返埋呀？"
+        ],
+        [
+          "努力咗咁耐都畀人拒絕，你明唔明我點解咁失望呀？",
+          "嗰啲安慰冇用，你覺得忽略咗咩呀？",
+          "我而家需要有人聽我講，你可以點支持我呀？"
+        ],
+        [
+          "我以為你個手勢係拒絕，仲可以點理解呀？",
+          "點解釋先唔會對某種文化一概而論呀？",
+          "你會點化解我哋嘅誤會呀？"
+        ],
+        [
+          "我記得你以前唔係咁諗，咩令你改觀呀？",
+          "你而家嘅立場有咩前提同保留呀？",
+          "如果反而傷害到你想幫嘅人，你會點回應質疑呀？"
+        ],
+        [
+          "你而家兌現唔到以前嘅承諾，情況有咩變化呀？",
+          "你覺得嗰個承諾對我有咩意義呀？",
+          "我哋可以傾定咩具體補償辦法呀？"
+        ],
+        [
+          "比起成就我更重視平靜嘅日子，我哋對美好生活嘅睇法有咩唔同呀？",
+          "你自己有咩經歷可以說明呢點呀？",
+          "我諗緊咁樣會錯過啲咩，你點回應呢個疑慮呀？"
+        ],
+        [
+          "有住戶話「佢哋特登嘈人」，點樣中立噉轉述呀？",
+          "住戶有咩共同利益呀？",
+          "下一步點做先顧及各方嘅面子呀？"
+        ],
+        [
+          "我哋揀緊共用空間，你點確保人人都有機會發言呀？",
+          "有少數人需要安靜，做決定時點考慮呢點呀？",
+          "邊啲問題應該暫時留待再議呀？"
+        ],
+        [
+          "可唔可以講吓你人生嘅一個轉捩點呀？",
+          "件事前後你嘅睇法有咩改變呀？",
+          "有冇可能個改變早過你想像就開始咗呀？"
+        ],
+        [
+          "大家嘅事次次都要我記住，你覺得我真正介意咩呀？",
+          "協調員都到咗，你會點正式提出雙方各自嘅讓步呀？",
+          "具體邊個負責做咩，幾時要完成呀？"
+        ]
       ]
     },
     {
@@ -4436,6 +6744,508 @@
         "みんなで決める",
         "心の機微を語る",
         "一緒に再出発"
+      ],
+      "invitations": [
+        [
+          "こんにちは、サムです。お名前は何ですか？",
+          "私に何か聞きたいことはありますか？",
+          "同じクラスでうれしいです。あなたはどうですか？"
+        ],
+        [
+          "どの町に住んでいますか？",
+          "それはどの国ですか？",
+          "私の住んでいる所について何か聞きたいですか？"
+        ],
+        [
+          "架空の電話番号を教えてくれますか？",
+          "私の番号も聞いてみますか？",
+          "最後の数字は何でしたか？"
+        ],
+        [
+          "家族写真のこの人は誰ですか？",
+          "ほかに誰が写っていますか？",
+          "その人は何歳ですか？"
+        ],
+        [
+          "時計を持っています。何を聞きたいですか？",
+          "今は二時です。早すぎますか？",
+          "三時過ぎの何時に会いましょうか？"
+        ],
+        [
+          "朝、最初に何をしますか？",
+          "その次は何をしますか？",
+          "それぞれ何時にしますか？"
+        ],
+        [
+          "お飲み物の種類とサイズ（小か大）を教えていただけますか？",
+          "軽食は何になさいますか？",
+          "お支払いの前に、値段を聞いてみますか？"
+        ],
+        [
+          "どの果物をいくつ買いますか？",
+          "ほかに何をどれくらい要りますか？",
+          "合計を確認しますか？"
+        ],
+        [
+          "何を食べるのが好きですか？",
+          "ほかの好きな食べ物とどう違いますか？",
+          "私の好みについて何を聞きたいですか？"
+        ],
+        [
+          "どの部屋から荷物を片付けましょうか？",
+          "ほかにはどんな部屋がありますか？",
+          "この箱は部屋のどこに置きますか？"
+        ],
+        [
+          "何を目印にしたらいいですか？",
+          "近くに何がありますか？",
+          "目印のどちら側にありますか？"
+        ],
+        [
+          "道に迷ったようですね。何かお困りですか？",
+          "そこでどちらに曲がりますか？",
+          "その先がどこか確認してみますか？"
+        ],
+        [
+          "どこまで行きますか？",
+          "切符は何枚必要ですか？",
+          "九時発と十一時発のどちらにしますか？"
+        ],
+        [
+          "今日はどんな天気ですか？",
+          "出かける時に何を着ますか？",
+          "今日の天気に合うのはなぜですか？"
+        ],
+        [
+          "試着室が空いています。何を試着しますか？",
+          "青と黒のどちらがいいですか？",
+          "合わないようですね。別のサイズは何がいいですか？"
+        ],
+        [
+          "趣味は何ですか？",
+          "どのくらいの頻度でしますか？",
+          "週末はスポーツをします。何か聞きたいですか？"
+        ],
+        [
+          "今晩は暇です。何に誘ってくれますか？",
+          "何時に会いましょうか？",
+          "どこで会いましょうか？"
+        ],
+        [
+          "どのピザにしますか？",
+          "どの具を抜きましょうか？",
+          "お食事がお済みですね。お会計に何をお持ちしましょうか？"
+        ],
+        [
+          "何日から何日までのご予約ですか？",
+          "朝食についてご質問はありますか？",
+          "その日程で部屋を予約してよろしいですか？"
+        ],
+        [
+          "どんな家に住んでいますか？",
+          "家ではいつも何をしていますか？",
+          "二人の共通の趣味は何でしょうか？"
+        ],
+        [
+          "週末は何をしましたか？",
+          "ほかに何をしましたか？",
+          "その時どんな気持ちでしたか？"
+        ],
+        [
+          "普段はどんな仕事をしていますか？",
+          "勤務時間は何時から何時までですか？",
+          "一番好きな仕事とその理由は何ですか？"
+        ],
+        [
+          "どんな髪型にしたいですか？",
+          "どのくらい切りますか？",
+          "この料金でよろしいですか？"
+        ],
+        [
+          "ご注文の食料品で何が足りませんか？",
+          "似た商品があります。代わりにいかがですか？",
+          "その選択がいいのはなぜですか？"
+        ],
+        [
+          "配送の件でご迷惑をおかけしました。何がありましたか？",
+          "配達を何時に変更しましょうか？",
+          "荷物はどこに置けばいいですか？"
+        ],
+        [
+          "お電話ありがとうございます。どなたにおつなぎしましょうか？",
+          "どのようにお伝えしましょうか？",
+          "何時に折り返しましょうか？"
+        ],
+        [
+          "予約と何の予定が重なりましたか？",
+          "別の時間を提案していただけますか？",
+          "新しい予約日時を確認していただけますか？"
+        ],
+        [
+          "今日は体調はどうですか？",
+          "いつからですか？",
+          "今晩の予定をどう変えましょうか？"
+        ],
+        [
+          "チェックインの練習です。架空のお名前と住所を教えていただけますか？",
+          "ホテルのサービスについてご質問はありますか？",
+          "お部屋の浴室に何が足りませんか？"
+        ],
+        [
+          "駅員です。乗り場について何を知りたいですか？",
+          "遅れは乗り換えにどう影響しますか？",
+          "この後の行き方で何を聞きたいですか？"
+        ],
+        [
+          "お客さんにどんな献立を提案しますか？",
+          "お客さんに好みをどう聞きましょうか？",
+          "材料は手分けして何を買いますか？"
+        ],
+        [
+          "贈り物は一方が千五百円、もう一方が二千五百円です。いくら違いますか？",
+          "贈る相手は何が好きですか？",
+          "その贈り物を選ぶ理由は何ですか？"
+        ],
+        [
+          "いつ、当店で何を買いましたか？",
+          "具体的にどんな不具合がありますか？",
+          "ほかの対応について何を聞きたいですか？"
+        ],
+        [
+          "前の旅行はどうでしたか？",
+          "次はどんな旅行を計画していますか？",
+          "二つの旅行はどう違いますか？"
+        ],
+        [
+          "明るくて遠い部屋と狭くて街中の部屋にはどんな違いがありますか？",
+          "どちらの部屋がいいですか？",
+          "その部屋が合うのはなぜですか？"
+        ],
+        [
+          "金曜は掃除できなくなりました。いつなら空いていますか？",
+          "家事を公平に分けるにはどうしますか？",
+          "では、当番は誰がいつ担当しますか？"
+        ],
+        [
+          "なくした物の特徴を教えてもらえますか？",
+          "最後に見たのはどこですか？",
+          "探すためにどんな手伝いを頼みたいですか？"
+        ],
+        [
+          "どんな映画が好きですか？",
+          "どの回にしましょうか？",
+          "どの席にしましょうか？"
+        ],
+        [
+          "サプライズパーティーの分担はどうしますか？",
+          "私の担当の手順を教えてくれますか？",
+          "一人来られません。その人の分はどうしますか？"
+        ],
+        [
+          "初めて来ました。どんなルートと交通手段がおすすめですか？",
+          "いつ、どこで食事にしましょうか？",
+          "一か所早く閉まります。予定をどう変えましょうか？"
+        ],
+        [
+          "私も遅れました。どんな旅でしたか？",
+          "最初に何が起きて、その後どうなりましたか？",
+          "どんな影響がありましたか？"
+        ],
+        [
+          "家で楽器を練習しています。気になることはありますか？",
+          "音は生活にどう影響していますか？",
+          "二人とも守れる練習のルールは何でしょうか？"
+        ],
+        [
+          "遅い直通と乗り換えがぎりぎりの便をどう比べますか？",
+          "何時までに着く必要があり、それはなぜですか？",
+          "今の時刻表でどの経路なら確実に行けますか？"
+        ],
+        [
+          "どんな材料をどう下準備しますか？",
+          "どんな順番で作業しますか？",
+          "材料が一つ足りません。レシピをどう変えますか？"
+        ],
+        [
+          "待ち合わせのメッセージには何と書いてありましたか？",
+          "どんな二通りの解釈ができますか？",
+          "相手を傷つけずに真意をどう確認しますか？"
+        ],
+        [
+          "当店で役立つ経験を教えていただけますか？",
+          "その経験から具体例を挙げていただけますか？",
+          "この仕事についてご質問はありますか？"
+        ],
+        [
+          "故障の様子を教えてもらえますか？",
+          "どんな時に不具合が再発しますか？",
+          "いつ修理に伺えばいいですか？"
+        ],
+        [
+          "結末を伏せて本のあらすじを教えてくれますか？",
+          "私の読書の好みについて何を聞きたいですか？",
+          "私の好みに合わせて何をどんな理由で勧めますか？"
+        ],
+        [
+          "今の習慣は以前とどう違いますか？",
+          "何がきっかけで習慣を変えましたか？",
+          "どんな成果がありましたか？"
+        ],
+        [
+          "週末の講座の一つは安いけれど長めです。選択肢をどう評価しますか？",
+          "講座選びで何を一番重視しますか？",
+          "どの講座をどんな理由で選びますか？"
+        ],
+        [
+          "店長です。お料理にどんな問題がありましたか？",
+          "その点が特に大切なのはなぜですか？",
+          "作り直しには時間がかかります。それでよろしいですか？"
+        ],
+        [
+          "全員が予算内で行けるルートはどれですか？",
+          "雨で皆の通りやすさはどう変わりますか？",
+          "全員に合うよう計画をどう調整しますか？"
+        ],
+        [
+          "何年ぶりでしょう。また連絡を取り合いませんか？",
+          "あれから生活はどう変わりましたか？",
+          "私にも近況があります。何を聞きたいですか？"
+        ],
+        [
+          "在宅勤務の利点を一つ挙げると何ですか？",
+          "どんな欠点を考慮すべきですか？",
+          "ご自身の仕事の例を挙げてもらえますか？"
+        ],
+        [
+          "用事が片付きません。何を手伝ってもらえますか？",
+          "もう少し残るのは負担になりませんか？",
+          "次はそれぞれ何をしましょうか？"
+        ],
+        [
+          "どんな機会を逃しましたか？",
+          "なぜ逃したのですか？",
+          "また機会があれば何を変えますか？"
+        ],
+        [
+          "学び始めに何が難しかったですか？",
+          "その難しさをどう乗り越えましたか？",
+          "私のような初心者向けに助言をどう変えますか？"
+        ],
+        [
+          "忙しいと思いますが、お祝いに来られませんか？",
+          "大切な日なんです。少しだけでも来られませんか？",
+          "別の機会に何を一緒にしましょうか？"
+        ],
+        [
+          "海外での暮らしにどう慣れましたか？",
+          "互いを尊重しながら習慣をどう比べますか？",
+          "ここに慣れるための具体的なコツはありますか？"
+        ],
+        [
+          "ずっと待っていました。何がどんな順番で起きましたか？",
+          "どの部分に自分の責任があったと思いますか？",
+          "二人が安心できる新しい予定をどう決めましょうか？"
+        ],
+        [
+          "大家として修理費がかかります。家賃と修理のどちらを優先しますか？",
+          "お互いにどこまで譲れますか？",
+          "まずどんな妥協案で合意できますか？"
+        ],
+        [
+          "リスクを取ってまで転職する理由は何ですか？",
+          "まだどんな不確実さが気になりますか？",
+          "今動いて収入が途切れたらどうしますか？"
+        ],
+        [
+          "引っ越しの日は手伝う二人に別の予定があります。何が競合しますか？",
+          "全員の責任をどう両立させますか？",
+          "トラックが遅れています。計画をどう見直しますか？"
+        ],
+        [
+          "残念な結果でした。具体的に何に気づきましたか？",
+          "私も精一杯やりました。配慮しつつ問題点をどう伝えますか？",
+          "どんな改善策で合意できますか？"
+        ],
+        [
+          "予定が流れました。どこまでが事実でどこからが推測ですか？",
+          "それぞれの立場からはどう見えますか？",
+          "二人が一致できる点は何ですか？"
+        ],
+        [
+          "うちの店は観光客が頼りです。地域にどんな影響がありますか？",
+          "客が減れば閉店しかねません。その点はどうお考えですか？",
+          "商店と住民の利益をどう両立させますか？"
+        ],
+        [
+          "家電が何度も壊れています。修理と買い替えをどう比較しますか？",
+          "信頼性と環境への負荷をどう考え合わせますか？",
+          "保証はありません。今の情報だけでどう決めますか？"
+        ],
+        [
+          "家族写真を投稿したいです。プライバシーについて何を望みますか？",
+          "誰にどう同意を求めるべきですか？",
+          "全員が納得できる共通のルールは何ですか？"
+        ],
+        [
+          "いつも頼ってしまいます。私には何が必要だと思いますか？",
+          "無理なく助けられる範囲はどこまでですか？",
+          "長く続けられる別の方法はありますか？"
+        ],
+        [
+          "ミスが私の仕事にも響きました。何が起きたのですか？",
+          "どのように責任を取りますか？",
+          "再発をどう防ぎますか？"
+        ],
+        [
+          "近所に住んでいます。どんな催しを計画していますか？",
+          "騒音で眠れないかもしれません。どう対応しますか？",
+          "誰もが参加しやすくするためにどうしますか？"
+        ],
+        [
+          "店主です。口コミのどこが事実でどこが好みですか？",
+          "批判の裏付けは何ですか？",
+          "その点には異論があります。より正確に言い直せますか？"
+        ],
+        [
+          "約束を頼りにしていました。この変更で私にどんな影響が出ますか？",
+          "どんな新しい制約が生じましたか？",
+          "延期は困ります。代わりに何を約束してもらえますか？"
+        ],
+        [
+          "一人は留守がちです。費用負担に関する双方の言い分は何ですか？",
+          "費用の分け方を比べるとどうですか？",
+          "どんな明確な取り決めを提案しますか？"
+        ],
+        [
+          "二つの学校で迷っています。教育面で何を優先しますか？",
+          "規律を評価する家庭と窮屈だという家庭の話をどう比べますか？",
+          "どちらの学校をどんな根拠で選びますか？"
+        ],
+        [
+          "この通りの歩行者専用化について理由とともに意見を聞かせてもらえますか？",
+          "玄関まで送迎が必要な人にはどんな例外を認めますか？",
+          "現実的にどんな試行ができますか？"
+        ],
+        [
+          "私は早出が好きで友人は休みたいそうです。旅のペースはどう違いますか？",
+          "どんな条件なら何を提案できますか？",
+          "ツアーの時間が変わりました。新しい日程はどうしますか？"
+        ],
+        [
+          "突き放された気がしました。真意を別の言葉で言えますか？",
+          "私がどう受け取ったと思いますか？",
+          "信頼を取り戻すために何ができますか？"
+        ],
+        [
+          "もめ事があったそうですね。一人目の言い分は何ですか？",
+          "もう一人は経緯をどう語っていますか？",
+          "証拠だけでは何が断定できませんか？"
+        ],
+        [
+          "今回の旅行の予算、移動、日程にはそれぞれどんな制約がありますか？",
+          "これらの優先事項をどう両立させますか？",
+          "妥協案をまとめてもらえますか？"
+        ],
+        [
+          "お誘いありがとう。今週はちょっと立て込んでいて…。私の言外の意味をどう受け取りますか？",
+          "私の意図をさりげなくどう確認しますか？",
+          "私が気まずくならないよう、どう返しますか？"
+        ],
+        [
+          "たった四十分の遅れ。時間に正確なバスですね！どう受け取りましたか？",
+          "どんな調子で返しますか？",
+          "真に受けてしまったかもしれません。どう誤解を解きますか？"
+        ],
+        [
+          "大きな頼みがあるそうですが、私は時間がありません。どう切り出しますか？",
+          "私が断りやすいようにどう言い添えますか？",
+          "まだ迷っています。無理に勧めずどう応じますか？"
+        ],
+        [
+          "いつでも客を泊められると思っていました。何を当然視していたのでしょうか？",
+          "責め合わずにこの件をどう話しますか？",
+          "これから互いに何を期待するか決めませんか？"
+        ],
+        [
+          "友達同士だし、職場で何があったのか気軽に話してくれますか？",
+          "ここからは私が上司です。同じ件をどう報告しますか？",
+          "事実を変えずにもう少し丁寧に言い直せますか？"
+        ],
+        [
+          "ペットを業者に任せたい人と家族で世話したい人の意見を公平にどう伝えますか？",
+          "双方に共通する心配は何ですか？",
+          "長く続く合意をどう取り付けますか？"
+        ],
+        [
+          "内緒の話をほかの人に伝えましたね。私に何と言いたいですか？",
+          "まだ傷ついています。今もどんな影響が残っていると思いますか？",
+          "言い訳をせずにどう埋め合わせますか？"
+        ],
+        [
+          "チームはあなたが頼りです。どこで一線を引きますか？",
+          "緊急なんです。今回だけ例外にできませんか？",
+          "その線を守りつつ良い関係をどう保ちますか？"
+        ],
+        [
+          "建物の規則に例外を認めるのが他の住民にも公平なのはなぜですか？",
+          "それでは前例になってしまいませんか？",
+          "今後の申請にはどんな制限を設けますか？"
+        ],
+        [
+          "私たちは疎遠になりましたね。どんな複雑な思いがありますか？",
+          "互いを責めずにこの距離をどう語りますか？",
+          "私たちの友情にどんな現実的な未来を思い描きますか？"
+        ],
+        [
+          "一緒に出かけた時のどの場面が鮮やかによみがえりますか？",
+          "どの細部は記憶が曖昧ですか？",
+          "私の記憶とは違いますね。二人の記憶をどうすり合わせますか？"
+        ],
+        [
+          "あんなに頑張ったのに断られました。なぜこれほど落ち込むか分かりますか？",
+          "その励ましは響きませんでした。何が抜けていたと思いますか？",
+          "今は話を聞いてほしいんです。どう支えてくれますか？"
+        ],
+        [
+          "そのしぐさは拒否だと思いました。他にどんな解釈ができますか？",
+          "文化をひとくくりにせずどう説明しますか？",
+          "私たちの誤解をどう解きますか？"
+        ],
+        [
+          "以前は違う考えでしたね。何がきっかけで考え直しましたか？",
+          "今の立場にはどんな条件や留保がつきますか？",
+          "助けたい人を逆に傷つける場合、その考えをどう弁護しますか？"
+        ],
+        [
+          "昔の約束を守れなくなったそうですね。何が変わりましたか？",
+          "あの約束が私にとってどんな意味を持っていたと思いますか？",
+          "具体的にどんな埋め合わせで合意できますか？"
+        ],
+        [
+          "私は実績より穏やかな日々を重んじます。良い人生について私たちの考えはどう違いますか？",
+          "ご自身のどんな体験談がその考えを物語っていますか？",
+          "それで何かを犠牲にしていないか気になります。どう答えますか？"
+        ],
+        [
+          "住民が「わざと騒いでいる」と言っています。中立的に言い換えるとどうなりますか？",
+          "住民に共通する利害は何ですか？",
+          "全員の顔を立てるために次は何をしますか？"
+        ],
+        [
+          "共有スペースを選びます。全員が発言できるようどう進めますか？",
+          "静けさが必要な人も少数います。判断にどう反映しますか？",
+          "どの課題を今は保留すべきですか？"
+        ],
+        [
+          "人生の転機になった出来事を語ってくれますか？",
+          "その前後で物の見方はどう変わりましたか？",
+          "実はもっと前から変化が始まっていたのではありませんか？"
+        ],
+        [
+          "二人の用事を覚えているのはいつも私です。本当は何が不満だと思いますか？",
+          "調整役も加わりました。双方の譲歩案を改まった言葉でどう提案しますか？",
+          "誰が何をいつまでにするか具体的に決めませんか？"
+        ]
       ]
     },
     {

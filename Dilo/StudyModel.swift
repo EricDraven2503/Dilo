@@ -46,10 +46,12 @@ private struct OpenChats {
 
     func load(_ language: Language, lesson: Lesson?) -> Dialog {
         guard let data = try? Data(contentsOf: file(language, lesson?.id)),
-              let chat = try? JSONDecoder().decode(Dialog.self, from: data),
+              var chat = try? JSONDecoder().decode(Dialog.self, from: data),
               !chat.finished, chat.lesson?.id == lesson?.id, chat.lesson?.band == lesson?.band else {
             return Dialog(lesson: lesson)
         }
+        // Keep the transcript and assessments, refresh the bundled lesson cues.
+        chat.lesson = lesson
         return chat
     }
 
