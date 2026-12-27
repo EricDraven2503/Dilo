@@ -85,6 +85,12 @@ final class StudyModel: ObservableObject {
     @Published private(set) var tutorRevision = 0
     private var pending: Task<Void, Never>?
     private var translationTask: Task<Void, Never>?
+    @Published private(set) var translationBatch: TranslationBatch?
+    @Published private(set) var reviewTranslation: String?
+    private var reviewTarget: String?
+    private var declinedPairs = Set<String>()
+    private var suspended = false
+    private let useSystemTranslation: Bool
     private var toastTask: Task<Void, Never>?
     private var requestID = UUID()
 
@@ -101,11 +107,12 @@ final class StudyModel: ObservableObject {
     var needsReply: Bool { dialog.needsReply }
     var wantsTarget: String? { settings.translating ? settings.target : nil }
     var canSend: Bool { !busy && !dialog.finished }
-    var localStatus: String { Tutor.localStatus(language, target: wantsTarget) }
+    var localStatus: String { Tutor.localStatus(language, target: nil) }
     var isConfigured: Bool { settings.tutor == .qwen ? qwen.installed : localStatus == "ready" }
 
     init(catalog: Catalog, directory: URL = URL.applicationSupportDirectory,
-         timeout: Duration = .seconds(100), answer: Respond? = nil) {
+         timeout: Duration = .seconds(100), useSystemTranslation: Bool = true, answer: Respond? = nil) {
+        self.useSystemTranslation = useSystemTranslation
         self.catalog = catalog
         let package = QwenPackage(root: directory)
         let provider = Tutor(catalog: catalog, engine: QwenEngine(package: package))
@@ -169,8 +176,9 @@ final class StudyModel: ObservableObject {
         requestID = UUID()
         pending?.cancel()
         deadline?.cancel()
-        translationTask?.cancel()
+        cancelTranslations()
         toastTask?.cancel()
+        reviewTranslation = nil
         busy = false
         voice.cancel()
         issue = nil
@@ -283,7 +291,7 @@ final class StudyModel: ObservableObject {
         issue = nil
         busy = true
         keepCurrent()
-        translationTask?.cancel()
+        cancelTranslations()
         let ticket = UUID()
         requestID = ticket
         let kind = settings.tutor
@@ -344,7 +352,10 @@ final class StudyModel: ObservableObject {
         guard !busy, !voice.recording else { return }
         let translating = issue == .translationFailed
         issue = nil
-        if translating { refreshTranslations() }
+        if translating {
+            declinedPairs.remove(language.id + "/" + settings.target)
+            refreshTranslations()
+        }
         else if needsReply || (rephrasing && dialog.canRephrase) {
             respond(rephrase: !needsReply, retrying: true)
         } else { refreshTranslations() }
@@ -352,6 +363,7 @@ final class StudyModel: ObservableObject {
 
     func toggleTranslation() {
         library.preferences.translating.toggle()
+        if settings.translating { declinedPairs.remove(language.id + "/" + settings.target) }
         if issue == .translationFailed { issue = nil }
         refreshTranslations()
     }
@@ -359,31 +371,81 @@ final class StudyModel: ObservableObject {
         guard settings.translating, !line.user, line.helpLanguage == nil else { return nil }
         return settings.target == language.id ? line.text : line.translated(into: destination)
     }
-    func refreshTranslations() {
+
+    private func cancelTranslations() {
         translationTask?.cancel()
-        guard settings.translating, !busy, settings.target != language.id else { return }
-        let lines = dialog.lines.reversed().filter { !$0.user }.prefix(settings.voice ? 1 : dialog.lines.count)
-        let missing = lines.filter { $0.helpLanguage == nil && translation(for: $0) == nil }
-        guard !missing.isEmpty, !needsReply else { return }
-        let target = settings.target, kind = settings.tutor, language = self.language
+        translationTask = nil
+        translationBatch = nil
+    }
+
+    func refreshTranslations() {
+        cancelTranslations()
+        if reviewTarget != settings.target || !settings.translating {
+            reviewTranslation = nil
+            reviewTarget = settings.target
+        }
+        guard settings.translating, !busy, !needsReply, settings.target != language.id else { return }
+        let batch = TranslationBatch(dialog, preferences: settings, includeReview: reviewTranslation == nil)
+        guard !batch.items.isEmpty else { return }
+        translationBatch = batch
+        if !useSystemTranslation { finishSystemTranslation(batch) }
+    }
+
+    func current(_ batch: TranslationBatch) -> Bool {
+        translationBatch?.id == batch.id && settings.translating && settings.target == batch.target &&
+            language == batch.language && settings.tutor == batch.tutor
+    }
+
+    func canRequestDownload(_ batch: TranslationBatch) -> Bool {
+        !declinedPairs.contains(batch.language.id + "/" + batch.target)
+    }
+
+    private func missing(_ item: TranslationBatch.Item, target: String) -> Bool {
+        guard let id = item.lineID else { return reviewTranslation == nil }
+        guard let line = dialog.lines.first(where: { $0.id == id && $0.text == item.source }) else { return false }
+        return line.translations[target] == nil
+    }
+
+    @discardableResult
+    func receiveTranslation(_ text: String, for item: TranslationBatch.Item, batch: TranslationBatch) -> Bool {
+        guard current(batch), let translated = TranslationQuality.cleaned(text, source: item.source,
+                                                                         target: batch.target) else { return false }
+        if let id = item.lineID {
+            guard let index = dialog.lines.firstIndex(where: { $0.id == id && $0.text == item.source }) else { return false }
+            dialog.lines[index].translations[batch.target] = translated
+        } else if dialog.review?.feedback == item.source {
+            reviewTarget = batch.target
+            reviewTranslation = translated
+        }
+        return true
+    }
+
+    // Called once by the view that owns the platform session. Anything missing
+    // is handled by the selected tutor independently of the conversation task.
+    func finishSystemTranslation(_ batch: TranslationBatch, downloadUnavailable: Bool = false) {
+        guard current(batch) else { return }
+        if downloadUnavailable { declinedPairs.insert(batch.language.id + "/" + batch.target) }
+        let pending = batch.items.filter { missing($0, target: batch.target) }
+        guard !pending.isEmpty else { translationBatch = nil; return }
         translationTask = Task { [weak self, answer] in
-            for line in missing {
-                guard !Task.isCancelled else { return }
-                let request = TutorRequest(language: language, band: .a1, lesson: nil,
-                                           target: target, messages: [], translateOnly: line.text)
+            var failed = false
+            for item in pending {
+                guard !Task.isCancelled, self?.current(batch) == true else { return }
                 do {
-                    let result = try await answer(request, kind)
-                    guard !Task.isCancelled, let self, self.language == language,
-                          let index = self.dialog.lines.firstIndex(where: { $0.id == line.id }) else { return }
-                    self.dialog.lines[index].translations[target] = result.translation
+                    let result = try await answer(batch.request(for: item), batch.tutor)
+                    guard !Task.isCancelled, let self, self.current(batch) else { return }
+                    if !self.receiveTranslation(result.translation, for: item, batch: batch) { failed = true }
                 } catch {
                     guard !Task.isCancelled else { return }
-                    self?.issue = .translationFailed
-                    return
+                    failed = true
                 }
             }
+            guard let self, self.current(batch) else { return }
+            self.translationBatch = nil
+            if failed && self.issue == nil { self.issue = .translationFailed }
         }
     }
+
     func save() {
         if library.saveLast(dialog, for: language) { show("saved") }
     }
@@ -396,7 +458,8 @@ final class StudyModel: ObservableObject {
         }
     }
     func clearCache() {
-        translationTask?.cancel()
+        cancelTranslations()
+        reviewTranslation = nil
         URLCache.shared.removeAllCachedResponses()
         Romanization.reset()
         func clear(_ original: Dialog) -> Dialog {
@@ -432,6 +495,7 @@ final class StudyModel: ObservableObject {
     }
 
     func suspend() {
+        suspended = true
         voice.cancel()
         qwen.pause()
         interrupted = busy
@@ -439,12 +503,14 @@ final class StudyModel: ObservableObject {
             pending?.cancel()
             finishRequest()
         }
-        translationTask?.cancel()
+        cancelTranslations()
         keepCurrent()
         if settings.tutor == .qwen { releaseQwen() }
     }
 
     func becameActive() {
+        guard suspended else { return }
+        suspended = false
         if interrupted {
             interrupted = false
             retry()

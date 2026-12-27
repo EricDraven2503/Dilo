@@ -44,7 +44,9 @@ Dilo usa la [conversione MLX a 4 bit](https://huggingface.co/mlx-community/Qwen3
 
 ## Come si svolge una lezione
 
-I 100 scenari di `Dilo/Resources/Catalog.json` contengono ciascuno un ruolo, tre obiettivi osservabili e due possibili sviluppi. La stessa logica guida Apple Intelligence e Qwen sia a voce sia in chat. Il modello genera le battute a partire dalle parole dell’allievo. Per le domande dirette ha priorità la risposta alla domanda. Se propone una battuta ripetuta o inutilizzabile, Dilo riprova con una richiesta più breve e mirata.
+I 100 scenari di `Dilo/Resources/Catalog.json` contengono ciascuno un ruolo, tre obiettivi osservabili e due possibili sviluppi. La stessa logica guida Apple Intelligence e Qwen sia a voce sia in chat. Durante la lezione il tutor risponde alla frase appena ricevuta e conclude la battuta con una domanda. Se manca la domanda, Dilo conserva la parte utile e chiede al modello di completarla. Se il modello continua a ripetersi o prova a congedarsi prima del tempo, Dilo può proporre una breve domanda di supporto nella lingua di studio. Se il tutor non risponde, puoi continuare nella stessa chat.
+
+Il percorso introduce le tre abilità della scena, propone una variante pratica e torna sui punti che richiedono altro lavoro. Con l’interfaccia italiana o inglese, sotto il titolo compare l’obiettivo corrente. A fine lezione puoi vedere quali obiettivi sono stati riconosciuti. Nelle altre interfacce vengono mostrati la fase localizzata e il totale degli obiettivi. Il suggerimento sotto il titolo indica cosa esercitare. La verifica avviene separatamente.
 
 Il contatore mostra gli interventi effettuati e il limite della lezione. Il modello valuta lo scambio in momenti precisi. Le spiegazioni richieste con «Come si dice…?» e le riformulazioni restano fuori dal conteggio.
 
@@ -61,6 +63,14 @@ Per passare servono almeno tanti interventi distinti quanti ne indica il primo c
 Al limite il tentativo si chiude comunque. **Da ripetere** indica che manca almeno un requisito. **Valutazione non disponibile** indica che il tutor non ha potuto produrre una valutazione valida. Quando disponibile, il commento finale appare nella lingua di studio. La valutazione è indicativa e può contenere errori.
 
 Per collaudare **Presentarsi**, rispondi «My name is Luca», saluta il compagno e fagli una domanda pertinente. Segui le sue risposte. Prova anche a chiedere una riformulazione, uscire e rientrare, interrompere la generazione e passare dalla voce alla chat. La prima risposta da sola non può concludere la lezione.
+
+## Traduzione automatica
+
+Dilo usa prima [Translation di Apple](https://developer.apple.com/documentation/translation/translationsession), indipendentemente dal tutor scelto. Quando attivi la traduzione, iOS può chiedere di scaricare le lingue della coppia. Per ottenere la traduzione di sistema conviene accettare. Una volta installate, le risorse restano gestite da iOS.
+
+In caso di rifiuto Dilo evita di riproporre la richiesta durante lo stesso utilizzo della coppia. Puoi disattivare e riattivare la traduzione per riprovare. Se iOS non supporta la coppia o una frase non viene tradotta, Dilo prova il tutor selezionato con il contesto vicino alla frase. Per alcune espressioni comuni inglesi sono disponibili traduzioni italiane già controllate. Se un passaggio diretto tra due lingue diverse dall’inglese produce testo inutilizzabile, il tutor può tentare un passaggio intermedio in inglese. La qualità del modello piccolo varia sensibilmente e può restare bassa, soprattutto con modi di dire, prezzi, orari e cantonese.
+
+Il cambio della lingua di destinazione invalida le traduzioni in corso. Dilo scarta le traduzioni vuote, quelle con identificativi numerici alterati e alcuni casi di lingua errata. Gli errori di traduzione non interrompono la conversazione e non modificano il giudizio.
 
 ## Letture e pronuncia
 
@@ -80,7 +90,7 @@ Il download contatta Hugging Face e la relativa rete di distribuzione dei file. 
 
 ## Verifiche
 
-Su Mac esegui `sh Tests/check.sh`. Lo script verifica la sintassi, le 500 combinazioni di lingua e lezione, 1.500 tentativi simulati con tre esiti, i recuperi da errori e scadenze, la riapertura delle chat, le richieste di aiuto in 22 lingue, l’eliminazione delle frasi, la compatibilità con i vecchi dati e le regole di download e valutazione di Qwen. Le prove automatiche usano risposte di esempio. Il simulatore verifica l’interfaccia con il motore MLX disattivato. Per compilare anche l’app completa destinata al dispositivo usa `bash Scripts/build.sh`.
+Su Mac esegui `sh Tests/check.sh`. Lo script verifica la sintassi, le 500 combinazioni di lingua e lezione, 1.500 tentativi simulati con tre esiti, i recuperi da errori e scadenze, la riapertura delle chat, le richieste di aiuto in 22 lingue, l’eliminazione delle frasi, la compatibilità con i vecchi dati e le regole di download e valutazione di Qwen. Le prove automatiche usano risposte di esempio e una trascrizione di prova con i giudizi prodotti da Qwen. Vengono controllati anche il recupero delle domande, il passaggio da una lingua di traduzione all’altra e i risultati tardivi. I modelli di sistema e la qualità delle traduzioni vanno verificati su iPhone. Il simulatore verifica l’interfaccia con il motore MLX disattivato. Per compilare anche l’app completa destinata al dispositivo usa `bash Scripts/build.sh`.
 
 Su iPhone prova a interrompere e riprendere il download, riavvia l’app, invia un messaggio offline e cambia tutor durante un dialogo. Verifica che l’eliminazione del modello mantenga le frasi e i livelli.
 

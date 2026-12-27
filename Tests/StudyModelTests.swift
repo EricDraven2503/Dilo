@@ -62,7 +62,7 @@ private actor FakeProvider {
         defer { try? FileManager.default.removeItem(at: root) }
         let service = FakeProvider()
         let answer: StudyModel.Respond = { request, _ in try await service.answer(request) }
-        let m = StudyModel(catalog: catalog, directory: root, timeout: .milliseconds(250), answer: answer)
+        let m = StudyModel(catalog: catalog, directory: root, timeout: .milliseconds(250), useSystemTranslation: false, answer: answer)
         m.switchMode()
         let lesson = catalog.lessons[0]
         m.start(lesson)
@@ -140,6 +140,31 @@ private actor FakeProvider {
         precondition(restored.dialog.turns == 1 && restored.dialog.lastTutor?.text == "Recovered")
         restored.clearChats()
         precondition(restored.book.phrases.count == 1 && !restored.canResume(lesson) && restored.dialog.lines.isEmpty)
+        let system = StudyModel(catalog: catalog, directory: root, answer: answer)
+        system.dialog.lines = [
+            Line(user: true, text: "Are you hungry?"),
+            Line(user: false, text: "No, thanks. I'm full."),
+            Line(user: true, text: "May I pay by card?"),
+            Line(user: false, text: "Yes, of course.")
+        ]
+        system.toggleTranslation()
+        let batch = system.translationBatch!
+        precondition(batch.items.count == 2 && batch.items.first?.context.last?.text == "May I pay by card?")
+        precondition(system.receiveTranslation("Sì, certo.", for: batch.items[0], batch: batch))
+        precondition(system.receiveTranslation("No, grazie. Sono sazio.", for: batch.items[1], batch: batch))
+        system.finishSystemTranslation(batch)
+        precondition(system.translationBatch == nil && system.translation(for: system.dialog.lines[1]) == "No, grazie. Sono sazio.")
+        system.library.preferences.target = "fr"
+        system.refreshTranslations()
+        let another = system.translationBatch!
+        precondition(another.target == "fr" && !system.receiveTranslation("Troppo tardi.", for: batch.items[0], batch: batch))
+        system.toggleTranslation()
+        precondition(!system.current(another) && system.translation(for: system.dialog.lines[1]) == nil)
+        precondition(TranslationQuality.cleaned("Italian: Il treno 4821.", source: "Train 4821.", target: "it") == "Il treno 4821.")
+        precondition(TranslationQuality.cleaned("Il treno 8421.", source: "Train 4821.", target: "it") == nil)
+        precondition(TranslationQuality.cleaned("How are you today?", source: "How are you today?", target: "it") == nil)
+        precondition(TranslationQuality.cleaned("失礼します。", source: "你好", target: "it") == nil)
+        precondition(TranslationQuality.cleaned("Je serai là dans十五分钟.", source: "I'll be there in 15 minutes.", target: "fr") == nil)
         let grade = StudyModel(catalog: catalog, directory: root, answer: { request, _ in
             let mark = LessonReview(evidence: [1:1, 2:2, 3:3], levelMet: true, independent: true, feedback: "")
             if request.turns >= 10 { throw ConversationFailure.invalidResponse }

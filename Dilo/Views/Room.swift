@@ -57,6 +57,11 @@ struct Room: View {
             .padding(.top, 6).padding(.bottom, compact ? 4 : 12)
         }
         .background(Color.ink.ignoresSafeArea())
+        .background {
+            if let batch = model.translationBatch {
+                SystemTranslation(model: model, batch: batch).id(batch.id)
+            }
+        }
         .sheet(item: $model.panel, onDismiss: {
             if lastTutorRevision != model.tutorRevision || lastTarget != model.settings.target {
                 lastTutorRevision = model.tutorRevision
@@ -123,20 +128,27 @@ struct Room: View {
     }
 
     private func lessonTitle(_ lesson: Lesson) -> some View {
-        HStack(spacing: 6) {
-            Button { typing = false; model.panel = .course } label: {
-                HStack(spacing: 9) {
-                    Badge(band: lesson.band, size: 29)
-                    Text(String(format: "%02d", lesson.id)).foregroundStyle(Color.muted)
-                    Text(w.title(lesson)).lineLimit(2).multilineTextAlignment(.leading)
-                    Image(systemName: "chevron.down").font(.caption2)
-                }.font(.subheadline.weight(.medium)).frame(minHeight: 38)
-            }.buttonStyle(Press())
-            Spacer(minLength: 0)
-            Text("\(model.dialog.turns)/\(lesson.band.maximum)")
-                .font(.caption.monospacedDigit()).foregroundStyle(Color.muted)
-            if !model.dialog.finished {
-                RoundButton(symbol: "arrow.counterclockwise", label: w["restart"], size: 44) { restartLesson = true }
+        VStack(spacing: 2) {
+            HStack(spacing: 6) {
+                Button { typing = false; model.panel = .course } label: {
+                    HStack(spacing: 9) {
+                        Badge(band: lesson.band, size: 29)
+                        Text(String(format: "%02d", lesson.id)).foregroundStyle(Color.muted)
+                        Text(w.title(lesson)).lineLimit(2).multilineTextAlignment(.leading)
+                        Image(systemName: "chevron.down").font(.caption2)
+                    }.font(.subheadline.weight(.medium)).frame(minHeight: 38)
+                }.buttonStyle(Press())
+                Spacer(minLength: 0)
+                Text("\(model.dialog.turns)/\(lesson.band.maximum)")
+                    .font(.caption.monospacedDigit()).foregroundStyle(Color.muted)
+                if !model.dialog.finished {
+                    RoundButton(symbol: "arrow.counterclockwise", label: w["restart"], size: 44) { restartLesson = true }
+                }
+            }
+            if let plan = model.dialog.plan(language: model.language) {
+                Label(plan.caption(w), systemImage: plan.support ? "lightbulb" : "target")
+                    .font(.footnote.weight(.medium)).lineLimit(2)
+                    .foregroundStyle(Color.muted).multilineTextAlignment(.center)
             }
         }.padding(.horizontal, 18)
     }
@@ -266,9 +278,24 @@ struct Room: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(review.feedback)
                 if let reading = Romanization.reading(review.feedback, code: model.language.id) { Text(reading) }
+                if model.settings.translating, let translation = model.reviewTranslation {
+                    Text(translation).foregroundStyle(Color.muted)
+                    if let latin = Romanization.reading(translation, code: model.settings.target) { Text(latin) }
+                }
             }.font(.subheadline).foregroundStyle(Color.white).padding(14)
                 .background(Color.surface, in: RoundedRectangle(cornerRadius: 18))
                 .padding(.horizontal, 12).fixedSize(horizontal: false, vertical: true)
+        }
+        if model.dialog.finished, let lesson = model.dialog.lesson, let review = model.dialog.review,
+           let objectives = w.objectives {
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(0..<3, id: \.self) { index in
+                    let met = review.evidence[index + 1] != nil
+                    Label(objectives[lesson.id - 1][index], systemImage: met ? "checkmark.circle.fill" : "circle")
+                        .font(.subheadline).foregroundStyle(met ? Color.complete : Color.muted)
+                }
+            }.frame(maxWidth: .infinity, alignment: .leading)
+                .multilineTextAlignment(.leading).padding(.horizontal, 18).padding(.vertical, 6)
         }
     }
 

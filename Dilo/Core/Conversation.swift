@@ -1,6 +1,6 @@
 import Foundation
 
-// Both engines return suggestions. Only this layer can add a line or finish an exercise.
+// Text checks shared by both providers and both input modes.
 enum Wording {
     static func key(_ text: String) -> String {
         text.lowercased().replacingOccurrences(of: "’", with: "'")
@@ -12,12 +12,14 @@ enum Wording {
         let value = key(text)
         let nameQuestions = [
             "whatisyourname", "whatsyourname", "yournameplease", "tellmeyourname",
+            "whatisyourfirstname", "whatisyourfullname", "whatsyourfirstname", "whatwasyourname",
             "askyourname", "mayihaveyourname", "whatshouldicallyou", "whatcanicallyou",
             "whatdotheycallyou", "whatnamedoyougoby", "whatdoyougoby", "canihaveyourname",
-            "кактебязовут", "каквасзовут", "кактвоёимя", "каквашеимя",
+            "кактебязовут", "каквасзовут", "кактвоёимя", "каквашеимя", "какквамобращаться",
             "你叫什么", "你叫什麼", "你的名字", "怎么称呼", "你叫咩", "點稱呼你", "你個名",
             "お名前は", "名前を教え", "名前は何", "なんと呼", "何と呼"
         ]
+        if value.contains("mynameis") && value.hasSuffix("whatisyours") { return true }
         return nameQuestions.contains(where: { value.contains($0) })
     }
 
@@ -26,6 +28,24 @@ enum Wording {
         // Dictation can lose the question mark.
         return text.range(of: #"(?i)(?:^|[.!]\s*)(?:how|when|where|why|who|what|which|can you|could you|would you|do you|are you|как|куда|когда|почему|где|сколько)\b|(?:吗|呢|咩|ですか|ますか)[。！]*$"#,
                           options: .regularExpression) != nil
+    }
+
+    static func asksAboutSelf(_ text: String) -> Bool {
+        let cues = [
+            "whatismy", "whatwasmy", "wheredoilive", "whereamiliving", "whereamifrom",
+            "whatsmy", "doyouremembermy", "rememberaboutme", "whatdiditell", "whatpetsdoihave",
+            "какменязовут", "гдеяживу", "откудая", "тыобомнепомнишь",
+            "我叫什么", "我叫什麼", "我叫咩", "我的名字", "我個名", "我住在哪", "我住喺邊",
+            "私の名前", "私はどこ", "私の出身", "私のことを覚え"
+        ]
+        let value = key(text)
+        return cues.contains(where: value.contains)
+    }
+
+    static func swapsSpeakers(_ answer: String) -> Bool {
+        let value = key(answer)
+        return ["mynameis", "mynames", "ilivein", "iamfrom", "imfrom", "менязовут", "яживу",
+                "我叫", "我住在", "我住喺", "我個名係", "私の名前は"].contains(where: value.hasPrefix)
     }
 
     static func times(in text: String) -> [String] {
@@ -47,6 +67,16 @@ enum Wording {
             if !values.isEmpty { return values.count == 1 ? values[0] : nil }
         }
         return nil
+    }
+
+    // Do not let a short acknowledgment or a verbatim echo become a dead end.
+    // A short direct answer ("Yes" / "No") can be perfectly appropriate.
+    static func emptyEcho(_ answer: String, of input: String) -> Bool {
+        let value = key(answer)
+        if value == key(input) { return true }
+        guard !directQuestion(input) else { return false }
+        return ["yes", "no", "sure", "right", "да", "нет", "хорошо", "是", "好", "係", "唔係",
+                "はい", "いいえ", "そうです"].contains(value)
     }
 
     private static func questions(_ text: String) -> [String] {
@@ -75,6 +105,13 @@ enum Wording {
         let candidate = key(text)
         let asks = questions(text)
         if candidate.isEmpty || asks.count > 1 { return true }
+        // A string of unrelated "favourite X?" questions is still a loop.
+        func preference(_ s: String) -> Bool {
+            ["whatisyourfavorite", "whatisyourfavourite", "какойтвойлюбимый", "тебебольшевсего",
+             "你最喜欢", "你最鍾意", "一番好きな"].contains(where: s.contains)
+        }
+        if let question = asks.first, preference(question),
+           past.suffix(4).contains(where: { questions($0).contains(where: preference) }) { return true }
         return past.contains { previous in
             let old = key(previous)
             if candidate == old { return true }

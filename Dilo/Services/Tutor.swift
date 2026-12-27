@@ -83,6 +83,15 @@ struct Tutor: Sendable {
 #if os(iOS) && canImport(FoundationModels)
 @available(iOS 26.0, *)
 @Generable
+private struct GuidedLine {
+    @Guide(description: "A brief in-character response to the partner's last words, in the study language. Answer any question directly. No farewell or evaluation.")
+    var response: String
+    @Guide(description: "One specific new question in the study language. Follow the current learning goal. Finish with a question mark.")
+    var question: String
+}
+
+@available(iOS 26.0, *)
+@Generable
 private struct ExpressionHelp {
     @Guide(description: "Only the natural expression in the study language.")
     var example: String
@@ -126,6 +135,10 @@ private extension Tutor {
             if !prompt.history.isEmpty {
                 let prior = prompt.history.map { ($0.role == "user" ? "Partner: " : "You: ") + $0.text }
                 input = prior.joined(separator: "\n") + "\nPartner (latest): " + prompt.input
+            }
+            if prompt.guided {
+                let turn = try await session.respond(to: input, generating: GuidedLine.self).content
+                return turn.response.trimmingCharacters(in: .whitespacesAndNewlines) + " " + turn.question
             }
             let options = GenerationOptions(sampling: nil, temperature: Double(prompt.temperature),
                                             maximumResponseTokens: prompt.maxTokens)

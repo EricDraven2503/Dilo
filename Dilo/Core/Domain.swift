@@ -65,6 +65,7 @@ struct Vocabulary: Decodable, Identifiable, Sendable {
     let modelName: String
     let words: [String: String]
     let titles: [String]
+    let objectives: [[String]]?
     func title(_ lesson: Lesson) -> String { titles[lesson.id - 1] }
     func name(of language: Language) -> String { words[language.rawValue] ?? language.rawValue }
     subscript(key: String) -> String { words[key] ?? key }
@@ -86,7 +87,11 @@ struct Catalog: Decodable, Sendable {
                   lesson.developments.count == 2 && lesson.developments.allSatisfy { !$0.isEmpty }
               }),
               catalog.locales.first?.id == "it",
-              catalog.locales.allSatisfy({ $0.titles.count == 100 }) else {
+              catalog.locales.allSatisfy({ locale in
+                  guard locale.titles.count == 100 else { return false }
+                  guard let rows = locale.objectives else { return true }
+                  return rows.count == 100 && rows.allSatisfy { $0.count == 3 && !$0.contains("") }
+              }) else {
             throw CocoaError(.fileReadCorruptFile)
         }
         return catalog
@@ -201,8 +206,9 @@ struct Dialog: Codable, Sendable {
     private(set) var review: LessonReview?
     private(set) var outcome: LessonOutcome?
     var finished: Bool { outcome != nil }
+    private var lastOrdinary: Line? { lines.last { $0.helpLanguage == nil } }
     var needsReply: Bool {
-        !finished && ((lesson != nil && lines.isEmpty) || lines.last?.user == true)
+        !finished && (lines.last?.user == true || lastOrdinary?.user == true || (lesson != nil && lastOrdinary == nil))
     }
     // Several messages sent while recovering from an interruption still answer
     // one question. A request for linguistic help is a separate, ungraded aside.
@@ -220,9 +226,15 @@ struct Dialog: Codable, Sendable {
     }
     var turns: Int { transcript.filter { $0.role == "user" }.count }
     var canRephrase: Bool {
-        !finished && !needsReply && lines.last(where: { $0.helpLanguage == nil })?.user == false
+        !finished && !needsReply && lastOrdinary?.user == false
     }
     static func free() -> Dialog { Dialog(lesson: nil) }
+    func plan(language: Language) -> LessonPlan? {
+        guard let lesson, !finished else { return nil }
+        let request = TutorRequest(language: language, band: lesson.band, lesson: lesson.id,
+                                   target: nil, messages: transcript, translateOnly: nil, previous: review)
+        return LessonPlan(lesson, request: request, review: review)
+    }
     var lastUser: Line? { lines.last(where: \.user) }
     var lastTutor: Line? { lines.last { !$0.user } }
 
@@ -244,7 +256,7 @@ struct Dialog: Codable, Sendable {
     }
 
     func rephraseRequest(language: Language, level: Band, translateTo: String?) -> TutorRequest? {
-        guard canRephrase, let previousLine = lines.last(where: { $0.helpLanguage == nil }) else { return nil }
+        guard canRephrase, let previousLine = lastOrdinary else { return nil }
         var request = request(language: language, level: level, translateTo: translateTo)
         request.messages.removeLast()
         request.rephrase = previousLine
@@ -267,7 +279,7 @@ struct Dialog: Codable, Sendable {
                   let example = reply.example, !example.isEmpty else { return false }
             lines.append(Line(user: false, text: reply.text, helpLanguage: code, example: example))
         } else {
-            guard lesson?.id == request.lesson, lines.last?.helpLanguage == nil,
+            guard lesson?.id == request.lesson, lines.last?.user != true || lines.last?.helpLanguage == nil,
                   request.messages == transcript else { return false }
             let end = request.result(for: reply.review)
             guard !reply.text.isEmpty || end != nil else { return false }

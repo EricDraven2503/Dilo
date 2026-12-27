@@ -48,17 +48,32 @@ struct ReviewPage: Sendable {
     // An invented quote, a partner's words or a copied answer cannot add credit.
     func verify(_ assessment: Assessment, request: TutorRequest) -> [Int: Int] {
         let valid = request.originalTurns
-        let quotes = [assessment.a, assessment.b, assessment.c].map(Wording.key)
+        let citations = [assessment.a, assessment.b, assessment.c]
+        let quotes = citations.map { citation in
+            Wording.key(citation.replacingOccurrences(of: #"(?i)^\s*Student\s+\d+\s*[:：]\s*"#,
+                                                       with: "", options: .regularExpression))
+        }
         var points = [Int: Int]()
         for (index, quote) in quotes.enumerated() {
             guard !quote.isEmpty, quotes.filter({ $0 == quote }).count == 1 else { continue }
             for pair in exchanges where valid.contains(pair.number) {
+                if let label = citations[index].range(of: #"(?i)^\s*Student\s+\d+\s*[:：]"#, options: .regularExpression),
+                   Int(citations[index][label].filter(\.isNumber)) != pair.number { continue }
                 let answer = Wording.key(pair.learner)
                 guard answer.contains(quote) else { continue }
-                if request.language == .english && quote.allSatisfy(\.isLetter) {
-                    // e.g. "yes" must not match "yesterday".
-                    let words = pair.learner.lowercased().split { !$0.isLetter }
-                    if quote.count < 4 && !words.contains(where: { String($0) == quote }) { continue }
+                if request.language == .english || request.language == .russian {
+                    // The boundaries of the quote must also be word boundaries.
+                    let words = pair.learner.split { !$0.isLetter && !$0.isNumber && $0 != "'" && $0 != "’" }
+                        .map { Wording.key(String($0)) }
+                    guard words.indices.contains(where: { start in
+                        var part = ""
+                        for word in words[start...] {
+                            part += word
+                            if part == quote { return true }
+                            if !quote.hasPrefix(part) { break }
+                        }
+                        return false
+                    }) else { continue }
                 }
                 if request.lesson == 1 && request.language == .english {
                     if index == 1 && !(Wording.directQuestion(pair.learner) || Wording.asksName(pair.learner) ||
@@ -70,6 +85,27 @@ struct ReviewPage: Sendable {
                 }
                 points[index + 1] = pair.number
                 break
+            }
+        }
+        // The introductory lesson is especially prone to false positives from
+        // small models. A pet's name is not evidence of a friendly greeting.
+        if request.lesson == 1 && request.language == .english {
+            let candidates = exchanges.filter { valid.contains($0.number) }
+            if points[1] != nil {
+                points[1] = candidates.first { pair in
+                    let words = Wording.key(pair.learner)
+                    if ["yes", "no", "hello", "hi", "fine", "idontknow", "okay"].contains(words) { return false }
+                    return pair.learner.range(of: #"(?i)\b(my name(?: is|'s|’s)|i am|i['’]m|call me)\s+\p{L}"#,
+                                              options: .regularExpression) != nil ||
+                        (Wording.asksName(pair.partner) && pair.learner.split(separator: " ").count <= 3 &&
+                         !Wording.directQuestion(pair.learner))
+                }?.number
+            }
+            if points[3] != nil {
+                points[3] = candidates.first { pair in
+                    pair.learner.range(of: #"(?i)\b(hi|hello|hey|welcome|good (morning|evening|afternoon)|(?:nice|great|good|glad|pleased|lovely|happy) (?:to|meeting)|likewise|you too|same here)\b"#,
+                                       options: .regularExpression) != nil
+                }?.number
             }
         }
         return points
@@ -97,7 +133,7 @@ extension ConversationCoach {
         Give ONE overall assessment for the entire exchange. Return a single JSON object, never a list.
         Fields a, b and c must each be an exact short quote from Student proving that skill, or "" if absent. Do not quote Partner.
         Use booleans levelMet (meets CEFR level) and independent (relevant original contributions).
-        In feedback write one short, specific suggestion or strength for the learner in \(language).
+        In feedback address the learner directly with one short, specific suggestion or strength in \(language).
         """
         let criteria = zip(["a","b","c"], lesson.steps).map { "\($0): \($1.skill)" }.joined(separator: "\n")
         let input = page.exchanges.map(\.transcript).joined(separator: "\n") + "\n\nSkills:\n" + criteria +
@@ -115,7 +151,7 @@ extension ConversationCoach {
             var marks: ReviewPage.Assessment?
             for attempt in 0..<2 {
                 try Task.checkCancellation()
-                let raw = try await generate(attempt == 0 ? prompt : prompt.retrying("Use all five required fields. Use true or false for both booleans."))
+                let raw = try await generate(attempt == 0 ? prompt : prompt.retrying("Write one object for the whole page. Use true or false for both booleans."))
                 if let value = Self.json(ReviewPage.Assessment.self, raw) {
                     marks = value
                     break
@@ -129,7 +165,9 @@ extension ConversationCoach {
                 evidence.merge(page.verify(marks, request: request)) { old, _ in old }
             }
             if let feedback = marks.feedback?.trimmingCharacters(in: .whitespacesAndNewlines),
-               feedback.count <= 240, Self.readable(feedback, in: request.language.id) { note = feedback }
+               feedback.count <= 240,
+               feedback.range(of: #"(?i)\b(?:student|partner)\s+\d+"#, options: .regularExpression) == nil,
+               Self.readable(feedback, in: request.language.id) { note = feedback }
         }
         return LessonReview(evidence: evidence, levelMet: adequate * 2 > request.turns,
                             independent: original * 2 > request.turns, feedback: note)

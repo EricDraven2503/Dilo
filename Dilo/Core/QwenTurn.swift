@@ -10,6 +10,7 @@ struct TutorPrompt: Sendable {
     var history: [Message] = []
     var maxTokens = 160
     var temperature: Float = 0.2
+    var guided = false
 
     func retrying(_ note: String) -> TutorPrompt {
         TutorPrompt(kind: kind, instructions: instructions + "\n" + note, input: input,
@@ -28,6 +29,7 @@ struct ConversationCoach: Sendable {
     private let destination: String?
     private let messages: [Message]
     private let agreedTime: String?
+    private let recall: Bool
 
     init(_ request: TutorRequest, catalog: Catalog) {
         self.request = request
@@ -37,6 +39,9 @@ struct ConversationCoach: Sendable {
         destination = (request.explainIn ?? request.target).map { catalog.vocabulary($0).modelName }
         messages = request.messages
         agreedTime = request.rephrase == nil ? Wording.agreedTime(request.messages) : nil
+        recall = request.rephrase == nil && request.messages.last.map {
+            Wording.directQuestion($0.text) && Wording.asksAboutSelf($0.text)
+        } == true
     }
 
     // Preserve the latest input intact. Prefer complete recent pairs. In long
@@ -117,24 +122,8 @@ struct ConversationCoach: Sendable {
 
     private func direction(_ review: LessonReview?) -> String {
         guard let lesson else { return "" }
-        let n = request.turns
-        if n == 0 {
-            return lesson.id == 1
-                ? "Greet a new classmate and ask their name. Save your own introduction for later."
-                : "Open with one specific question or offer. The other person's goal: \(lesson.goal)"
-        }
-        if n + 1 >= request.band.maximum { return "Invite one last detail to finish this conversation." }
-        if lesson.id == 1 && nameGiven && n < 3 {
-            return "The introductions are over. Get to know each other before class. Ask about school or sitting together."
-        }
-        if let evidence = (review ?? request.previous)?.evidence,
-           let i = lesson.steps.indices.first(where: { evidence[$0+1] == nil }),
-           !(lesson.id == 1 && nameGiven && i == 0) {
-            return "If it makes sense, give the other person a new opportunity to \(lesson.steps[i].skill)."
-        }
-        if n * 3 < request.band.minimum { return "Help the other person \(lesson.goal)" }
-        let i = n * 3 >= request.band.minimum * 2 ? 1 : 0
-        return "If relevant: \(lesson.developments[i]) Skip anything already settled."
+        let plan = LessonPlan(lesson, request: request, review: review)
+        return plan.instruction(alreadyIntroduced: nameGiven)
     }
 
     func prompt(after review: LessonReview? = nil) -> TutorPrompt {
@@ -146,38 +135,55 @@ struct ConversationCoach: Sendable {
             """, input: "\(app): " + Wording.expression(in: question.text), maxTokens: 240)
         }
         if let text = request.translateOnly, let target = destination {
-            return TutorPrompt(kind: .translation, instructions: """
-            Translate this \(language) sentence into \(target). Preserve who is speaking and who is addressed. Output the \(target) translation only.
-            """, input: text, maxTokens: 384)
+            return TranslationQuality.prompt(source: language, target: target, text: text, context: messages)
         }
         let end = request.result(for: review)
         var rules = [voice, role]
         let input = messages.last?.text ?? "Begin the scene now."
         if let old = request.rephrase {
-            rules.append("Replace your last line with ONE simpler question in different words. Keep the facts and the same topic. Your old line was: \(old.text)")
+            return TutorPrompt(kind: .dialogue, instructions: """
+            \(voice) Rewrite the following line as ONE simpler question. Keep the same facts and change the wording.
+            Output only the new question. Do not reply to the question or repeat the greeting.
+            """, input: old.text, history: Array(history.suffix(2)), maxTokens: 96, temperature: 0.6)
         } else if end != nil {
             rules.append("Answer the last point and say goodbye briefly. No questions or evaluation.")
+        } else if lesson != nil {
+            rules.append(direction(review))
+            if let agreedTime {
+                rules.append("Confirm the agreed time exactly as \(agreedTime). Do not propose another time.")
+            } else if recall {
+                rules.append("Refer to the speaker as 'you' when recalling the details they shared.")
+            } else if !messages.isEmpty {
+                rules.append("First respond to their exact words, answering any direct question. Respect their corrections, budget, timing and exclusions.")
+            }
+            rules.append("Finish with ONE concrete question about the LAST detail they gave. Stay on that topic. Use a question mark. No score or goodbye.")
         } else if let agreedTime {
             rules.append("You agreed on \(agreedTime). Confirm that exact time, written as \(agreedTime), with no new proposal.")
+        } else if recall {
+            rules.append("They ask about themselves. Refer to the speaker as 'you'. Recall only facts they gave in this chat. If unsure, ask them. Keep their identity separate from yours.")
         } else if !messages.isEmpty && Wording.directQuestion(input) {
             rules.append("Answer the specific question directly. Respect what the speaker already told you, including corrections and exclusions. Give a concrete answer. No follow-up question.")
         } else {
             if !messages.isEmpty {
                 rules.append("React to a specific detail or feeling in their message. Ask one short question about something still unknown.")
             }
-            rules.append(direction(review))
             if let last = messages.last, messages.dropLast().contains(where: { Wording.key($0.text) == Wording.key(last.text) }) {
                 rules.append("They repeated themselves. Move on with a new detail or a simple choice.")
             }
         }
         rules.append("Only your next line. Keep names and facts consistent.")
         return TutorPrompt(kind: .dialogue, instructions: rules.joined(separator: " "), input: input,
-                           history: history, maxTokens: request.band.index < 2 ? 112 : 196, temperature: 0.65)
+                           history: history, maxTokens: request.band.index < 2 ? 112 : 196, temperature: 0.65,
+                           guided: lesson != nil && end == nil)
     }
 
     // After an invalid response, change the task as well as the sampling.
     // Replaying the identical conversation often produces the identical failure.
     private func recovery(from prompt: TutorPrompt, attempt: Int, closing: Bool) -> TutorPrompt {
+        if prompt.kind == .translation, let text = request.translateOnly, let target = destination {
+            return TutorPrompt(kind: .translation, instructions: "Translate from \(language) to \(target). Return only the natural \(target) translation. Preserve names and numbers.",
+                               input: text, maxTokens: 384, temperature: 0.15)
+        }
         guard prompt.kind == .dialogue else {
             return prompt.retrying("Use only the requested language and format. Give a short answer.")
         }
@@ -185,19 +191,25 @@ struct ConversationCoach: Sendable {
         if closing { instruction = "Say a brief goodbye. No questions." }
         else if let agreedTime {
             instruction = "Answer with a short confirmation of \(agreedTime). No other time."
-        } else if let old = request.rephrase {
-            instruction = "Ask a simpler question instead of this one: \(old.text) Use different words and end with a question mark."
+        } else if recall {
+            instruction = "Answer about your partner using the second person. Use their own details from the earlier conversation."
+        } else if request.rephrase != nil {
+            instruction = "Reword this question using a different sentence structure. Keep the same topic. End with one question mark."
         } else if messages.isEmpty {
             instruction = "Start the scene with one short question. \(direction(nil))"
+        } else if request.retryIndex > 0 && attempt == request.retryIndex {
+            instruction = "Restart from the last thing your partner said. Answer them, then ask one specific question that is easy to answer. Keep your role."
         } else if attempt.isMultiple(of: 2) {
             instruction = "Reply to their exact words as a friend, then ask one new concrete question. Skip introductions."
         } else {
             instruction = "Respond with one short, specific comment about what they just said. Answer any question. No greeting."
         }
-        let count = attempt.isMultiple(of: 2) ? 3 : 1
-        return TutorPrompt(kind: .dialogue, instructions: "\(voice) \(role) \(instruction) Only your line.",
-                           input: prompt.input, history: Array(prompt.history.suffix(count)),
-                           maxTokens: prompt.maxTokens, temperature: attempt.isMultiple(of: 2) ? 0.72 : 0.48)
+        let count = request.retryIndex > 0 && attempt == request.retryIndex ? 5 : (attempt.isMultiple(of: 2) ? 3 : 1)
+        let memory = recall ? prompt.history : Array(prompt.history.suffix(count))
+        let finish = prompt.guided ? " End with one new question about the situation. No farewell." : ""
+        return TutorPrompt(kind: .dialogue, instructions: "\(voice) \(role) \(instruction)\(finish) Only your line.",
+                           input: prompt.input, history: memory,
+                           maxTokens: prompt.maxTokens, temperature: attempt.isMultiple(of: 2) ? 0.72 : 0.48, guided: prompt.guided)
     }
 
     private func keepsIdentity(_ line: String) -> Bool {
@@ -217,6 +229,10 @@ struct ConversationCoach: Sendable {
     func respond(using generate: Generator) async throws -> Reply {
         try Task.checkCancellation()
         if request.explainIn != nil, let help = reviewedHelp { return help }
+        if request.target == "it", let source = request.translateOnly,
+           let idiom = TranslationQuality.italianIdiom(source, language: request.language, context: messages) {
+            return Reply(text: source, translation: idiom)
+        }
         var review: LessonReview?
         if request.shouldReview && request.originalTurns.count >= request.band.minimum {
             do { review = try await assess(using: generate) }
@@ -230,16 +246,30 @@ struct ConversationCoach: Sendable {
         let current = prompt(after: review)
         var past = messages.filter { $0.role == "assistant" }.map(\.text)
         if let old = request.rephrase { past.append(old.text) }
+        var lead: String?
+        var needsRepair = false
         let attempts = current.kind == .dialogue && end == nil ? 3 : 2
         for attempt in 0..<attempts {
             let index = request.retryIndex + attempt
-            let next = index == 0 ? current : recovery(from: current, attempt: index, closing: end != nil)
+            let next: TutorPrompt
+            if current.guided, let lead {
+                // Keep the useful answer. A repair must supply only the missing question.
+                let exchange = messages.suffix(3).map(\.text).joined(separator: "\n")
+                let strategy = attempt == 1 ? direction(review) : "Give a short choice of two possibilities."
+                next = TutorPrompt(kind: .dialogue, instructions: """
+                \(voice) \(role) \(strategy)
+                Add just one simple follow-up QUESTION to your reply. No greeting or answer. End with a question mark.
+                """, input: "\(exchange)\nYour reply so far: \(lead)", maxTokens: 72, temperature: 0.55)
+            } else {
+                next = index == 0 ? current : recovery(from: current, attempt: index, closing: end != nil)
+            }
             try Task.checkCancellation()
             let raw: String
             do { raw = try await generate(next) }
             catch {
                 try Task.checkCancellation()
                 if end != nil { break }
+                if needsRepair { break }
                 if attempt == 0 { continue }
                 throw error
             }
@@ -247,8 +277,9 @@ struct ConversationCoach: Sendable {
             guard let answer = Self.content(raw) else { continue }
             switch current.kind {
             case .translation:
-                if let target = request.target, Self.readable(answer, in: target) {
-                    return Reply(text: current.input, translation: answer)
+                if let source = request.translateOnly, let target = request.target,
+                   let text = TranslationQuality.cleaned(answer, source: source, target: target) {
+                    return Reply(text: source, translation: text)
                 }
             case .help:
                 if let code = request.explainIn, let help = Self.json(Help.self, answer),
@@ -256,16 +287,71 @@ struct ConversationCoach: Sendable {
                     return Reply(text: help.explanation, example: help.example)
                 }
             case .dialogue:
-                let direct = request.rephrase == nil && !messages.isEmpty && Wording.directQuestion(current.input)
+                let direct = !current.guided && request.rephrase == nil && !messages.isEmpty && Wording.directQuestion(current.input)
+                if current.guided && Self.readable(answer, in: request.language.id) {
+                    needsRepair = true
+                    if Wording.prematureEnd(answer) { continue }
+                }
                 guard let line = Wording.singleTurn(answer, past: past, nameGiven: nameGiven,
                                                    question: request.rephrase != nil, closing: end != nil || (direct && attempt == 0)),
                       keepsIdentity(line), Self.readable(line, in: request.language.id) else { continue }
-                if let agreedTime {
+                if end == nil, let last = messages.last, Wording.emptyEcho(line, of: last.text) { continue }
+                if recall && Wording.swapsSpeakers(line) { continue }
+                if let agreedTime, lead == nil {
                     let values = Wording.times(in: line).map(Wording.key)
                     guard !values.isEmpty, values.allSatisfy({ $0 == Wording.key(agreedTime) }) else { continue }
                 }
+                if current.guided {
+                    guard let question = Wording.questionOnly(line), !Wording.repeats(question, in: past) else {
+                        if lead == nil && !Wording.directQuestion(line) { lead = line }
+                        continue
+                    }
+                    if let lead { return Reply(text: lead + " " + question, review: review) }
+                    guard let end = line.firstIndex(where: { "?？".contains($0) }) else { continue }
+                    return Reply(text: String(line[...end]), review: review)
+                }
                 return Reply(text: line, review: review)
             case .review: break
+            }
+        }
+        if current.kind == .translation, request.language != .english, let target = request.target,
+           target != "en", let destination, let text = request.translateOnly {
+            // Last chance for language pairs for which the local model keeps
+            // returning the source script. Never display the intermediate text.
+            let bridge = TutorPrompt(kind: .translation,
+                                     instructions: "Translate this into natural English. Output only the English translation.",
+                                     input: text, maxTokens: 384, temperature: 0.1)
+            let first = try await generate(bridge)
+            try Task.checkCancellation()
+            if let plain = Self.content(first),
+               let english = TranslationQuality.cleaned(plain, source: text, target: "en") {
+                let second = TranslationQuality.prompt(source: "English", target: destination, text: english, context: [])
+                let raw = try await generate(second)
+                try Task.checkCancellation()
+                if let candidate = Self.content(raw),
+                   let translated = TranslationQuality.cleaned(candidate, source: english, target: target) {
+                    return Reply(text: text, translation: translated)
+                }
+            }
+        }
+        if let old = request.rephrase, Wording.asksName(old.text), !nameGiven {
+            // A small model often returns "What's your name?" verbatim for every
+            // rewrite. Offer an equivalent only on an explicit request for help.
+            let variants: [Language: [String]] = [
+                .english: ["What should I call you?", "Can you tell me your name?"],
+                .russian: ["Как к вам обращаться?", "Как вас зовут?"],
+                .mandarin: ["我怎么称呼你？", "你叫什么名字？"],
+                .cantonese: ["我應該點稱呼你呀？", "你叫咩名呀？"],
+                .japanese: ["何と呼べばいいですか？", "お名前は何ですか？"]
+            ]
+            if let option = variants[request.language]?.first(where: { !Wording.repeats($0, in: past) }) {
+                return Reply(text: option)
+            }
+        }
+        if needsRepair, current.guided, let lesson {
+            let plan = LessonPlan(lesson, request: request, review: review)
+            if let question = plan.repair(in: request.language, past: past, knowsName: nameGiven) {
+                return Reply(text: (lead.map { $0 + " " } ?? "") + question, review: review)
             }
         }
         // A missing farewell must never strand a finished attempt.

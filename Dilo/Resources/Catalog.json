@@ -2187,7 +2187,12 @@
         "replyInterrupted": "Risposta interrotta. Riprova o continua la conversazione.",
         "translationFailed": "Traduzione non disponibile.",
         "skills": "Obiettivi",
-        "clearChats": "Cancella tutte le chat"
+        "clearChats": "Cancella tutte le chat",
+        "sceneStart": "Inizia lo scambio",
+        "sceneDetail": "Aggiungi dettagli",
+        "sceneGoal": "Completa lo scambio",
+        "sceneApply": "Prova una variante",
+        "guidedHelp": "Un passo alla volta"
       },
       "titles": [
         "Presentarsi",
@@ -2290,6 +2295,508 @@
         "Una decisione collettiva",
         "Raccontarsi con sfumature",
         "Ripartire insieme"
+      ],
+      "objectives": [
+        [
+          "Di’ come ti chiami",
+          "Fai una domanda al compagno",
+          "Rispondi con cordialità"
+        ],
+        [
+          "Di’ in che città vivi",
+          "Indica il Paese",
+          "Chiedi dove abita il vicino"
+        ],
+        [
+          "Di’ un numero di fantasia",
+          "Chiedi o conferma l’altro numero",
+          "Correggi o conferma una cifra"
+        ],
+        [
+          "Presenta un familiare",
+          "Presentane un altro",
+          "Di’ quanti anni ha"
+        ],
+        [
+          "Chiedi l’ora",
+          "Rispondi all’orario indicato",
+          "Concorda l’ora dell’incontro"
+        ],
+        [
+          "Racconta come inizi la mattina",
+          "Di’ cosa fai dopo",
+          "Aggiungi gli orari"
+        ],
+        [
+          "Ordina una bevanda e scegli la misura",
+          "Scegli uno spuntino",
+          "Chiedi il prezzo"
+        ],
+        [
+          "Indica prodotto e quantità",
+          "Chiedi un secondo prodotto",
+          "Controlla il totale"
+        ],
+        [
+          "Di’ cosa ti piace mangiare",
+          "Confronta due cibi",
+          "Chiedi cosa piace all’altra persona"
+        ],
+        [
+          "Nomina una stanza",
+          "Descrivine un’altra",
+          "Di’ dove si trova un oggetto"
+        ],
+        [
+          "Indica un punto di riferimento",
+          "Di’ cosa c’è vicino",
+          "Spiega come sono disposti"
+        ],
+        [
+          "Chiedi la strada",
+          "Conferma dove svoltare",
+          "Verifica la destinazione"
+        ],
+        [
+          "Di’ dove vuoi andare",
+          "Chiedi i biglietti necessari",
+          "Scegli una partenza"
+        ],
+        [
+          "Descrivi il tempo di oggi",
+          "Scegli cosa indossare",
+          "Spiega la scelta in base al tempo"
+        ],
+        [
+          "Chiedi di provare un capo",
+          "Scegli il colore",
+          "Chiedi una taglia diversa"
+        ],
+        [
+          "Parla di un passatempo",
+          "Di’ quanto spesso lo pratichi",
+          "Chiedi di uno sport"
+        ],
+        [
+          "Invita l’altra persona",
+          "Concorda un orario",
+          "Scegli un luogo"
+        ],
+        [
+          "Scegli una pizza",
+          "Chiedi di togliere un ingrediente",
+          "Chiedi il conto"
+        ],
+        [
+          "Indica le date della prenotazione",
+          "Chiedi della colazione",
+          "Conferma la camera"
+        ],
+        [
+          "Descrivi casa tua",
+          "Racconta un’abitudine",
+          "Trova un interesse comune"
+        ],
+        [
+          "Racconta un’attività passata",
+          "Aggiungine una seconda",
+          "Descrivi come ti sei sentito"
+        ],
+        [
+          "Descrivi il tuo lavoro",
+          "Parla dei tuoi orari",
+          "Spiega cosa preferisci e perché"
+        ],
+        [
+          "Descrivi il taglio desiderato",
+          "Chiarisci la lunghezza",
+          "Conferma il prezzo"
+        ],
+        [
+          "Di’ cosa manca nella spesa",
+          "Accetta o rifiuta una sostituzione",
+          "Spiega la decisione"
+        ],
+        [
+          "Spiega il problema con la consegna",
+          "Concorda un nuovo orario",
+          "Indica dove lasciare il pacco"
+        ],
+        [
+          "Chiedi di parlare con qualcuno",
+          "Lascia un messaggio preciso",
+          "Concorda quando richiamare"
+        ],
+        [
+          "Spiega la sovrapposizione",
+          "Proponi un’altra ora",
+          "Conferma il nuovo appuntamento"
+        ],
+        [
+          "Descrivi come ti senti",
+          "Di’ quando è iniziato",
+          "Adatta il programma"
+        ],
+        [
+          "Usa dati di fantasia per il check-in",
+          "Informati sui servizi",
+          "Segnala che manca un asciugamano"
+        ],
+        [
+          "Chiedi il binario",
+          "Spiega il problema con la coincidenza",
+          "Chiedi come procedere"
+        ],
+        [
+          "Proponi un menù",
+          "Verifica i gusti degli ospiti",
+          "Dividi la spesa"
+        ],
+        [
+          "Confronta i prezzi",
+          "Considera i gusti di chi riceve il regalo",
+          "Motiva la scelta"
+        ],
+        [
+          "Descrivi l’acquisto",
+          "Spiega il difetto",
+          "Chiedi altre possibilità"
+        ],
+        [
+          "Racconta un viaggio passato",
+          "Descrivi un viaggio futuro",
+          "Confronta i due viaggi"
+        ],
+        [
+          "Confronta due case",
+          "Esprimi una preferenza",
+          "Spiega il motivo"
+        ],
+        [
+          "Indica la tua disponibilità",
+          "Dividi equamente i compiti",
+          "Concorda i turni"
+        ],
+        [
+          "Descrivi l’oggetto smarrito",
+          "Ricorda dove l’hai visto",
+          "Chiedi aiuto per ritrovarlo"
+        ],
+        [
+          "Parla dei tuoi gusti cinematografici",
+          "Concorda lo spettacolo",
+          "Scegli i posti"
+        ],
+        [
+          "Assegna i compiti",
+          "Dai istruzioni semplici",
+          "Adattati all’assenza di un ospite"
+        ],
+        [
+          "Pianifica percorso e trasporti",
+          "Organizza un pasto",
+          "Rivedi il programma"
+        ],
+        [
+          "Descrivi il viaggio",
+          "Racconta gli imprevisti in ordine",
+          "Spiega le conseguenze"
+        ],
+        [
+          "Parla del rumore con tatto",
+          "Spiega come ti condiziona",
+          "Concorda regole realistiche"
+        ],
+        [
+          "Confronta i percorsi",
+          "Spiega entro quando devi arrivare",
+          "Conferma una soluzione praticabile"
+        ],
+        [
+          "Descrivi ingredienti e preparazione",
+          "Ordina i passaggi",
+          "Adatta la ricetta"
+        ],
+        [
+          "Riporta il messaggio",
+          "Spiega le due interpretazioni",
+          "Chiarisci con tatto il senso"
+        ],
+        [
+          "Descrivi un’esperienza pertinente",
+          "Fai un esempio concreto",
+          "Chiedi del ruolo offerto"
+        ],
+        [
+          "Descrivi il guasto",
+          "Spiega quando si ripresenta",
+          "Concorda una visita"
+        ],
+        [
+          "Riassumi senza svelare il finale",
+          "Scopri i gusti del lettore",
+          "Personalizza il consiglio"
+        ],
+        [
+          "Confronta vecchie e nuove abitudini",
+          "Spiega il motivo del cambiamento",
+          "Descrivi un risultato"
+        ],
+        [
+          "Valuta le possibilità",
+          "Spiega le priorità",
+          "Giustifica la decisione"
+        ],
+        [
+          "Descrivi il problema con il pasto",
+          "Spiega perché è importante",
+          "Rispondi alla soluzione proposta"
+        ],
+        [
+          "Rispetta il budget per il percorso",
+          "Considera meteo e accessibilità",
+          "Adatta i piani del gruppo"
+        ],
+        [
+          "Riprendi i contatti",
+          "Racconta cosa è cambiato",
+          "Chiedi le ultime novità"
+        ],
+        [
+          "Illustra un vantaggio",
+          "Descrivi uno svantaggio",
+          "Porta un esempio personale"
+        ],
+        [
+          "Offri un aiuto pratico",
+          "Indica i tuoi limiti con garbo",
+          "Concorda i prossimi passi"
+        ],
+        [
+          "Racconta l’occasione",
+          "Spiega perché l’hai persa",
+          "Immagina una risposta diversa"
+        ],
+        [
+          "Descrivi una difficoltà di studio",
+          "Spiega cosa ti ha aiutato",
+          "Adatta il consiglio a un principiante"
+        ],
+        [
+          "Rifiuta con riguardo",
+          "Rispondi all’insistenza",
+          "Proponi un’altra occasione"
+        ],
+        [
+          "Racconta come ti sei adattato",
+          "Confronta le usanze con tatto",
+          "Dai un suggerimento pratico"
+        ],
+        [
+          "Ricostruisci gli eventi",
+          "Riconosci la tua responsabilità",
+          "Concorda un nuovo piano"
+        ],
+        [
+          "Fissa le priorità fra affitto e lavori",
+          "Scambia concessioni",
+          "Cerca un primo compromesso"
+        ],
+        [
+          "Difendi il cambiamento",
+          "Riconosci le incertezze",
+          "Rispondi a un’obiezione pratica"
+        ],
+        [
+          "Identifica le priorità in conflitto",
+          "Concilia le responsabilità",
+          "Rivedi il piano dopo il ritardo"
+        ],
+        [
+          "Riporta osservazioni specifiche",
+          "Attenua la critica senza nasconderla",
+          "Concorda un miglioramento"
+        ],
+        [
+          "Separa fatti e interpretazioni",
+          "Considera entrambi i punti di vista",
+          "Trova un punto d’accordo"
+        ],
+        [
+          "Descrivi gli effetti sul quartiere",
+          "Rispondi al negoziante",
+          "Bilancia interessi diversi"
+        ],
+        [
+          "Confronta riparazione e sostituzione",
+          "Pesa affidabilità e impatto ambientale",
+          "Decidi anche con dati incompleti"
+        ],
+        [
+          "Chiarisci le aspettative sulla privacy",
+          "Proponi regole sul consenso",
+          "Concorda una regola comune"
+        ],
+        [
+          "Riconosci il bisogno dell’amico",
+          "Spiega i tuoi limiti",
+          "Proponi un’alternativa sostenibile"
+        ],
+        [
+          "Spiega cosa è successo",
+          "Assumiti la responsabilità",
+          "Proponi come evitare il problema"
+        ],
+        [
+          "Presenta l’evento",
+          "Rispondi alle obiezioni sul rumore",
+          "Considera l’accessibilità"
+        ],
+        [
+          "Distingui prove e gusti",
+          "Sostieni la critica",
+          "Precisa l’affermazione contestata"
+        ],
+        [
+          "Riconosci l’impatto",
+          "Spiega i nuovi vincoli",
+          "Rinegozia l’impegno"
+        ],
+        [
+          "Presenta entrambe le posizioni",
+          "Confronta come dividere i costi",
+          "Proponi un accordo trasparente"
+        ],
+        [
+          "Indica le priorità educative",
+          "Confronta le testimonianze",
+          "Motiva la scelta"
+        ],
+        [
+          "Sostieni una posizione",
+          "Riconosci un’eccezione valida",
+          "Proponi una prova fattibile"
+        ],
+        [
+          "Riconosci ritmi diversi",
+          "Formula un’offerta condizionata",
+          "Definisci il calendario"
+        ],
+        [
+          "Riformula la tua intenzione",
+          "Riconosci l’impressione suscitata",
+          "Proponi un gesto di fiducia"
+        ],
+        [
+          "Racconta la prima versione",
+          "Ricostruisci la seconda",
+          "Chiarisci i limiti delle prove"
+        ],
+        [
+          "Identifica i tre vincoli",
+          "Concilia le priorità",
+          "Riassumi il compromesso"
+        ],
+        [
+          "Interpreta il rifiuto indiretto",
+          "Verifica il senso con tatto",
+          "Rispondi senza mettere in imbarazzo"
+        ],
+        [
+          "Riconosci l’ironia",
+          "Scegli un tono adeguato",
+          "Rimedia a un possibile equivoco"
+        ],
+        [
+          "Chiedi con riguardo",
+          "Lascia spazio a un rifiuto",
+          "Rispondi all’esitazione senza insistere"
+        ],
+        [
+          "Riconosci il presupposto implicito",
+          "Discutine senza accusare",
+          "Rinegozia le aspettative"
+        ],
+        [
+          "Spiega il problema informalmente",
+          "Rivolgiti a un responsabile",
+          "Cambia tono mantenendo i fatti"
+        ],
+        [
+          "Riporta le posizioni con neutralità",
+          "Scopri le preoccupazioni comuni",
+          "Negozia un accordo duraturo"
+        ],
+        [
+          "Chiedi scusa per ciò che hai fatto",
+          "Riconosci gli effetti che restano",
+          "Proponi un rimedio senza giustificarti"
+        ],
+        [
+          "Fissa un limite chiaro",
+          "Mantienilo di fronte alle pressioni",
+          "Preserva il rapporto senza cedere"
+        ],
+        [
+          "Giustifica un’eccezione equa",
+          "Affronta il rischio di un precedente",
+          "Definisci limiti per il futuro"
+        ],
+        [
+          "Esprimi sentimenti contrastanti",
+          "Parla della distanza senza accusare",
+          "Immagina il futuro dell’amicizia"
+        ],
+        [
+          "Evoca un ricordo vivido",
+          "Precisa i dettagli incerti",
+          "Concilia i ricordi diversi"
+        ],
+        [
+          "Riconosci la delusione",
+          "Nota se le rassicurazioni falliscono",
+          "Adatta il sostegno alla persona"
+        ],
+        [
+          "Esplora letture diverse",
+          "Evita generalizzazioni culturali",
+          "Chiarisci l’equivoco"
+        ],
+        [
+          "Spiega il ripensamento",
+          "Precisa la tua posizione attuale",
+          "Affronta una critica ragionata"
+        ],
+        [
+          "Spiega cosa è cambiato",
+          "Riconosci il valore della promessa",
+          "Negozia una compensazione concreta"
+        ],
+        [
+          "Confronta diverse idee di vita",
+          "Usa aneddoti personali",
+          "Rispondi a un’obiezione sottile"
+        ],
+        [
+          "Riformula l’accusa con neutralità",
+          "Individua gli interessi comuni",
+          "Proponi un passo che tuteli tutti"
+        ],
+        [
+          "Dai spazio a ciascuno",
+          "Includi il punto di vista minoritario",
+          "Chiarisci cosa resta aperto"
+        ],
+        [
+          "Racconta la svolta",
+          "Descrivi il cambio di prospettiva",
+          "Rispondi allo scetticismo"
+        ],
+        [
+          "Individua il problema implicito",
+          "Adatta il registro e scambia concessioni",
+          "Definisci responsabilità e scadenze"
+        ]
       ]
     },
     {
@@ -2377,7 +2884,12 @@
         "replyInterrupted": "Reply interrupted. Retry or keep chatting.",
         "translationFailed": "Translation unavailable.",
         "skills": "Goals",
-        "clearChats": "Clear all chats"
+        "clearChats": "Clear all chats",
+        "sceneStart": "Start the exchange",
+        "sceneDetail": "Add details",
+        "sceneGoal": "Complete the exchange",
+        "sceneApply": "Try a variation",
+        "guidedHelp": "One step at a time"
       },
       "titles": [
         "First introductions",
@@ -2480,6 +2992,508 @@
         "A collective decision",
         "A nuanced personal story",
         "Starting afresh"
+      ],
+      "objectives": [
+        [
+          "give a name",
+          "ask a reciprocal question, such as asking a name, 'and you?' or asking about school",
+          "greet or respond warmly to meeting you"
+        ],
+        [
+          "name your city",
+          "name the country",
+          "ask where you live"
+        ],
+        [
+          "give a fictional phone number",
+          "ask for the other number or acknowledge it",
+          "confirm or correct a digit"
+        ],
+        [
+          "identify one relative",
+          "introduce a second relative",
+          "give an age for one of them"
+        ],
+        [
+          "ask the time",
+          "respond appropriately to the time",
+          "agree on a meeting time"
+        ],
+        [
+          "describe the first morning activity",
+          "put a second activity in order",
+          "give times for the routine"
+        ],
+        [
+          "order a drink and choose a size",
+          "order a snack",
+          "ask for the price"
+        ],
+        [
+          "ask for one product and quantity",
+          "request another with a different quantity",
+          "check the total"
+        ],
+        [
+          "state a food preference",
+          "contrast two foods",
+          "ask about your taste"
+        ],
+        [
+          "name a room",
+          "name a second room",
+          "locate a familiar object in a room"
+        ],
+        [
+          "name a landmark",
+          "name something nearby",
+          "describe their relative location"
+        ],
+        [
+          "ask for a route",
+          "confirm a turn",
+          "check the destination"
+        ],
+        [
+          "specify the destination",
+          "state the ticket count",
+          "pick a departure time"
+        ],
+        [
+          "describe today's weather",
+          "choose clothes",
+          "connect the choice to the weather in simple words"
+        ],
+        [
+          "ask to try a garment",
+          "pick a colour",
+          "request another size"
+        ],
+        [
+          "identify a hobby",
+          "say how often",
+          "ask you about a sport"
+        ],
+        [
+          "invite you to an activity",
+          "agree on a time",
+          "agree on a place"
+        ],
+        [
+          "choose a pizza",
+          "ask to leave off an ingredient",
+          "request the bill"
+        ],
+        [
+          "request a room for dates",
+          "ask about breakfast",
+          "confirm the booking"
+        ],
+        [
+          "describe home",
+          "describe a routine",
+          "establish a shared interest"
+        ],
+        [
+          "tell one past activity",
+          "tell a second activity",
+          "describe how it felt"
+        ],
+        [
+          "describe everyday duties",
+          "explain working hours",
+          "identify a favourite part and why"
+        ],
+        [
+          "describe the haircut",
+          "clarify the length",
+          "confirm the price"
+        ],
+        [
+          "identify missing groceries",
+          "accept or decline a substitution",
+          "explain the decision"
+        ],
+        [
+          "explain the delivery problem",
+          "agree a new delivery time",
+          "give a suitable drop-off point"
+        ],
+        [
+          "ask for a person",
+          "leave a meaningful message",
+          "confirm callback arrangements"
+        ],
+        [
+          "explain the clash",
+          "propose another slot",
+          "confirm the new appointment"
+        ],
+        [
+          "describe how they feel",
+          "say when it started",
+          "adjust a plan"
+        ],
+        [
+          "check in using fictional details",
+          "ask about facilities",
+          "report a missing towel"
+        ],
+        [
+          "check the platform",
+          "explain the connection problem",
+          "ask what to do next"
+        ],
+        [
+          "plan a menu",
+          "check guest preferences",
+          "split the shopping"
+        ],
+        [
+          "contrast costs",
+          "connect a gift to a friend's tastes",
+          "justify a final choice"
+        ],
+        [
+          "describe the purchase",
+          "explain what is wrong",
+          "ask about other options"
+        ],
+        [
+          "describe a past trip",
+          "describe a future trip",
+          "compare the two"
+        ],
+        [
+          "compare two homes",
+          "express a preference",
+          "give a reason for the choice"
+        ],
+        [
+          "explain availability",
+          "propose a fair division",
+          "agree on the rota"
+        ],
+        [
+          "describe the lost item",
+          "recall the last location",
+          "request help finding it"
+        ],
+        [
+          "explain a film preference",
+          "agree on the showing",
+          "choose seats"
+        ],
+        [
+          "assign tasks",
+          "give simple instructions",
+          "adapt to the missing guest"
+        ],
+        [
+          "plan an itinerary with transport",
+          "arrange a meal",
+          "revise the day when plans change"
+        ],
+        [
+          "set the scene of a trip",
+          "sequence the surprising events",
+          "explain what changed as a result"
+        ],
+        [
+          "raise a noise problem tactfully",
+          "explain its impact",
+          "agree realistic household rules"
+        ],
+        [
+          "compare routes",
+          "explain the deadline",
+          "confirm a feasible solution"
+        ],
+        [
+          "describe ingredients and preparation",
+          "explain the sequence",
+          "adapt the recipe"
+        ],
+        [
+          "recount the message",
+          "explain both interpretations",
+          "clarify the intended meaning gently"
+        ],
+        [
+          "relate relevant experience",
+          "give a concrete example",
+          "ask about the position"
+        ],
+        [
+          "describe the fault",
+          "explain recurrence and circumstances",
+          "negotiate a feasible visit"
+        ],
+        [
+          "summarise without spoilers",
+          "establish the reader's taste",
+          "tailor a recommendation"
+        ],
+        [
+          "contrast old and new habits",
+          "give the motivation",
+          "describe a result"
+        ],
+        [
+          "weigh the options",
+          "explain priorities",
+          "justify a decision"
+        ],
+        [
+          "describe a disappointing meal politely",
+          "explain why it matters",
+          "respond to the remedy"
+        ],
+        [
+          "propose an itinerary within budget",
+          "address weather and access",
+          "adapt the group plan"
+        ],
+        [
+          "reconnect naturally",
+          "describe changes over time",
+          "ask about your news"
+        ],
+        [
+          "explain a benefit",
+          "explain a drawback",
+          "illustrate with personal experience"
+        ],
+        [
+          "offer practical help",
+          "set limits kindly",
+          "agree on next steps"
+        ],
+        [
+          "narrate the opportunity",
+          "explain why it was missed",
+          "describe a different future response"
+        ],
+        [
+          "describe a learning challenge",
+          "illustrate what helped",
+          "adapt advice to a beginner"
+        ],
+        [
+          "decline considerately",
+          "respond to the insistence",
+          "offer another way to connect"
+        ],
+        [
+          "explain an adjustment",
+          "contrast customs with care",
+          "offer a practical suggestion"
+        ],
+        [
+          "link events in order",
+          "take appropriate responsibility",
+          "agree on a revised plan"
+        ],
+        [
+          "state priorities on rent and repairs",
+          "trade concessions",
+          "reach a tentative compromise"
+        ],
+        [
+          "defend the change",
+          "acknowledge uncertainty",
+          "answer a practical objection"
+        ],
+        [
+          "identify conflicting priorities",
+          "reconcile responsibilities",
+          "revise the plan after the delay"
+        ],
+        [
+          "give specific observations",
+          "soften criticism without hiding it",
+          "agree on an improvement"
+        ],
+        [
+          "distinguish facts from interpretations",
+          "address each view",
+          "find common ground"
+        ],
+        [
+          "explain neighbourhood impacts",
+          "address the shopkeeper's case",
+          "balance competing interests"
+        ],
+        [
+          "compare repair and replacement costs",
+          "weigh reliability and environmental cost",
+          "justify a decision under uncertainty"
+        ],
+        [
+          "recognise different privacy expectations",
+          "propose consent boundaries",
+          "negotiate a shared rule"
+        ],
+        [
+          "acknowledge the friend's needs",
+          "set clear personal boundaries",
+          "suggest a sustainable alternative"
+        ],
+        [
+          "explain what happened",
+          "accept responsibility",
+          "propose credible prevention"
+        ],
+        [
+          "pitch the event",
+          "respond to a noise objection",
+          "adjust for access needs"
+        ],
+        [
+          "separate evidence from taste",
+          "defend criticism",
+          "qualify a contested claim"
+        ],
+        [
+          "acknowledge the impact",
+          "explain the new constraints",
+          "renegotiate the commitment"
+        ],
+        [
+          "represent both views fairly",
+          "compare ways to split costs",
+          "offer a transparent arrangement"
+        ],
+        [
+          "identify educational priorities",
+          "weigh competing testimony",
+          "justify a choice"
+        ],
+        [
+          "argue a position",
+          "address a legitimate exception",
+          "propose a workable trial"
+        ],
+        [
+          "acknowledge different rhythms",
+          "make a precise conditional offer",
+          "resolve the schedule"
+        ],
+        [
+          "rephrase the intention",
+          "acknowledge how it sounded",
+          "rebuild trust with a concrete step"
+        ],
+        [
+          "recount one account",
+          "reconstruct the other",
+          "identify limits in the evidence"
+        ],
+        [
+          "identify all three constraints",
+          "reconcile competing priorities",
+          "summarise the final compromise"
+        ],
+        [
+          "interpret the indirect refusal",
+          "check the meaning tactfully",
+          "offer a face-saving response"
+        ],
+        [
+          "recognise irony",
+          "respond in a suitable tone",
+          "repair a possible misreading"
+        ],
+        [
+          "make a considerate request",
+          "allow an easy refusal",
+          "adapt to hesitation without pressure"
+        ],
+        [
+          "identify the hidden assumption",
+          "discuss it without blame",
+          "renegotiate expectations"
+        ],
+        [
+          "explain the issue informally",
+          "restate it to a supervisor",
+          "adapt tone while keeping the facts"
+        ],
+        [
+          "reflect opposing views neutrally",
+          "uncover shared concerns",
+          "negotiate a durable agreement"
+        ],
+        [
+          "apologise and own the action",
+          "recognise the lingering impact",
+          "propose a repair without excuses"
+        ],
+        [
+          "set a firm boundary",
+          "maintain it under renewed pressure",
+          "preserve rapport without conceding"
+        ],
+        [
+          "justify a fair exception",
+          "respond to precedent concerns",
+          "define limits on future cases"
+        ],
+        [
+          "express mixed feelings",
+          "address distance without blame",
+          "explore a realistic future for the friendship"
+        ],
+        [
+          "evoke a vivid memory",
+          "qualify uncertain details",
+          "reconcile different recollections"
+        ],
+        [
+          "acknowledge disappointment",
+          "notice and address the failed reassurance",
+          "adapt support to what the friend needs"
+        ],
+        [
+          "explore competing readings",
+          "avoid broad cultural claims",
+          "repair the misunderstanding"
+        ],
+        [
+          "explain the change of mind",
+          "qualify the current view",
+          "handle a thoughtful challenge"
+        ],
+        [
+          "explain changed circumstances",
+          "acknowledge the value of the promise",
+          "negotiate meaningful restitution"
+        ],
+        [
+          "contrast ideas of a worthwhile life",
+          "illustrate with personal anecdotes",
+          "respond to a subtle objection"
+        ],
+        [
+          "reframe the accusation neutrally",
+          "identify shared interests",
+          "propose a face-saving next step"
+        ],
+        [
+          "facilitate fair participation",
+          "synthesise the minority view into the decision",
+          "identify what must remain open"
+        ],
+        [
+          "narrate the turning point",
+          "show a shift in perspective",
+          "respond spontaneously to scepticism"
+        ],
+        [
+          "identify the unstated issue",
+          "adapt register and negotiate reciprocal concessions",
+          "agree on a precise plan with responsibilities and timing"
+        ]
       ]
     },
     {
@@ -2567,7 +3581,12 @@
         "replyInterrupted": "Ответ прерван. Повторите попытку или продолжайте разговор.",
         "translationFailed": "Перевод недоступен.",
         "skills": "Цели",
-        "clearChats": "Удалить все чаты"
+        "clearChats": "Удалить все чаты",
+        "sceneStart": "Начните разговор",
+        "sceneDetail": "Добавьте детали",
+        "sceneGoal": "Завершите задачу",
+        "sceneApply": "Попробуйте другой вариант",
+        "guidedHelp": "Шаг за шагом"
       },
       "titles": [
         "Знакомство",
@@ -2757,7 +3776,12 @@
         "replyInterrupted": "回复中断。请重试或继续对话。",
         "translationFailed": "暂时无法翻译。",
         "skills": "目标",
-        "clearChats": "清空所有聊天"
+        "clearChats": "清空所有聊天",
+        "sceneStart": "开始交流",
+        "sceneDetail": "补充细节",
+        "sceneGoal": "完成任务",
+        "sceneApply": "尝试变化",
+        "guidedHelp": "一步一步来"
       },
       "titles": [
         "自我介绍",
@@ -2947,7 +3971,12 @@
         "replyInterrupted": "回覆中斷。請重試或繼續傾偈。",
         "translationFailed": "暫時未能翻譯。",
         "skills": "目標",
-        "clearChats": "清除所有對話"
+        "clearChats": "清除所有對話",
+        "sceneStart": "開始傾偈",
+        "sceneDetail": "補充細節",
+        "sceneGoal": "完成任務",
+        "sceneApply": "試吓另一種情況",
+        "guidedHelp": "一步一步嚟"
       },
       "titles": [
         "介紹自己",
@@ -3137,7 +4166,12 @@
         "replyInterrupted": "応答が中断されました。再試行するか会話を続けてください。",
         "translationFailed": "翻訳できませんでした。",
         "skills": "目標",
-        "clearChats": "すべてのチャットを削除"
+        "clearChats": "すべてのチャットを削除",
+        "sceneStart": "会話を始める",
+        "sceneDetail": "詳しく話す",
+        "sceneGoal": "課題を仕上げる",
+        "sceneApply": "別の場面で試す",
+        "guidedHelp": "一歩ずつ"
       },
       "titles": [
         "自己紹介",
@@ -3327,7 +4361,12 @@
         "replyInterrupted": "Respuesta interrumpida. Vuelve a intentarlo o sigue hablando.",
         "translationFailed": "Traducción no disponible.",
         "skills": "Objetivos",
-        "clearChats": "Borrar todos los chats"
+        "clearChats": "Borrar todos los chats",
+        "sceneStart": "Inicia la conversación",
+        "sceneDetail": "Añade detalles",
+        "sceneGoal": "Cumple el objetivo",
+        "sceneApply": "Prueba una variante",
+        "guidedHelp": "Paso a paso"
       },
       "titles": [
         "Presentarse",
@@ -3517,7 +4556,12 @@
         "replyInterrupted": "Réponse interrompue. Réessaie ou poursuis la conversation.",
         "translationFailed": "Traduction indisponible.",
         "skills": "Objectifs",
-        "clearChats": "Effacer toutes les discussions"
+        "clearChats": "Effacer toutes les discussions",
+        "sceneStart": "Commence l’échange",
+        "sceneDetail": "Ajoute des détails",
+        "sceneGoal": "Atteins ton objectif",
+        "sceneApply": "Essaie une variante",
+        "guidedHelp": "Pas à pas"
       },
       "titles": [
         "Se présenter",
@@ -3707,7 +4751,12 @@
         "replyInterrupted": "Antwort unterbrochen. Versuche es erneut oder sprich weiter.",
         "translationFailed": "Übersetzung nicht verfügbar.",
         "skills": "Ziele",
-        "clearChats": "Alle Chats löschen"
+        "clearChats": "Alle Chats löschen",
+        "sceneStart": "Gespräch beginnen",
+        "sceneDetail": "Details ergänzen",
+        "sceneGoal": "Aufgabe abschließen",
+        "sceneApply": "Variante ausprobieren",
+        "guidedHelp": "Schritt für Schritt"
       },
       "titles": [
         "Sich vorstellen",
@@ -3897,7 +4946,12 @@
         "replyInterrupted": "Resposta interrompida. Tenta novamente ou continua a conversa.",
         "translationFailed": "Tradução indisponível.",
         "skills": "Objetivos",
-        "clearChats": "Apagar todas as conversas"
+        "clearChats": "Apagar todas as conversas",
+        "sceneStart": "Inicia a conversa",
+        "sceneDetail": "Acrescenta detalhes",
+        "sceneGoal": "Completa a tarefa",
+        "sceneApply": "Experimenta uma variante",
+        "guidedHelp": "Passo a passo"
       },
       "titles": [
         "Apresentações",
@@ -4087,7 +5141,12 @@
         "replyInterrupted": "Antwoord onderbroken. Probeer opnieuw of praat verder.",
         "translationFailed": "Vertaling niet beschikbaar.",
         "skills": "Doelen",
-        "clearChats": "Alle chats wissen"
+        "clearChats": "Alle chats wissen",
+        "sceneStart": "Begin het gesprek",
+        "sceneDetail": "Geef meer details",
+        "sceneGoal": "Rond de taak af",
+        "sceneApply": "Probeer een variant",
+        "guidedHelp": "Stap voor stap"
       },
       "titles": [
         "Kennismaken",
@@ -4277,7 +5336,12 @@
         "replyInterrupted": "Odpowiedź przerwana. Spróbuj ponownie lub kontynuuj rozmowę.",
         "translationFailed": "Tłumaczenie niedostępne.",
         "skills": "Cele",
-        "clearChats": "Usuń wszystkie czaty"
+        "clearChats": "Usuń wszystkie czaty",
+        "sceneStart": "Rozpocznij rozmowę",
+        "sceneDetail": "Dodaj szczegóły",
+        "sceneGoal": "Osiągnij cel",
+        "sceneApply": "Spróbuj innego wariantu",
+        "guidedHelp": "Krok po kroku"
       },
       "titles": [
         "Przedstawianie się",
@@ -4467,7 +5531,12 @@
         "replyInterrupted": "Відповідь перервано. Спробуйте ще раз або продовжуйте розмову.",
         "translationFailed": "Переклад недоступний.",
         "skills": "Цілі",
-        "clearChats": "Видалити всі чати"
+        "clearChats": "Видалити всі чати",
+        "sceneStart": "Почніть розмову",
+        "sceneDetail": "Додайте деталі",
+        "sceneGoal": "Виконайте завдання",
+        "sceneApply": "Спробуйте інший варіант",
+        "guidedHelp": "Крок за кроком"
       },
       "titles": [
         "Знайомство",
@@ -4657,7 +5726,12 @@
         "replyInterrupted": "Răspuns întrerupt. Încearcă din nou sau continuă conversația.",
         "translationFailed": "Traducere indisponibilă.",
         "skills": "Obiective",
-        "clearChats": "Șterge toate conversațiile"
+        "clearChats": "Șterge toate conversațiile",
+        "sceneStart": "Începe conversația",
+        "sceneDetail": "Adaugă detalii",
+        "sceneGoal": "Atinge obiectivul",
+        "sceneApply": "Încearcă o variantă",
+        "guidedHelp": "Pas cu pas"
       },
       "titles": [
         "Prezentări",
@@ -4847,7 +5921,12 @@
         "replyInterrupted": "Svaret avbröts. Försök igen eller fortsätt prata.",
         "translationFailed": "Översättning saknas.",
         "skills": "Mål",
-        "clearChats": "Radera alla chattar"
+        "clearChats": "Radera alla chattar",
+        "sceneStart": "Inled samtalet",
+        "sceneDetail": "Lägg till detaljer",
+        "sceneGoal": "Slutför uppgiften",
+        "sceneApply": "Prova en variant",
+        "guidedHelp": "Steg för steg"
       },
       "titles": [
         "Presentera sig",
@@ -5037,7 +6116,12 @@
         "replyInterrupted": "Svaret blev afbrudt. Prøv igen eller fortsæt samtalen.",
         "translationFailed": "Oversættelse ikke tilgængelig.",
         "skills": "Mål",
-        "clearChats": "Slet alle samtaler"
+        "clearChats": "Slet alle samtaler",
+        "sceneStart": "Start samtalen",
+        "sceneDetail": "Tilføj detaljer",
+        "sceneGoal": "Gennemfør opgaven",
+        "sceneApply": "Prøv en variant",
+        "guidedHelp": "Trin for trin"
       },
       "titles": [
         "Præsentation",
@@ -5227,7 +6311,12 @@
         "replyInterrupted": "Svaret ble avbrutt. Prøv igjen eller fortsett samtalen.",
         "translationFailed": "Oversettelse utilgjengelig.",
         "skills": "Mål",
-        "clearChats": "Slett alle samtaler"
+        "clearChats": "Slett alle samtaler",
+        "sceneStart": "Start samtalen",
+        "sceneDetail": "Legg til detaljer",
+        "sceneGoal": "Fullfør oppgaven",
+        "sceneApply": "Prøv en variant",
+        "guidedHelp": "Steg for steg"
       },
       "titles": [
         "Presentasjon",
@@ -5417,7 +6506,12 @@
         "replyInterrupted": "Vastaus keskeytyi. Yritä uudelleen tai jatka keskustelua.",
         "translationFailed": "Käännös ei ole saatavilla.",
         "skills": "Tavoitteet",
-        "clearChats": "Poista kaikki keskustelut"
+        "clearChats": "Poista kaikki keskustelut",
+        "sceneStart": "Aloita keskustelu",
+        "sceneDetail": "Lisää yksityiskohtia",
+        "sceneGoal": "Suorita tehtävä",
+        "sceneApply": "Kokeile muunnelmaa",
+        "guidedHelp": "Askel kerrallaan"
       },
       "titles": [
         "Esittäytyminen",
@@ -5607,7 +6701,12 @@
         "replyInterrupted": "Odpověď byla přerušena. Zkus to znovu nebo pokračuj v rozhovoru.",
         "translationFailed": "Překlad není k dispozici.",
         "skills": "Cíle",
-        "clearChats": "Smazat všechny chaty"
+        "clearChats": "Smazat všechny chaty",
+        "sceneStart": "Začni rozhovor",
+        "sceneDetail": "Přidej podrobnosti",
+        "sceneGoal": "Splň úkol",
+        "sceneApply": "Zkus jinou variantu",
+        "guidedHelp": "Krok za krokem"
       },
       "titles": [
         "Představení",
@@ -5797,7 +6896,12 @@
         "replyInterrupted": "A válasz megszakadt. Próbáld újra vagy folytasd a beszélgetést.",
         "translationFailed": "Fordítás nem érhető el.",
         "skills": "Célok",
-        "clearChats": "Összes beszélgetés törlése"
+        "clearChats": "Összes beszélgetés törlése",
+        "sceneStart": "Kezdd el a beszélgetést",
+        "sceneDetail": "Adj meg részleteket",
+        "sceneGoal": "Teljesítsd a feladatot",
+        "sceneApply": "Próbáld ki másképp",
+        "guidedHelp": "Lépésről lépésre"
       },
       "titles": [
         "Bemutatkozás",
@@ -5987,7 +7091,12 @@
         "replyInterrupted": "Η απάντηση διακόπηκε. Δοκίμασε ξανά ή συνέχισε τη συζήτηση.",
         "translationFailed": "Η μετάφραση δεν είναι διαθέσιμη.",
         "skills": "Στόχοι",
-        "clearChats": "Διαγραφή όλων των συνομιλιών"
+        "clearChats": "Διαγραφή όλων των συνομιλιών",
+        "sceneStart": "Ξεκίνα τη συζήτηση",
+        "sceneDetail": "Δώσε λεπτομέρειες",
+        "sceneGoal": "Ολοκλήρωσε τον στόχο",
+        "sceneApply": "Δοκίμασε μια παραλλαγή",
+        "guidedHelp": "Βήμα βήμα"
       },
       "titles": [
         "Συστάσεις",
@@ -6177,7 +7286,12 @@
         "replyInterrupted": "Yanıt kesildi. Tekrar dene veya sohbete devam et.",
         "translationFailed": "Çeviri yapılamadı.",
         "skills": "Hedefler",
-        "clearChats": "Tüm sohbetleri sil"
+        "clearChats": "Tüm sohbetleri sil",
+        "sceneStart": "Konuşmayı başlat",
+        "sceneDetail": "Ayrıntı ekle",
+        "sceneGoal": "Görevi tamamla",
+        "sceneApply": "Farklı bir durum dene",
+        "guidedHelp": "Adım adım"
       },
       "titles": [
         "Tanışma",

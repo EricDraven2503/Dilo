@@ -4,6 +4,8 @@ enum QwenTests {
     static func run(_ catalog: Catalog) throws {
         try packageChecks()
         precondition(Preferences().tutor == .apple)
+        precondition(catalog.vocabulary("it").objectives?.flatMap { $0 }.count == 300)
+        precondition(catalog.vocabulary("en").objectives?.flatMap { $0 }.count == 300)
         for locale in catalog.locales {
             precondition(Set(locale.words.keys) == Set(catalog.locales[0].words.keys))
             for key in QwenFailure.allCases { precondition(locale.words[key.rawValue] != nil) }
@@ -38,7 +40,7 @@ enum QwenTests {
                                  messages: [], translateOnly: sample)
             let translate = ConversationCoach(t, catalog: catalog).prompt()
             precondition(translate.kind == .translation && translate.input == sample)
-            precondition(translate.instructions.contains("Italian"))
+            precondition(translate.instructions.contains("italiano"))
             var d = Dialog.free()
             d.addUser("Dimmi come si dice ho fame", interface: "it")
             let request = d.request(language: language, level: .a1, translateTo: nil)
