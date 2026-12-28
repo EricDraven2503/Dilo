@@ -17,6 +17,7 @@ private final class InputPipe: @unchecked Sendable {
 final class Voice: ObservableObject {
     enum Phase { case ready, permission, listening, finishing, speaking }
     @Published private(set) var phase = Phase.ready
+    @Published private(set) var speakingPhraseID: UUID?
     @Published private(set) var partial = ""
     private(set) var listeningCode = ""
     var recording: Bool { phase == .listening || phase == .finishing || phase == .permission }
@@ -145,12 +146,14 @@ final class Voice: ObservableObject {
         pipe = nil
         playback?.stop()
         playback = nil
+        speakingPhraseID = nil
         history = AudioHistory()
         phase = .ready
         partial = ""
     }
 
-    @discardableResult func speak(_ line: Line, in language: Language, band: Band, onFailure: @escaping () -> Void) -> Bool {
+    @discardableResult func speak(_ line: Line, in language: Language, band: Band, slow: Bool = false,
+                                  phraseID: UUID? = nil, onFailure: @escaping () -> Void) -> Bool {
         cancel()
         let voices = AVSpeechSynthesisVoice.speechVoices()
         var queue = [AVSpeechUtterance]()
@@ -160,9 +163,10 @@ final class Voice: ObservableObject {
             }).first else { return false }
             let item = AVSpeechUtterance(string: part.text)
             item.voice = selected
-            item.rate = [0.42, 0.44, 0.46, 0.48, 0.5][band.index]
+            item.rate = band.playbackRate(slow: slow)
             queue.append(item)
         }
+        speakingPhraseID = phraseID
         return play(queue[...], onFailure: onFailure)
     }
 
@@ -181,6 +185,7 @@ final class Voice: ObservableObject {
                     if !self.play(queue.dropFirst(), onFailure: onFailure) { onFailure() }
                     return
                 }
+                self.speakingPhraseID = nil
                 self.phase = .ready
                 if !success { onFailure() }
             }

@@ -13,10 +13,18 @@ extension URL {
     enum Phase { case ready, listening, speaking }
     var phase = Phase.ready
     var recording = false
-    func cancel() {}
+    var speakingPhraseID: UUID?
+    var played: [(String, Language, Bool)] = []
+    func cancel() { speakingPhraseID = nil; phase = .ready }
     func stopListening() {}
     func listen(in language: String, completion: @escaping (Result<String, TutorIssue>) -> Void) {}
-    func speak(_ text: Line, in language: Language, band: Band, onFailure: @escaping () -> Void) -> Bool { true }
+    func speak(_ text: Line, in language: Language, band: Band, slow: Bool = false,
+               phraseID: UUID? = nil, onFailure: @escaping () -> Void) -> Bool {
+        played.append((text.text, language, slow))
+        speakingPhraseID = phraseID
+        phase = .speaking
+        return true
+    }
 }
 @MainActor final class QwenDownload {
     let package: QwenPackage
@@ -69,6 +77,7 @@ private actor FakeProvider {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("Dilo-\(UUID())")
         defer { try? FileManager.default.removeItem(at: root) }
         try await automaticTutor(catalog, directory: root.appendingPathComponent("Automatic"))
+        try await savedPhrases(catalog, directory: root.appendingPathComponent("Phrases"))
         let service = FakeProvider()
         let answer: StudyModel.Respond = { request, _ in try await service.answer(request) }
         let m = StudyModel(catalog: catalog, directory: root, timeout: .milliseconds(250), useSystemTranslation: false, answer: answer)
@@ -208,6 +217,79 @@ private actor FakeProvider {
             precondition(grade.book.passed == [1] && !grade.canResume(lesson))
         }
         print("OK · StudyModel retry, cancellation, timeout, stale responses, resume, restart and progress")
+    }
+
+    private static func savedPhrases(_ catalog: Catalog, directory: URL) async throws {
+        let m = StudyModel(catalog: catalog, directory: directory)
+        precondition(!m.settings.slowPlayback)
+        for band in Band.allCases {
+            precondition(band.playbackRate(slow: true) < band.playbackRate(slow: false))
+        }
+        m.dialog.lines = [Line(user: false, text: "A longer sentence to listen to.")]
+        m.replay()
+        m.toggleSlowPlayback()
+        precondition(m.voice.played.map { $0.2 } == [false, true] && m.voice.phase == .speaking)
+        let restored = StudyModel(catalog: catalog, directory: directory)
+        precondition(restored.settings.slowPlayback)
+        m.toggleSlowPlayback()
+        precondition(m.voice.played.last?.2 == false)
+        m.switchMode()
+        m.dialog.addUser("Hey! I live in Florence.", interface: "it")
+        m.save()
+        m.dialog.lines.append(Line(user: false, text: "Which country is that in?"))
+        m.dialog.addUser("It is in Italy.", interface: "it")
+        m.save()
+        let first = m.book.phrases[0], second = m.book.phrases[1]
+        precondition(second.text == "I live in Florence.")
+        m.toggleTranslation()
+        m.panel = .library
+        m.phraseVisibility(first.id, visible: true)
+        m.displayPhrases(true)
+        let batch = m.translationBatch!
+        precondition(batch.savedPhrases && batch.items.count == 1 && batch.target == "it")
+        m.phraseVisibility(second.id, visible: true)
+        m.playPhrase(first)
+        precondition(m.voice.played.last?.0 == first.text && m.voice.speakingPhraseID == first.id)
+        m.playPhrase(second)
+        precondition(m.voice.played.last?.0 == second.text && m.voice.speakingPhraseID == second.id)
+        m.playPhrase(second)
+        precondition(m.voice.phase == .ready && !m.settings.voice)
+        precondition(m.receiveTranslation("È in Italia.", for: batch.items[0], batch: batch))
+        m.finishSystemTranslation(batch)
+        let next = m.translationBatch!
+        precondition(next.items.first?.lineID == second.id && m.translation(for: first) == "È in Italia.")
+        precondition(m.dialog.lines.allSatisfy { $0.translations.isEmpty })
+        m.library.preferences.target = "fr"
+        m.refreshTranslations()
+        precondition(m.translation(for: first) == nil)
+        precondition(!m.receiveTranslation("Vivo a Firenze.", for: next.items[0], batch: next))
+        let french = m.translationBatch!
+        m.playPhrase(first)
+        m.deletePhrase(first)
+        precondition(m.voice.phase == .ready && m.book.phrases == [second])
+        precondition(!m.receiveTranslation("C'est en Italie.", for: french.items[0], batch: french))
+        precondition(m.receiveTranslation("J'habite à Florence.", for: french.items[1], batch: french))
+        m.finishSystemTranslation(french)
+        precondition(m.translation(for: second) == "J'habite à Florence." && m.translationBatch == nil)
+        m.playPhrase(second)
+        m.displayPhrases(false)
+        precondition(m.voice.phase == .ready && m.translationBatch == nil)
+        m.displayPhrases(true)
+        m.toggleTranslation()
+        precondition(m.translation(for: second) == nil)
+        m.clearCache()
+        precondition(m.phraseTranslations.isEmpty && m.book.phrases == [second])
+
+        let fallback = StudyModel(catalog: catalog, directory: directory, useSystemTranslation: false, answer: { r, _ in
+            guard let source = r.translateOnly else { throw ConversationFailure.invalidResponse }
+            return Reply(text: source, translation: "J'habite à Florence.")
+        })
+        fallback.phraseVisibility(second.id, visible: true)
+        fallback.displayPhrases(true)
+        fallback.toggleTranslation()
+        for _ in 0..<80 where fallback.translationBatch != nil { try await Task.sleep(for: .milliseconds(5)) }
+        precondition(fallback.translation(for: second) == "J'habite à Florence." && fallback.reviewTranslation == nil)
+        print("OK · saved playback, slow mode, cached and fallback phrase translations, stale responses and deletion")
     }
 
     private static func automaticTutor(_ catalog: Catalog, directory: URL) async throws {

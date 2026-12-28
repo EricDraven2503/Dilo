@@ -17,9 +17,11 @@ struct TranslationBatch: Identifiable, Sendable {
     let target: String
     let tutor: TutorKind
     let items: [Item]
+    let savedPhrases: Bool
     var canBridge: Bool { language != .english && target != "en" }
 
     init(_ dialog: Dialog, preferences: Preferences, includeReview: Bool) {
+        savedPhrases = false
         language = preferences.language
         target = preferences.target
         tutor = preferences.tutor
@@ -39,6 +41,14 @@ struct TranslationBatch: Identifiable, Sendable {
             missing.insert(Item(lineID: nil, source: note, context: []), at: min(1, missing.count))
         }
         items = missing
+    }
+
+    init(phrases: [Phrase], preferences: Preferences) {
+        savedPhrases = true
+        language = preferences.language
+        target = preferences.target
+        tutor = preferences.tutor
+        items = phrases.map { Item(lineID: $0.id, source: $0.text, context: []) }
     }
 
     func request(for item: Item, into destination: String? = nil) -> TutorRequest {

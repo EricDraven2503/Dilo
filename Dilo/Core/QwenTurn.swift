@@ -54,12 +54,14 @@ struct ConversationCoach: Sendable {
     private let recall: Bool
     private let correction: DialogueContext.Correction?
     private let tutor: TutorKind
+    private let qwenLesson: QwenLessonState?
     private let invitations: [String]
     let help: ExpressionTutor?
 
     init(_ request: TutorRequest, catalog: Catalog, tutor: TutorKind = .apple) {
         self.request = request
         self.tutor = tutor
+        qwenLesson = tutor == .qwen && request.lesson != nil ? QwenLessonState(request) : nil
         lesson = catalog.lesson(request.lesson)
         invitations = lesson.flatMap { catalog.vocabulary(request.language.id).invitations?[$0.id - 1] } ?? []
         let name = catalog.vocabulary(request.language.id).modelName
@@ -141,8 +143,9 @@ struct ConversationCoach: Sendable {
 
     private func direction(_ review: LessonReview?) -> String {
         guard let lesson else { return "" }
-        let plan = LessonPlan(lesson, request: request, review: review)
+        let plan = LessonPlan(lesson, request: request, review: review, qwen: qwenLesson)
         var instruction = plan.instruction(alreadyIntroduced: nameGiven)
+        if let qwenLesson, !qwenLesson.instruction.isEmpty { instruction += " " + qwenLesson.instruction }
         if let focus = plan.focus {
             return instruction + " Answer their latest point briefly, then ask this in character: " + invitation(for: focus)
         }
@@ -158,8 +161,12 @@ struct ConversationCoach: Sendable {
     private func pivot(_ review: LessonReview?, afterAnswer: Bool = false) -> String? {
         guard let lesson, !messages.isEmpty, !recall, afterAnswer || context.move != .answer,
               request.rephrase == nil else { return nil }
-        let plan = LessonPlan(lesson, request: request, review: review)
-        return plan.focus == nil ? plan.pivot(in: request.language) : nil
+        let plan = LessonPlan(lesson, request: request, review: review, qwen: qwenLesson)
+        guard plan.focus == nil else { return nil }
+        if let next = qwenLesson?.nextLine(lead: "", invitations: invitations, review: review ?? request.previous) {
+            return Wording.questionOnly(next) ?? next
+        }
+        return plan.pivot(in: request.language)
     }
 
     func prompt(after review: LessonReview? = nil) -> TutorPrompt {
@@ -283,6 +290,7 @@ struct ConversationCoach: Sendable {
         if request.shouldReview && request.originalTurns.count >= request.band.minimum {
             do { review = try await assess(using: generate) }
             catch { try Task.checkCancellation() }
+            if let qwenLesson, let assessed = review { review = qwenLesson.reconcile(assessed) }
         } else if request.shouldReview {
             // A transcript with too few distinct replies cannot earn a pass.
             review = LessonReview(evidence: request.previous?.evidence ?? [:],
@@ -292,21 +300,24 @@ struct ConversationCoach: Sendable {
         guard let lesson, end == nil, request.translateOnly == nil else {
             return try await generateTurn(review: review, end: end, using: generate)
         }
-        let plan = LessonPlan(lesson, request: request, review: review)
+        let plan = LessonPlan(lesson, request: request, review: review, qwen: qwenLesson)
         let focus = plan.focus
-        if let focus, messages.isEmpty, request.rephrase == nil {
+        if let focus, request.rephrase == nil, messages.isEmpty || qwenLesson?.nextObjective == focus + 1 {
             // Start in the right role, including when it is the learner who
             // must ask a question. No model round trip for a fixed opening.
-            return Reply(text: invitations[focus], objective: focus + 1)
+            return Reply(text: invitations[focus], review: review, objective: focus + 1)
         }
         let reply = try await generateTurn(review: review, end: nil, using: generate)
         guard let focus else {
             var followUp = reply
-            if request.rephrase == nil, let question = Wording.questionOnly(reply.text),
-               let index = QuestionCue.classify(question).objective(for: question, lesson: lesson),
-               (review ?? request.previous)?.evidence[index + 1] == nil,
-               matchesObjective(question, index: index, lesson: lesson) {
-                followUp.objective = index + 1
+            if request.rephrase == nil, let question = Wording.questionOnly(reply.text) {
+                let exact = qwenLesson == nil ? nil : invitations.firstIndex { reply.text.hasSuffix($0) }
+                let implied = QuestionCue.classify(question).objective(for: question, lesson: lesson)
+                if let index = exact ?? implied, (review ?? request.previous)?.evidence[index + 1] == nil,
+                   qwenLesson?.places[index + 1] == nil,
+                   exact != nil || matchesObjective(question, index: index, lesson: lesson) {
+                    followUp.objective = index + 1
+                }
             }
             return followUp
         }
@@ -410,6 +421,19 @@ struct ConversationCoach: Sendable {
                 let candidate = ordinary ? context.cleaned(body) : body
                 guard !candidate.isEmpty else { continue }
                 if ordinary, context.availability?.conflicts(with: candidate) == true { continue }
+                if ordinary, let qwenLesson, let ask = Wording.questionOnly(candidate),
+                   qwenLesson.repeatsLocation(ask, review: review ?? request.previous) {
+                    let prefix = candidate.range(of: ask).map {
+                        candidate[..<$0.lowerBound].trimmingCharacters(in: .whitespacesAndNewlines)
+                    } ?? ""
+                    let useful = !prefix.isEmpty && Self.readable(prefix, in: request.language.id) &&
+                        !Wording.repeats(prefix, in: past) && !Wording.emptyEcho(prefix, of: context.latest)
+                    if let line = qwenLesson.nextLine(lead: lead ?? (useful ? prefix : ""), invitations: invitations,
+                                                     review: review ?? request.previous) {
+                        return Reply(text: line, review: review)
+                    }
+                    continue
+                }
                 if ordinary, attempt == 0, !recall, context.mirrorsAgain(candidate),
                    let question = Wording.questionOnly(context.previous) {
                     reciprocalQuestion = question
@@ -451,6 +475,10 @@ struct ConversationCoach: Sendable {
                 if current.guided {
                     guard let question = Wording.questionOnly(line), !Wording.repeats(question, in: past) else {
                         if lead == nil && !Wording.directQuestion(line) { lead = line }
+                        if let lead, let qwenLesson, qwenLesson.answeringNeighbourQuestion,
+                           let next = qwenLesson.nextLine(lead: lead, invitations: invitations, review: review ?? request.previous) {
+                            return Reply(text: next, review: review)
+                        }
                         let oldQuestion = Wording.questionOnly(candidate)
                         if let lead, reciprocalQuestion != nil || oldQuestion.map({ Wording.repeats($0, in: past) || context.redundant($0) }) == true,
                            let newQuestion = pivot(review, afterAnswer: true),
@@ -502,7 +530,10 @@ struct ConversationCoach: Sendable {
             }
         }
         if needsRepair, current.guided, let lesson {
-            let plan = LessonPlan(lesson, request: request, review: review)
+            if let next = qwenLesson?.nextLine(lead: lead ?? "", invitations: invitations, review: review ?? request.previous) {
+                return Reply(text: next, review: review)
+            }
+            let plan = LessonPlan(lesson, request: request, review: review, qwen: qwenLesson)
             if let question = plan.repair(in: request.language, past: past, knowsName: nameGiven,
                                           alreadyAnswered: context.redundant) {
                 return Reply(text: (lead.map { $0 + " " } ?? "") + question, review: review)

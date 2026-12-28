@@ -74,6 +74,16 @@ Al limite il tentativo si chiude comunque. **Da ripetere** indica che manca alme
 
 Per collaudare **Presentarsi**, rispondi «My name is Luca», saluta il compagno e fagli una domanda pertinente. Segui le sue risposte. Prova anche a chiedere una riformulazione, uscire e rientrare, interrompere la generazione e passare dalla voce alla chat. La prima risposta da sola non può concludere la lezione.
 
+Con Qwen, se una verifica non restituisce un risultato leggibile, Dilo tiene conto degli obiettivi che hai già affrontato e continua la scena fino alla verifica successiva. Nella seconda lezione controlla anche le battute in cui hai indicato la città, il Paese e chiesto al vicino dove abita. Puoi dare città e Paese insieme. Se hai già fornito le tre informazioni, il dialogo può proseguire sul quartiere o su un incontro fino al primo controllo, dopo sei interventi distinti.
+
+## Ascolto e frasi salvate
+
+In modalità vocale la vista scorre fino ai controlli di ascolto quando arriva una risposta lunga o la sua traduzione. Tocca la tartaruga accanto all’altoparlante per ridurre del 25% la velocità impostata per il tuo livello. Se stai ascoltando, la frase ricomincia alla nuova velocità. La scelta rimane attiva anche al riavvio e vale per le frasi salvate.
+
+In **Frasi salvate** ogni riquadro indica la data e l’ora del salvataggio. Tocca l’altoparlante a destra per ascoltare la frase originale e toccalo di nuovo per interromperla. Scorri da destra verso sinistra per mostrare **Elimina** su fondo rosso dentro il riquadro. Una passata completa elimina direttamente la frase.
+
+Con **Traduzione automatica** attiva, Dilo traduce anche le frasi salvate che compaiono sullo schermo, nella lingua scelta in Impostazioni. La traduzione appare in grigio. Se manca, puoi usare **Riprova** sulla singola frase. Le traduzioni delle frasi salvate restano in memoria finché usi quella coppia di lingue o svuoti la cache.
+
 ## Traduzione automatica
 
 Dilo usa prima [Translation di Apple](https://developer.apple.com/documentation/translation/translationsession), indipendentemente dal tutor scelto. Quando attivi la traduzione, iOS può chiedere di scaricare le lingue della coppia. Per ottenere la traduzione di sistema conviene accettare. Una volta installate, le risorse restano gestite da iOS.

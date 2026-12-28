@@ -1,7 +1,7 @@
 import SwiftUI
 import Translation
 
-/// A session belongs to one visible Room and one batch. Never retain it across
+/// A session belongs to one visible screen and one batch. Never retain it across
 /// view updates or send it to a background translation task.
 struct SystemTranslation: View {
     let model: StudyModel
@@ -61,6 +61,7 @@ struct SystemTranslation: View {
                 }
                 for item in batch.items {
                     guard !Task.isCancelled, model.current(batch) else { return }
+                    guard model.missing(item, in: batch) else { continue }
                     do {
                         var input = item.source
                         if viaEnglish {

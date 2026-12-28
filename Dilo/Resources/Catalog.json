@@ -2519,7 +2519,8 @@
         "cue_duration": "Indica la durata",
         "cue_age": "Di’ l’età",
         "cue_opinion": "Esprimi il tuo punto di vista",
-        "cue_description": "Descrivi un aspetto concreto"
+        "cue_description": "Descrivi un aspetto concreto",
+        "slowPlayback": "Ascolto rallentato"
       },
       "titles": [
         "Presentarsi",
@@ -3243,7 +3244,8 @@
         "cue_duration": "Say how long it lasts",
         "cue_age": "Give the age",
         "cue_opinion": "Share your point of view",
-        "cue_description": "Describe a specific feature"
+        "cue_description": "Describe a specific feature",
+        "slowPlayback": "Slow playback"
       },
       "titles": [
         "First introductions",
@@ -3881,7 +3883,7 @@
           "What time do you do those things?"
         ],
         [
-        "We have small and large cups. What drink and size would you like?",
+          "We have small and large cups. What drink and size would you like?",
           "What would you like for a snack?",
           "Before you pay, what would you like to ask about the price?"
         ],
@@ -4469,7 +4471,8 @@
         "cue_duration": "Укажи длительность",
         "cue_age": "Назови возраст",
         "cue_opinion": "Выскажи своё мнение",
-        "cue_description": "Опиши конкретную деталь"
+        "cue_description": "Опиши конкретную деталь",
+        "slowPlayback": "Замедленное воспроизведение"
       },
       "titles": [
         "Знакомство",
@@ -5193,7 +5196,8 @@
         "cue_duration": "说明持续多长时间",
         "cue_age": "说出年龄",
         "cue_opinion": "说说你的看法",
-        "cue_description": "描述一个具体特点"
+        "cue_description": "描述一个具体特点",
+        "slowPlayback": "慢速播放"
       },
       "titles": [
         "自我介绍",
@@ -5917,7 +5921,8 @@
         "cue_duration": "講下要幾耐",
         "cue_age": "講出年齡",
         "cue_opinion": "講下你嘅睇法",
-        "cue_description": "描述一個具體特點"
+        "cue_description": "描述一個具體特點",
+        "slowPlayback": "慢速播放"
       },
       "titles": [
         "介紹自己",
@@ -6641,7 +6646,8 @@
         "cue_duration": "長さや期間を伝えよう",
         "cue_age": "年齢を伝えよう",
         "cue_opinion": "自分の意見を伝えよう",
-        "cue_description": "具体的な特徴を一つ説明しよう"
+        "cue_description": "具体的な特徴を一つ説明しよう",
+        "slowPlayback": "ゆっくり再生"
       },
       "titles": [
         "自己紹介",
@@ -7365,7 +7371,8 @@
         "cue_duration": "Indica la duración",
         "cue_age": "Di la edad",
         "cue_opinion": "Expresa tu opinión",
-        "cue_description": "Describe un rasgo concreto"
+        "cue_description": "Describe un rasgo concreto",
+        "slowPlayback": "Reproducción lenta"
       },
       "titles": [
         "Presentarse",
@@ -7587,7 +7594,8 @@
         "cue_duration": "Précise la durée",
         "cue_age": "Donne l’âge",
         "cue_opinion": "Donne ton avis",
-        "cue_description": "Décris un aspect précis"
+        "cue_description": "Décris un aspect précis",
+        "slowPlayback": "Lecture ralentie"
       },
       "titles": [
         "Se présenter",
@@ -7809,7 +7817,8 @@
         "cue_duration": "Gib die Dauer an",
         "cue_age": "Nenne das Alter",
         "cue_opinion": "Sag deine Meinung",
-        "cue_description": "Beschreibe ein konkretes Merkmal"
+        "cue_description": "Beschreibe ein konkretes Merkmal",
+        "slowPlayback": "Langsame Wiedergabe"
       },
       "titles": [
         "Sich vorstellen",
@@ -8031,7 +8040,8 @@
         "cue_duration": "Indica a duração",
         "cue_age": "Diz a idade",
         "cue_opinion": "Dá a tua opinião",
-        "cue_description": "Descreve uma característica concreta"
+        "cue_description": "Descreve uma característica concreta",
+        "slowPlayback": "Reprodução lenta"
       },
       "titles": [
         "Apresentações",
@@ -8253,7 +8263,8 @@
         "cue_duration": "Zeg hoe lang het duurt",
         "cue_age": "Noem de leeftijd",
         "cue_opinion": "Geef je mening",
-        "cue_description": "Beschrijf een specifiek kenmerk"
+        "cue_description": "Beschrijf een specifiek kenmerk",
+        "slowPlayback": "Langzaam afspelen"
       },
       "titles": [
         "Kennismaken",
@@ -8475,7 +8486,8 @@
         "cue_duration": "Podaj czas trwania",
         "cue_age": "Podaj wiek",
         "cue_opinion": "Wyraź swoją opinię",
-        "cue_description": "Opisz jedną konkretną cechę"
+        "cue_description": "Opisz jedną konkretną cechę",
+        "slowPlayback": "Wolne odtwarzanie"
       },
       "titles": [
         "Przedstawianie się",
@@ -8697,7 +8709,8 @@
         "cue_duration": "Укажи тривалість",
         "cue_age": "Назви вік",
         "cue_opinion": "Вислови свою думку",
-        "cue_description": "Опиши конкретну рису"
+        "cue_description": "Опиши конкретну рису",
+        "slowPlayback": "Уповільнене відтворення"
       },
       "titles": [
         "Знайомство",
@@ -8919,7 +8932,8 @@
         "cue_duration": "Precizează durata",
         "cue_age": "Spune vârsta",
         "cue_opinion": "Exprimă-ți opinia",
-        "cue_description": "Descrie o trăsătură concretă"
+        "cue_description": "Descrie o trăsătură concretă",
+        "slowPlayback": "Redare lentă"
       },
       "titles": [
         "Prezentări",
@@ -9141,7 +9155,8 @@
         "cue_duration": "Ange hur länge det varar",
         "cue_age": "Ange åldern",
         "cue_opinion": "Säg vad du tycker",
-        "cue_description": "Beskriv en särskild egenskap"
+        "cue_description": "Beskriv en särskild egenskap",
+        "slowPlayback": "Långsam uppspelning"
       },
       "titles": [
         "Presentera sig",
@@ -9363,7 +9378,8 @@
         "cue_duration": "Angiv varigheden",
         "cue_age": "Angiv alderen",
         "cue_opinion": "Sig, hvad du mener",
-        "cue_description": "Beskriv et konkret træk"
+        "cue_description": "Beskriv et konkret træk",
+        "slowPlayback": "Langsom afspilning"
       },
       "titles": [
         "Præsentation",
@@ -9585,7 +9601,8 @@
         "cue_duration": "Si hvor lenge det varer",
         "cue_age": "Oppgi alderen",
         "cue_opinion": "Si hva du mener",
-        "cue_description": "Beskriv et bestemt kjennetegn"
+        "cue_description": "Beskriv et bestemt kjennetegn",
+        "slowPlayback": "Sakte avspilling"
       },
       "titles": [
         "Presentasjon",
@@ -9807,7 +9824,8 @@
         "cue_duration": "Kerro kesto",
         "cue_age": "Kerro ikä",
         "cue_opinion": "Kerro mielipiteesi",
-        "cue_description": "Kuvaile yhtä tiettyä piirrettä"
+        "cue_description": "Kuvaile yhtä tiettyä piirrettä",
+        "slowPlayback": "Hidas toisto"
       },
       "titles": [
         "Esittäytyminen",
@@ -10029,7 +10047,8 @@
         "cue_duration": "Uveď dobu trvání",
         "cue_age": "Uveď věk",
         "cue_opinion": "Vyjádři svůj názor",
-        "cue_description": "Popiš konkrétní vlastnost"
+        "cue_description": "Popiš konkrétní vlastnost",
+        "slowPlayback": "Pomalé přehrávání"
       },
       "titles": [
         "Představení",
@@ -10251,7 +10270,8 @@
         "cue_duration": "Add meg az időtartamot",
         "cue_age": "Mondd meg az életkort",
         "cue_opinion": "Mondd el a véleményed",
-        "cue_description": "Írj le egy konkrét jellemzőt"
+        "cue_description": "Írj le egy konkrét jellemzőt",
+        "slowPlayback": "Lassított lejátszás"
       },
       "titles": [
         "Bemutatkozás",
@@ -10473,7 +10493,8 @@
         "cue_duration": "Ανάφερε τη διάρκεια",
         "cue_age": "Πες την ηλικία",
         "cue_opinion": "Πες τη γνώμη σου",
-        "cue_description": "Περίγραψε ένα συγκεκριμένο χαρακτηριστικό"
+        "cue_description": "Περίγραψε ένα συγκεκριμένο χαρακτηριστικό",
+        "slowPlayback": "Αργή αναπαραγωγή"
       },
       "titles": [
         "Συστάσεις",
@@ -10695,7 +10716,8 @@
         "cue_duration": "Süreyi belirt",
         "cue_age": "Yaşı belirt",
         "cue_opinion": "Görüşünü açıkla",
-        "cue_description": "Belirli bir özelliği tarif et"
+        "cue_description": "Belirli bir özelliği tarif et",
+        "slowPlayback": "Yavaş oynatma"
       },
       "titles": [
         "Tanışma",

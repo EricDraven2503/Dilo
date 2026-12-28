@@ -88,6 +88,12 @@ final class StudyModel: ObservableObject {
     private var pending: Task<Void, Never>?
     private var translationTask: Task<Void, Never>?
     @Published private(set) var translationBatch: TranslationBatch?
+    @Published private(set) var phraseTranslations: [UUID: String] = [:]
+    @Published private(set) var phraseFailures = Set<UUID>()
+    @Published private(set) var phraseAudioFailed: UUID?
+    private var visiblePhrases = Set<UUID>()
+    private var showingPhrases = false
+    private var phraseTarget: String?
     @Published private(set) var reviewTranslation: String?
     private var reviewTarget: String?
     private var declinedPairs = Set<String>()
@@ -203,6 +209,9 @@ final class StudyModel: ObservableObject {
         panel = nil
         guard language != to else { return }
         interrupt()
+        resetPhraseCache()
+        showingPhrases = false
+        visiblePhrases.removeAll()
         keepCurrent()
         library.preferences.language = to
         dialog = chats.recent(to, catalog: catalog)
@@ -263,10 +272,36 @@ final class StudyModel: ObservableObject {
         guard foreground, panel == nil, settings.voice, !voice.recording, !busy,
               let line = dialog.lines.last, !line.user else { return }
         if voice.phase == .speaking { voice.cancel(); return }
-        let started = voice.speak(line, in: language, band: currentBand) { [weak self] in
+        let started = voice.speak(line, in: language, band: currentBand, slow: settings.slowPlayback) { [weak self] in
             self?.issue = .speech
         }
         if !started { issue = .speech }
+    }
+    func toggleSlowPlayback() {
+        library.preferences.slowPlayback.toggle()
+        if voice.phase == .speaking, panel == nil {
+            voice.cancel()
+            replay()
+        }
+    }
+    func playPhrase(_ phrase: Phrase) {
+        guard foreground, showingPhrases, book.phrases.contains(phrase) else { return }
+        if voice.speakingPhraseID == phrase.id { voice.cancel(); return }
+        phraseAudioFailed = nil
+        let line = Line(user: true, text: phrase.text)
+        let started = voice.speak(line, in: language, band: book.level, slow: settings.slowPlayback,
+                                  phraseID: phrase.id) { [weak self] in
+            self?.phraseAudioFailed = phrase.id
+        }
+        if !started { phraseAudioFailed = phrase.id }
+    }
+    func deletePhrase(_ phrase: Phrase) {
+        if voice.speakingPhraseID == phrase.id { voice.cancel() }
+        if phraseAudioFailed == phrase.id { phraseAudioFailed = nil }
+        phraseTranslations[phrase.id] = nil
+        phraseFailures.remove(phrase.id)
+        visiblePhrases.remove(phrase.id)
+        library.deletePhrase(phrase.id, for: language)
     }
     func send(_ text: String) {
         let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -384,6 +419,54 @@ final class StudyModel: ObservableObject {
         return settings.target == language.id ? line.text : line.translated(into: destination)
     }
 
+    func translation(for phrase: Phrase) -> String? {
+        guard settings.translating, phraseTarget == settings.target, settings.target != language.id else { return nil }
+        return phraseTranslations[phrase.id]
+    }
+
+    func displayPhrases(_ visible: Bool) {
+        guard showingPhrases != visible else { return }
+        showingPhrases = visible
+        if !visible && voice.speakingPhraseID != nil { voice.cancel() }
+        phraseAudioFailed = nil
+        phraseFailures.removeAll()
+        refreshTranslations()
+    }
+
+    func phraseVisibility(_ id: UUID, visible: Bool) {
+        if visible {
+            visiblePhrases.insert(id)
+            requestPhraseTranslations()
+        } else { visiblePhrases.remove(id) }
+    }
+
+    func retryPhrase(_ id: UUID) {
+        phraseFailures.remove(id)
+        declinedPairs.remove(language.id + "/" + settings.target)
+        requestPhraseTranslations()
+    }
+
+    private func resetPhraseCache() {
+        phraseTarget = settings.target
+        phraseTranslations.removeAll()
+        phraseFailures.removeAll()
+    }
+
+    // Only translate rows requested by the visible library. Keep one session
+    // at a time, picking up newly visible rows when the current batch ends.
+    private func requestPhraseTranslations() {
+        guard showingPhrases, settings.translating, !busy, !suspended,
+              translationBatch == nil, settings.target != language.id else { return }
+        if settings.target != phraseTarget { resetPhraseCache() }
+        let rows = book.phrases.filter {
+            visiblePhrases.contains($0.id) && phraseTranslations[$0.id] == nil && !phraseFailures.contains($0.id)
+        }
+        guard !rows.isEmpty else { return }
+        let batch = TranslationBatch(phrases: rows, preferences: settings)
+        translationBatch = batch
+        if !useSystemTranslation { finishSystemTranslation(batch) }
+    }
+
     private func cancelTranslations() {
         translationTask?.cancel()
         translationTask = nil
@@ -392,11 +475,13 @@ final class StudyModel: ObservableObject {
 
     func refreshTranslations() {
         cancelTranslations()
+        if phraseTarget != settings.target { resetPhraseCache() }
         if reviewTarget != settings.target || !settings.translating {
             reviewTranslation = nil
             reviewTarget = settings.target
         }
-        guard settings.translating, !busy, !needsReply, settings.target != language.id else { return }
+        if showingPhrases { requestPhraseTranslations(); return }
+        guard settings.translating, !busy, !needsReply, !suspended, settings.target != language.id else { return }
         let batch = TranslationBatch(dialog, preferences: settings, includeReview: reviewTranslation == nil)
         guard !batch.items.isEmpty else { return }
         translationBatch = batch
@@ -405,7 +490,7 @@ final class StudyModel: ObservableObject {
 
     func current(_ batch: TranslationBatch) -> Bool {
         translationBatch?.id == batch.id && settings.translating && settings.target == batch.target &&
-            language == batch.language && settings.tutor == batch.tutor
+            language == batch.language && settings.tutor == batch.tutor && showingPhrases == batch.savedPhrases
     }
 
     func canRequestDownload(_ batch: TranslationBatch) -> Bool {
@@ -419,17 +504,24 @@ final class StudyModel: ObservableObject {
         return TranslationQuality.cleaned(reply.translation, source: item.source, target: "en")
     }
 
-    private func missing(_ item: TranslationBatch.Item, target: String) -> Bool {
+    func missing(_ item: TranslationBatch.Item, in batch: TranslationBatch) -> Bool {
         guard let id = item.lineID else { return reviewTranslation == nil }
+        if batch.savedPhrases {
+            return visiblePhrases.contains(id) && phraseTranslations[id] == nil &&
+                book.phrases.contains { $0.id == id && $0.text == item.source }
+        }
         guard let line = dialog.lines.first(where: { $0.id == id && $0.text == item.source }) else { return false }
-        return line.translations[target] == nil
+        return line.translations[batch.target] == nil
     }
 
     @discardableResult
     func receiveTranslation(_ text: String, for item: TranslationBatch.Item, batch: TranslationBatch) -> Bool {
         guard current(batch), let translated = TranslationQuality.cleaned(text, source: item.source,
                                                                          target: batch.target) else { return false }
-        if let id = item.lineID {
+        if batch.savedPhrases {
+            guard let id = item.lineID, book.phrases.contains(where: { $0.id == id && $0.text == item.source }) else { return false }
+            phraseTranslations[id] = translated
+        } else if let id = item.lineID {
             guard let index = dialog.lines.firstIndex(where: { $0.id == id && $0.text == item.source }) else { return false }
             dialog.lines[index].translations[batch.target] = translated
         } else if dialog.review?.feedback == item.source {
@@ -444,24 +536,34 @@ final class StudyModel: ObservableObject {
     func finishSystemTranslation(_ batch: TranslationBatch, downloadUnavailable: Bool = false) {
         guard current(batch) else { return }
         if downloadUnavailable { declinedPairs.insert(batch.language.id + "/" + batch.target) }
-        let pending = batch.items.filter { missing($0, target: batch.target) }
-        guard !pending.isEmpty else { translationBatch = nil; return }
+        let pending = batch.items.filter { missing($0, in: batch) }
+        guard !pending.isEmpty else { endTranslation(batch); return }
         translationTask = Task { [weak self, answer] in
-            var failed = false
             for item in pending {
                 guard !Task.isCancelled, self?.current(batch) == true else { return }
+                guard self?.missing(item, in: batch) == true else { continue }
                 do {
                     let result = try await answer(batch.request(for: item), batch.tutor)
                     guard !Task.isCancelled, let self, self.current(batch) else { return }
-                    if !self.receiveTranslation(result.translation, for: item, batch: batch) { failed = true }
+                    self.receiveTranslation(result.translation, for: item, batch: batch)
                 } catch {
                     guard !Task.isCancelled else { return }
-                    failed = true
                 }
             }
             guard let self, self.current(batch) else { return }
-            self.translationBatch = nil
-            if failed && self.issue == nil { self.issue = .translationFailed }
+            self.endTranslation(batch)
+        }
+    }
+
+    private func endTranslation(_ batch: TranslationBatch) {
+        let missingItems = batch.items.filter { missing($0, in: batch) }
+        translationBatch = nil
+        translationTask = nil
+        if batch.savedPhrases {
+            phraseFailures.formUnion(missingItems.compactMap(\.lineID))
+            requestPhraseTranslations()
+        } else if !missingItems.isEmpty && issue == nil {
+            issue = .translationFailed
         }
     }
 
@@ -478,6 +580,7 @@ final class StudyModel: ObservableObject {
     }
     func clearCache() {
         cancelTranslations()
+        resetPhraseCache()
         reviewTranslation = nil
         URLCache.shared.removeAllCachedResponses()
         Romanization.reset()

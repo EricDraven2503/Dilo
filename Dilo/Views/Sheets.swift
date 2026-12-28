@@ -139,27 +139,143 @@ struct LibraryView: View {
             .overlay(RoundedRectangle(cornerRadius: 19).strokeBorder(color.opacity(0.32)))
         }.buttonStyle(Press()).accessibilityValue(Text(w[done ? "done" : "todo"]))
     }
-    @ViewBuilder private var phrases: some View {
-        if model.book.phrases.isEmpty {
-            ContentUnavailableView(w["empty"], systemImage: "bookmark", description: Text(w["hintSave"]))
-        } else {
-            List {
-                ForEach(model.book.phrases) { phrase in
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(phrase.text).foregroundStyle(Color.white).textSelection(.enabled)
-                        if let reading = Romanization.reading(phrase.text, code: model.language.id) {
-                            Text(reading).foregroundStyle(Color.white).textSelection(.enabled)
+    private var phrases: some View {
+        SavedPhrases(model: model, voice: model.voice, visible: !showingCourse)
+    }
+}
+
+private struct SavedPhrases: View {
+    @ObservedObject var model: StudyModel
+    @ObservedObject var voice: Voice
+    let visible: Bool
+    @State private var revealed: UUID?
+    private var w: Vocabulary { model.words }
+
+    var body: some View {
+        Group {
+            if model.book.phrases.isEmpty {
+                ContentUnavailableView(w["empty"], systemImage: "bookmark", description: Text(w["hintSave"]))
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 10) {
+                        ForEach(model.book.phrases) { phrase in
+                            SavedPhraseRow(model: model, phrase: phrase, playing: voice.speakingPhraseID == phrase.id,
+                                           revealed: $revealed)
+                                .onAppear { model.phraseVisibility(phrase.id, visible: true) }
+                                .onDisappear { model.phraseVisibility(phrase.id, visible: false) }
                         }
-                        Text(phrase.created, format: .dateTime.day().month(.wide).year())
-                            .font(.caption).foregroundStyle(Color.muted)
-                    }.padding(.vertical, 6).listRowBackground(Color.surface)
-                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                        Button(role: .destructive) {
-                            model.library.deletePhrase(phrase.id, for: model.language)
-                        } label: { Label(w["delete"], systemImage: "trash") }
-                    }
+                    }.padding(.horizontal, 18).padding(.bottom, 24)
                 }
-            }.scrollContentBackground(.hidden)
+            }
+        }
+        .background {
+            if visible, let batch = model.translationBatch, batch.savedPhrases {
+                SystemTranslation(model: model, batch: batch).id(batch.id)
+            }
+        }
+        .onChange(of: visible, initial: true) { _, shown in
+            revealed = nil
+            model.displayPhrases(shown)
+        }
+        .onDisappear { model.displayPhrases(false) }
+    }
+}
+
+private struct SavedPhraseRow: View {
+    @ObservedObject var model: StudyModel
+    let phrase: Phrase
+    let playing: Bool
+    @Binding var revealed: UUID?
+    @GestureState private var drag: CGFloat = 0
+    @State private var width: CGFloat = 0
+    @ScaledMetric(relativeTo: .body) private var actionWidth: CGFloat = 106
+    private var w: Vocabulary { model.words }
+    private var open: Bool { revealed == phrase.id }
+    private var revealWidth: CGFloat { min(actionWidth, width * 0.55) }
+    private var distance: CGFloat { min(width, max(0, (open ? revealWidth : 0) - drag)) }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(phrase.text).foregroundStyle(Color.white).textSelection(.enabled)
+                if let reading = Romanization.reading(phrase.text, code: model.language.id) {
+                    Text(reading).foregroundStyle(Color.white).textSelection(.enabled)
+                }
+                translation
+                Text(phrase.created, format: .dateTime.day().month(.wide).year().hour().minute()
+                    .locale(Locale(identifier: w.id)))
+                    .font(.caption.monospacedDigit()).foregroundStyle(Color.muted)
+                if model.phraseAudioFailed == phrase.id {
+                    Text(w["speech"]).font(.caption).foregroundStyle(Color.muted)
+                }
+            }.frame(maxWidth: .infinity, alignment: .leading)
+            RoundButton(symbol: playing ? "stop.fill" : "speaker.wave.2", label: w[playing ? "stop" : "listen"],
+                        size: 44, active: playing) {
+                revealed = nil
+                model.playPhrase(phrase)
+            }.accessibilityHint(Text(phrase.text))
+        }
+        .padding(.vertical, 14).padding(.leading, 16).padding(.trailing, 12)
+        .background(Color.surface)
+        .contentShape(Rectangle())
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .onTapGesture { if revealed != nil { revealed = nil } }
+        .simultaneousGesture(swipe)
+        .offset(x: -distance)
+        .background(alignment: .trailing) {
+            if distance > 0 {
+                Button(role: .destructive, action: remove) {
+                    Text(w["delete"]).font(.body.weight(.semibold)).foregroundStyle(Color.white)
+                        .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
+                        .frame(width: max(revealWidth, distance)).frame(maxHeight: .infinity)
+                        .background(Color.red).contentShape(Rectangle())
+                }.buttonStyle(.plain).accessibilityHidden(!open)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .animation(.easeOut(duration: 0.18), value: open)
+        .accessibilityAction(named: Text(w["delete"])) { remove() }
+    }
+
+    @ViewBuilder private var translation: some View {
+        if model.settings.translating && model.settings.target != model.language.id {
+            if let text = model.translation(for: phrase) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(text)
+                    if let reading = Romanization.reading(text, code: model.settings.target) { Text(reading) }
+                }.font(.subheadline).foregroundStyle(Color.muted).textSelection(.enabled)
+            } else if model.phraseFailures.contains(phrase.id) {
+                Button { model.retryPhrase(phrase.id) } label: {
+                    Label(w["retry"], systemImage: "arrow.clockwise").font(.footnote)
+                }.buttonStyle(.plain).accessibilityHint(Text(w["translationFailed"]))
+            } else {
+                ProgressView().controlSize(.small).accessibilityLabel(Text(w["translation"]))
+            }
+        }
+    }
+
+    // Draw the action within the card on all supported iOS versions, including
+    // systems that render native swipe actions as detached circular controls.
+    private var swipe: some Gesture {
+        DragGesture(minimumDistance: 18, coordinateSpace: .global)
+            .updating($drag) { value, state, _ in
+                let delta = value.translation
+                guard abs(delta.width) > abs(delta.height) * 1.4 else { return }
+                state = delta.width
+            }
+            .onEnded { value in
+                let delta = value.translation
+                guard width > 0, abs(delta.width) > abs(delta.height) * 1.4 else { return }
+                if -delta.width > width * 0.72 { remove() }
+                else if delta.width < -revealWidth * 0.30 { revealed = phrase.id }
+                else if delta.width > 0 { revealed = nil }
+            }
+    }
+
+    private func remove() {
+        withAnimation(.easeOut(duration: 0.2)) {
+            revealed = nil
+            model.deletePhrase(phrase)
         }
     }
 }

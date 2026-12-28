@@ -59,7 +59,7 @@ struct Room: View {
         }
         .background(Color.ink.ignoresSafeArea())
         .background {
-            if let batch = model.translationBatch {
+            if let batch = model.translationBatch, !batch.savedPhrases {
                 SystemTranslation(model: model, batch: batch).id(batch.id)
             }
         }
@@ -178,47 +178,70 @@ struct Room: View {
         }.padding(.horizontal, 18)
     }
 
+    private struct PlaybackPosition: Equatable {
+        let line: UUID
+        let size: CGSize
+        let translation: String?
+    }
+
+    private var playbackControls: some View {
+        HStack(spacing: 12) {
+            RoundButton(symbol: voice.phase == .speaking ? "stop.fill" : "speaker.wave.2",
+                        label: w[voice.phase == .speaking ? "stop" : "listen"], size: 44) { model.replay() }
+            RoundButton(symbol: "tortoise.fill", label: w["slowPlayback"], size: 44,
+                        active: model.settings.slowPlayback) { model.toggleSlowPlayback() }
+                .accessibilityAddTraits(model.settings.slowPlayback ? .isSelected : [])
+        }.disabled(model.busy)
+    }
+
     private func listener(compact: Bool) -> some View {
         GeometryReader { geo in
-            ScrollView {
-                VStack(spacing: 10) {
-                    Spacer(minLength: 0)
-                    AudioWave(history: voice.history,
-                              running: (voice.phase == .listening || voice.phase == .speaking) && model.foreground && model.panel == nil,
-                              label: w[recording || voice.phase == .speaking ? "stop" : "listen"]) {
-                        if voice.phase == .listening { voice.stopListening() }
-                        else if !recording { model.replay() }
-                    }
-                    .disabled(model.busy || voice.phase == .permission || voice.phase == .finishing ||
-                              (!recording && model.dialog.lines.last?.user != false))
-                    .frame(height: max(68, min(208, geo.size.height * 0.46)))
-                    if recording {
-                        if voice.partial.isEmpty {
-                            Text(w["listening"]).font(.title3.weight(.medium))
-                        } else {
-                            spokenPhrase(voice.partial, translation: nil, code: voice.listeningCode)
+            ScrollViewReader { reader in
+                ScrollView {
+                    VStack(spacing: 10) {
+                        Spacer(minLength: 0)
+                        AudioWave(history: voice.history,
+                                  running: (voice.phase == .listening || voice.phase == .speaking) && model.foreground && model.panel == nil,
+                                  label: w[recording || voice.phase == .speaking ? "stop" : "listen"]) {
+                            if voice.phase == .listening { voice.stopListening() }
+                            else if !recording { model.replay() }
                         }
-                    } else if let line = model.dialog.lines.last, line.user {
-                        spokenPhrase(line.text, translation: nil, code: line.helpLanguage)
-                    } else if let line = model.dialog.lastTutor {
-                        ForEach(line.parts(in: model.language)) { part in
-                            spokenPhrase(part.text, translation: model.translation(for: line), code: part.code)
+                        .disabled(model.busy || voice.phase == .permission || voice.phase == .finishing ||
+                                  (!recording && model.dialog.lines.last?.user != false))
+                        .frame(height: max(68, min(208, geo.size.height * 0.46)))
+                        if recording {
+                            if voice.partial.isEmpty {
+                                Text(w["listening"]).font(.title3.weight(.medium))
+                            } else {
+                                spokenPhrase(voice.partial, translation: nil, code: voice.listeningCode)
+                            }
+                        } else if let line = model.dialog.lines.last, line.user {
+                            spokenPhrase(line.text, translation: nil, code: line.helpLanguage)
+                        } else if let line = model.dialog.lastTutor {
+                            ForEach(line.parts(in: model.language)) { part in
+                                spokenPhrase(part.text, translation: model.translation(for: line), code: part.code)
+                            }
+                            playbackControls
+                                .id("voice-playback")
+                                .task(id: PlaybackPosition(line: line.id, size: geo.size,
+                                                           translation: model.translation(for: line))) {
+                                    // Wait for text, romanization and late translations to be laid out.
+                                    await Task.yield()
+                                    guard !Task.isCancelled else { return }
+                                    reader.scrollTo("voice-playback", anchor: .bottom)
+                                }
+                        } else if !model.busy && !model.needsReply {
+                            Text(w["tap"]).font(.title3).foregroundStyle(Color.muted)
                         }
-                        Button { model.replay() } label: {
-                            Image(systemName: voice.phase == .speaking ? "stop.fill" : "speaker.wave.2")
-                                .font(.system(size: 17, weight: .medium)).foregroundStyle(Color.muted)
-                                .frame(width: 44, height: 44).contentShape(Circle())
-                        }.buttonStyle(Press()).disabled(model.busy)
-                            .accessibilityLabel(Text(w[voice.phase == .speaking ? "stop" : "listen"]))
-                    } else if !model.busy && !model.needsReply {
-                        Text(w["tap"]).font(.title3).foregroundStyle(Color.muted)
+                        reviewNote
+                        Spacer(minLength: 0)
                     }
-                    reviewNote
-                    Spacer(minLength: 0)
+                    .multilineTextAlignment(.center)
+                    .frame(width: geo.size.width).frame(minHeight: geo.size.height)
                 }
-                .multilineTextAlignment(.center)
-                .frame(width: geo.size.width).frame(minHeight: geo.size.height)
-            }.scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize)
+                .defaultScrollAnchor(model.dialog.finished || recording ? nil : .bottom)
+                .scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize)
+            }
         }.frame(maxHeight: .infinity)
     }
 

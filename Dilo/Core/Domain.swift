@@ -40,6 +40,10 @@ enum Band: String, CaseIterable, Codable, Identifiable, Sendable {
     var index: Int { Self.allCases.firstIndex(of: self) ?? 0 }
     var minimum: Int { [6, 8, 12, 16, 20][index] }
     var maximum: Int { [10, 14, 18, 24, 30][index] }
+    func playbackRate(slow: Bool) -> Float {
+        let normal: Float = [0.42, 0.44, 0.46, 0.48, 0.50][index]
+        return slow ? normal * 0.75 : normal
+    }
     func reviews(at count: Int) -> Bool {
         count == minimum || count == (minimum + maximum) / 2 || count >= maximum
     }
@@ -113,6 +117,12 @@ struct Preferences: Codable, Equatable {
     var translating = false
     var interface = "it"
     var target = "it"
+    // Missing in existing libraries. Keep normal playback until explicitly changed.
+    private var slowerSpeech: Bool?
+    var slowPlayback: Bool {
+        get { slowerSpeech ?? false }
+        set { slowerSpeech = newValue }
+    }
     // Optional for Library-v1 files created before on-device tutor selection.
     private var selection: TutorKind?
     var tutor: TutorKind {

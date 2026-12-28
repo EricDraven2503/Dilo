@@ -13,7 +13,7 @@ struct LessonPlan {
     private let choseSeat: Bool
     private let lastSkill: String?
 
-    init(_ lesson: Lesson, request: TutorRequest, review: LessonReview?) {
+    init(_ lesson: Lesson, request: TutorRequest, review: LessonReview?, qwen: QwenLessonState? = nil) {
         self.lesson = lesson
         let n = request.turns
         turns = n
@@ -30,7 +30,9 @@ struct LessonPlan {
         let unsure = Wording.requestsSupport(last) || (!last.isEmpty && !request.originalTurns.contains(n))
         let graded = review ?? request.previous
         let gaveName = lesson.id == 1 && Wording.introduced(in: request.messages)
-        let remaining = lesson.steps.indices.filter { graded?.evidence[$0 + 1] == nil }
+        let remaining = lesson.steps.indices.filter {
+            graded?.evidence[$0 + 1] == nil && qwen?.places[$0 + 1] == nil
+        }
         // Only an invitation that actually reached the learner occupies a slot.
         // Never infer mastery from the topic of an unrelated follow-up.
         let questionsByTurn = request.messages.filter { $0.role == "assistant" }
@@ -59,7 +61,12 @@ struct LessonPlan {
             // A review can leave one, two or three skills unverified. Revisit
             // the least recently offered first, even across the next review.
             let recent = questionsByTurn.dropFirst(minimum).compactMap(\.objective)
-            let gaps = graded == nil ? remaining.filter { !spontaneous.contains($0) } : remaining
+            var gaps = graded == nil ? remaining.filter { !spontaneous.contains($0) } : remaining
+            // No readable assessment is not a finding that all three skills
+            // failed. Continue the scene until the next checkpoint.
+            if let qwen, graded == nil || graded?.evidence.isEmpty == true && graded?.independent == false {
+                gaps.removeAll { qwen.attempted.contains($0 + 1) }
+            }
             let oldest = gaps.min { (recent.lastIndex(of: $0 + 1) ?? -1) < (recent.lastIndex(of: $1 + 1) ?? -1) }
             if let oldest, lastOffer != oldest + 1 || unsure,
                request.shouldReview || !recent.contains(oldest + 1) || unsure {
@@ -67,6 +74,8 @@ struct LessonPlan {
             } else {
                 focus = nil
             }
+        } else if let next = qwen?.nextObjective, pending.contains(next - 1) {
+            focus = next - 1
         } else if unsure, !urgent, let lastOffer, remaining.contains(lastOffer - 1),
                   questionsByTurn.dropLast().last?.objective != lastOffer {
             focus = lastOffer - 1

@@ -45,6 +45,7 @@ enum ConversationTests {
         precondition(Set(catalog.lessons.map(\.scene)).count == 100)
         try await guidance(catalog)
         try await objectiveAlignment(catalog)
+        try await qwenNeighbour(catalog)
         try contextualSuggestions(catalog)
         try await continuingLesson(catalog)
         try await adaptiveDialogue(catalog)
@@ -254,6 +255,78 @@ enum ConversationTests {
             precondition(d.outcome == .passed && d.review?.evidence == [1: 1, 2: 3, 3: 7])
         }
         print("OK · 1500 delivered invitations, matching hints, missed objectives, cafe recovery and verified pass on both coach paths")
+    }
+
+    static func qwenNeighbour(_ catalog: Catalog) async throws {
+        let lesson = catalog.lessons[1]
+        let it = catalog.vocabulary("it")
+        var d = Dialog(lesson: lesson)
+        let answers = ["I live in Florence.", "It's in Italy.", "Where do you live?",
+                       "I live near a school.", "The shops are nice.", "Let's meet at the park."]
+        let generated = ["", "Where do you live?", "Which city in Italy do you live in?",
+                         "I live near the park. What city do you live in?", "Where is Italy located?",
+                         "Where shall we meet?", "See you later!"]
+        for n in 0...6 {
+            let r = d.request(language: .english, level: .a1, translateTo: nil)
+            let coach = ConversationCoach(r, catalog: catalog, tutor: .qwen)
+            if n == 6 {
+                for broken in ["not JSON", #"{"a":"","b":"","c":"","levelMet":false,"independent":false}"#] {
+                    let attempt = try await coach.respond { p in
+                        p.kind == .review ? broken : "Which city do you live in?"
+                    }
+                    precondition(attempt.objective == nil && !attempt.text.contains("city"))
+                    precondition(r.result(for: attempt.review) == nil)
+                }
+            }
+            let reply = try await coach.respond { p in
+                if p.kind == .review {
+                    // The CPU reproduction cited the meeting point for the question.
+                    // Also omit the city to check that the first goal isn't restarted.
+                    return #"{"a":"","b":"It's in Italy.","c":"Let's meet at the park.","levelMet":true,"independent":true}"#
+                }
+                return generated[n]
+            }
+            precondition(d.append(reply, to: r))
+            if n < 3 {
+                precondition(d.activeObjective == n + 1 && d.suggestion(in: it) == it.objectives![1][n], "\(n): \(reply.text)")
+            } else {
+                precondition(d.activeObjective == nil && !reply.text.contains("city") && !reply.text.contains("Italy"))
+            }
+            if n == 3 { precondition(reply.text.hasPrefix("I live near the park.")) }
+            if n < 6 { precondition(!d.finished && d.addUser(answers[n], interface: "it")) }
+        }
+        precondition(d.outcome == .passed && d.review?.evidence == [1: 1, 2: 2, 3: 3])
+        for (language, city, country, question) in [
+            (Language.english, "Florence", "Italy", "Where do you live?"),
+            (.russian, "Я живу в Москве.", "В России.", "А где ты живёшь?"),
+            (.mandarin, "我住在上海。", "中国。", "你住在哪里？"),
+            (.cantonese, "我住喺廣州。", "中國。", "你住喺邊度呀？"),
+            (.japanese, "東京に住んでいます。", "日本です。", "どこに住んでいますか？")
+        ] {
+            var sample = Dialog(lesson: lesson)
+            for (i, answer) in [city, country, question].enumerated() {
+                sample.lines.append(Line(user: false, text: catalog.vocabulary(language.id).invitations![1][i], objective: i+1))
+                sample.addUser(answer, interface: "it")
+            }
+            let r = sample.request(language: language, level: .a1, translateTo: nil)
+            let state = QwenLessonState(r)
+            precondition(state.places == [1: 1, 2: 2, 3: 3], "\(language) \(state.places)")
+            precondition(!r.shouldReview && r.result(for: pass) == nil)
+        }
+        var early = Dialog(lesson: lesson)
+        early.lines = [Line(user: false, text: "Which city do you live in?", objective: 1)]
+        early.addUser("I live in Florence, Italy. And you?", interface: "it")
+        let both = early.request(language: .english, level: .a1, translateTo: nil)
+        precondition(QwenLessonState(both).places == [1: 1, 2: 1, 3: 1])
+        var unsupported = both
+        unsupported.messages[1] = Message(role: "user", text: "I don't know.")
+        precondition(QwenLessonState(unsupported).places.isEmpty)
+        unsupported.messages[1] = Message(role: "user", text: "Let's meet at the park.")
+        let empty = QwenLessonState(unsupported)
+        precondition(empty.places.isEmpty)
+        let fabricated = LessonReview(evidence: [3: 1], levelMet: true, independent: true, feedback: "")
+        precondition(empty.reconcile(fabricated).evidence.isEmpty)
+        print("OK · Qwen neighbourhood: five languages, duplicate city, merged facts, invalid grades and misattributed citations")
     }
 
     static func continuingLesson(_ catalog: Catalog) async throws {
