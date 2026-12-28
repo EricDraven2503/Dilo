@@ -20,6 +20,7 @@ final class Voice: ObservableObject {
     @Published private(set) var speakingPhraseID: UUID?
     @Published private(set) var partial = ""
     private(set) var listeningCode = ""
+    private(set) var listeningForTranslation = false
     var recording: Bool { phase == .listening || phase == .finishing || phase == .permission }
 
     @Published private(set) var history = AudioHistory()
@@ -37,9 +38,10 @@ final class Voice: ObservableObject {
     private var silenceTimer: Task<Void, Never>?
     private var durationTimer: Task<Void, Never>?
 
-    func listen(in language: String, completion: @escaping (Result<String, TutorIssue>) -> Void) {
+    func listen(in language: String, forTranslation: Bool, completion: @escaping (Result<String, TutorIssue>) -> Void) {
         cancel()
         listeningCode = language
+        listeningForTranslation = forTranslation
         onResult = completion
         let ticket = requestID
         phase = .permission
@@ -143,6 +145,7 @@ final class Voice: ObservableObject {
         silenceTimer?.cancel()
         durationTimer?.cancel()
         onResult = nil
+        listeningForTranslation = false
         stopInput()
         recognition?.cancel()
         recognition = nil

@@ -12,13 +12,32 @@ extension URL {
 @MainActor final class Voice {
     enum Phase { case ready, listening, speaking }
     var phase = Phase.ready
-    var recording = false
+    var recording: Bool { phase == .listening }
+    var listeningCode = ""
+    var listeningForTranslation = false
+    var transcript = ""
+    private var recognition: ((Result<String, TutorIssue>) -> Void)?
     var speakingPhraseID: UUID?
     var playbackSpeed: PlaybackSpeed = .normal
     var played: [(String, Language, PlaybackSpeed)] = []
-    func cancel() { speakingPhraseID = nil; phase = .ready }
-    func stopListening() {}
-    func listen(in language: String, completion: @escaping (Result<String, TutorIssue>) -> Void) {}
+    func cancel() {
+        recognition = nil
+        listeningForTranslation = false
+        speakingPhraseID = nil
+        phase = .ready
+    }
+    func stopListening() {
+        let callback = recognition
+        cancel()
+        callback?(.success(transcript))
+    }
+    func listen(in language: String, forTranslation: Bool, completion: @escaping (Result<String, TutorIssue>) -> Void) {
+        cancel()
+        listeningForTranslation = forTranslation
+        listeningCode = language
+        recognition = completion
+        phase = .listening
+    }
     func speak(_ text: Line, in language: Language, band: Band, speed: PlaybackSpeed,
                phraseID: UUID? = nil, onFailure: @escaping () -> Void) -> Bool {
         playbackSpeed = speed
@@ -80,6 +99,7 @@ private actor FakeProvider {
         defer { try? FileManager.default.removeItem(at: root) }
         try await automaticTutor(catalog, directory: root.appendingPathComponent("Automatic"))
         try await savedPhrases(catalog, directory: root.appendingPathComponent("Phrases"))
+        try await StudyInputTests.run(catalog, directory: root.appendingPathComponent("Input"))
         let service = FakeProvider()
         let answer: StudyModel.Respond = { request, _ in try await service.answer(request) }
         let m = StudyModel(catalog: catalog, directory: root, timeout: .milliseconds(250), useSystemTranslation: false, answer: answer)

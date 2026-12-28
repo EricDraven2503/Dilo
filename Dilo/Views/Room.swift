@@ -212,12 +212,13 @@ struct Room: View {
                         .frame(height: max(68, min(208, geo.size.height * 0.46)))
                         if recording {
                             if voice.partial.isEmpty {
-                                Text(w["listening"]).font(.title3.weight(.medium))
+                                Text(w[voice.listeningForTranslation ? "dictateTranslation" : "listening"])
+                                    .font(.title3.weight(.medium))
                             } else {
                                 spokenPhrase(voice.partial, translation: nil, code: voice.listeningCode)
                             }
                         } else if let line = model.dialog.lines.last, line.user {
-                            spokenPhrase(line.text, translation: nil, code: line.helpLanguage)
+                            spokenPhrase(line.text, translation: nil, code: line.helpSource ?? line.helpLanguage)
                         } else if let line = model.dialog.lastTutor {
                             ForEach(line.parts(in: model.language)) { part in
                                 spokenPhrase(part.text, translation: model.translation(for: line), code: part.code)
@@ -268,7 +269,7 @@ struct Room: View {
             ScrollView {
                 LazyVStack(spacing: 15) {
                     ForEach(model.dialog.lines) { line in
-                        let lightBubble = line.user && Romanization.reading(line.text, code: line.helpLanguage ?? model.language.id) == nil
+                        let lightBubble = line.user && Romanization.reading(line.text, code: line.helpSource ?? line.helpLanguage ?? model.language.id) == nil
                         let fill: Color = lightBubble ? .white : (line.user ? Color(white: 0.24) : .surface)
                         VStack(alignment: .leading, spacing: 7) {
                             ForEach(line.parts(in: model.language)) { part in
@@ -448,11 +449,11 @@ struct Room: View {
                         Group {
                             if primary && !isMic {
                                 icon.accessibilityLabel(Text(w["textMode"])).accessibilityAddTraits(.isImage)
-                            } else if primary && !active && model.settings.interface != model.language.id {
+                            } else if primary && !active {
                                 icon.gesture(LongPressGesture(minimumDuration: 0.5).exclusively(before: TapGesture())
                                     .onEnded { gesture in
                                         switch gesture {
-                                        case .first: model.microphone(inInterface: true)
+                                        case .first: model.microphone(forTranslation: true)
                                         case .second: model.microphone()
                                         }
                                     })
@@ -460,7 +461,7 @@ struct Room: View {
                                     .accessibilityAddTraits(.isButton)
                                     .accessibilityLabel(Text(w["tap"]))
                                     .accessibilityAction { model.microphone() }
-                                    .accessibilityAction(named: Text(w["interface"])) { model.microphone(inInterface: true) }
+                                    .accessibilityAction(named: Text(w["dictateTranslation"])) { model.microphone(forTranslation: true) }
                             } else {
                                 Button {
                                     if primary { model.microphone() }
@@ -488,9 +489,10 @@ struct Room: View {
         if let result = model.feedback { return w[result] }
         if let result = model.dialog.outcome { return w[result.rawValue] }
         if model.busy { return w["thinking"] }
-        if recording { return w["stop"] }
+        if recording {
+            return w[voice.listeningForTranslation && !voice.partial.isEmpty ? "dictateTranslation" : "stop"]
+        }
         if !vocal { return w["textMode"] }
-        if !recording && model.settings.interface != model.language.id { return w["tapHelp"] }
-        return w[recording ? "stop" : "tap"]
+        return w["tapHelp"]
     }
 }

@@ -208,7 +208,7 @@ extension Wording {
     private static let howToSayPrefix = "^¿?(?:" + [
         #"(?:per (?:favore|piacere)[ ,!]+|(?:scusa|scusami|ciao|senti|allora)[ ,!]+)?"# +
             #"(?:(?:dimmi|mi (?:dici|diresti|spieghi|puoi dire|potresti dire|sa(?:i|presti) dire)|(?:puoi|potresti|sai|sapresti) (?:dirmi|spiegarmi)|vorrei sapere|sai)(?: per favore)?[ ,:]+)?"# +
-            #"come (?:si (?:dice|traduce|direbbe|pu[oò] dire|fa a dire)|(?:posso|potrei|faccio a|devo) dire|diresti|dico|dire)"#,
+            #"come[ ,，]+(?:si[ ,，]+(?:dice|traduce|direbbe|pu[oò] dire|fa a dire)|(?:posso|potrei|faccio a|devo)[ ,，]+dire|diresti|dico|dire(?![,，]))"#,
         #"(?:(?:please |(?:can|could|would) you (?:please )?tell me |tell me )?how (?:do (?:you|i|we)|can (?:you|i|we)|would (?:you|i)|to) say)"#,
         #"(?:(?:скажи(?:те)?|подскажи(?:те)?)[ ,]+)?как (?:сказать|будет по-[а-яё]+|говорят|перевести)"#,
         #"(?:dime )?c[oó]mo (?:se dice|digo|puedo decir)"#,
@@ -218,14 +218,28 @@ extension Wording {
         #"як (?:сказати|буде [а-яіїє]+ською)"#, #"cum (?:se spune|zic)"#,
         #"hur säger (?:man|jag)"#, #"hvordan (?:siger man|sier man)"#,
         "miten sanotaan", "jak se řekne", #"hogy(?:an)? mondják"#, #"π[ωώ]ς (?:λέμε|λέγεται|να πω)"#
-    ].joined(separator: "|") + #")(?=[\s:«“"'‘])"#
+    ].joined(separator: "|") + #")(?=$|[\s,.:;!?…，：。？！«“"'‘])"#
 
     private static let studyLanguage = #"in (?:inglese|russo|(?:cinese )?mandarino|(?:cinese )?cantonese|cinese|giapponese|english|russian|mandarin|cantonese|chinese|japanese)"#
     private static let quotedRequest = #"^[«“"‘「].+[»”"’」],?\s+come si (?:dice|traduce)(?: "# + studyLanguage + #")?[?.!]*$"#
 
+    // Dictation may put a pause or even a sentence break immediately after
+    // the command. Remove punctuation at that boundary only.
+    private static let commandBoundary = CharacterSet(charactersIn: " \t\n,.:;!?…，：。？！")
+    private static func withoutCommand(_ value: Substring) -> String {
+        var phrase = String(value.unicodeScalars.drop(while: { commandBoundary.contains($0) }))
+        phrase = phrase.replacingOccurrences(of: #"(?i)^(?:questo|questa frase|questa cosa)\s*[:,，：]\s*"#,
+                                             with: "", options: .regularExpression)
+        return phrase.replacingOccurrences(of: "(?i)^" + studyLanguage + #"(?:[\s,:;.?!…，：。？！]+|$)|[ ,，]+"# + studyLanguage + #"[?.!。？！]*$"#,
+                                            with: "", options: .regularExpression)
+    }
+
     static func expression(in text: String) -> String {
         let line = text.replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
+        let prefix = line.range(of: howToSayPrefix, options: [.regularExpression, .caseInsensitive])
+        // A bare expression may contain quoted words. Keep the whole sentence.
+        if prefix == nil && !asksHowToSay(line) { return line }
         for pair in [("«", "»"), ("“", "”"), ("「", "」"), ("\"", "\""), ("‘", "’")] {
             if let start = line.range(of: pair.0),
                let end = line.range(of: pair.1, range: start.upperBound..<line.endIndex),
@@ -233,21 +247,18 @@ extension Wording {
                 return line[start.upperBound..<end.lowerBound].trimmingCharacters(in: .whitespacesAndNewlines)
             }
         }
-        if let prefix = line.range(of: howToSayPrefix, options: [.regularExpression, .caseInsensitive]) {
+        if let prefix {
             // A question mark outside a quotation belongs to the request. Preserve
             // punctuation inside quotes, including the learner's own questions.
-            var phrase = line[prefix.upperBound...].trimmingCharacters(in: .init(charactersIn: " :\t\n?？"))
-            phrase = phrase.replacingOccurrences(of: "(?i)^" + studyLanguage + #"[\s,:]+|[ ,]+"# + studyLanguage + "$",
-                                                 with: "", options: .regularExpression)
-            phrase = phrase.replacingOccurrences(of: #"(?i)^(?:questo|questa frase|questa cosa)\s*:\s*"#,
-                                                 with: "", options: .regularExpression)
+            let phrase = withoutCommand(line[prefix.upperBound...])
+                .trimmingCharacters(in: .init(charactersIn: " \t\n?？"))
             if phrase.hasPrefix("'"), phrase.hasSuffix("'"), phrase.count > 2 {
                 return String(phrase.dropFirst().dropLast())
             }
             if line.hasSuffix("?"), phrase.range(of: #"(?i)^(?:come|dove|dov['’]è|perché|quanto|chi|quando|a che ora|quale|cosa|che cosa|puoi|potresti|potrei|posso|mi dai)\b"#, options: .regularExpression) != nil {
                 return phrase + "?"
             }
-            if !phrase.isEmpty { return phrase }
+            return phrase
         }
         return line.replacingOccurrences(of: #"^(?:请问|請問|教我|请告诉我|請話我知)?(?:怎么说|怎麼說|点讲|點講|如何说|如何說)[：:\s]*"#,
                                          with: "", options: .regularExpression)
@@ -263,7 +274,7 @@ extension Wording {
             .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         if let match = value.range(of: howToSayPrefix, options: .regularExpression) {
-            return value[match.upperBound...].rangeOfCharacter(from: .alphanumerics) != nil
+            return withoutCommand(value[match.upperBound...]).rangeOfCharacter(from: .alphanumerics) != nil
         }
         let prefix = #"^(?:请问|請問|教我|请告诉我|請話我知)?(?:怎么说|怎麼說|点讲|點講|如何说|如何說)[：:\s「“"]*[\p{L}\p{N}]"#
         return value.range(of: prefix, options: .regularExpression) != nil ||

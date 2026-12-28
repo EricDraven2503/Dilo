@@ -105,11 +105,11 @@ struct Tutor: Sendable {
     private static func installedExample(for coach: ConversationCoach) async -> String? {
         #if os(iOS) && canImport(Translation)
         if #available(iOS 26.0, *), let help = coach.help, coach.reviewedHelp == nil,
-           help.app.id != help.study.id, !Task.isCancelled {
-            let from = Locale.Language(identifier: help.app.id)
+           help.sourceCode != "und", help.sourceCode != help.study.id, !Task.isCancelled {
+            let from = Locale.Language(identifier: help.sourceCode)
             let to = Locale.Language(identifier: help.study.id)
             let availability = LanguageAvailability()
-            if help.app.id == "yue" || help.study == .cantonese {
+            if help.sourceCode == "yue" || help.study == .cantonese {
                 let languages = await availability.supportedLanguages
                 guard languages.contains(where: { $0.languageCode?.identifier == "yue" }) else { return nil }
             }

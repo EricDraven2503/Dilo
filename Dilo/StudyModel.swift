@@ -256,14 +256,17 @@ final class StudyModel: ObservableObject {
         refreshTranslations()
         if settings.voice && !busy && !needsReply { replay() }
     }
-    func microphone(inInterface: Bool = false) {
+    func microphone(forTranslation: Bool = false) {
         guard settings.voice, canSend else { return }
         if voice.phase == .listening { voice.stopListening(); return }
         if voice.recording { voice.cancel(); return }
         issue = nil
-        voice.listen(in: inInterface ? settings.interface : language.id) { [weak self] result in
+        let code = forTranslation ? settings.interface : language.id
+        voice.listen(in: code, forTranslation: forTranslation) { [weak self] result in
             switch result {
-            case .success(let text): self?.send(text)
+            // Voice clears its recording state before delivering the result.
+            // Capture the original gesture, even if a tap ends the recording.
+            case .success(let text): self?.send(text, forTranslation: forTranslation)
             case .failure(let error): self?.issue = error
             }
         }
@@ -300,13 +303,17 @@ final class StudyModel: ObservableObject {
         visiblePhrases.remove(phrase.id)
         library.deletePhrase(phrase.id, for: language)
     }
-    func send(_ text: String) {
+    func send(_ text: String, forTranslation: Bool = false) {
         let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard canSend, !clean.isEmpty else { return }
         guard clean.unicodeScalars.count <= 1200 else { issue = .limit; return }
         voice.cancel()
         let interface = settings.interface
-        guard dialog.addUser(clean, interface: interface) else { show("rephrase"); return }
+        let expression = Wording.expression(in: clean)
+        guard !Wording.key(expression).isEmpty else { show("rephrase"); return }
+        let source = StudyInput.translationSource(for: expression, studying: language, interface: interface,
+                                                 explicit: forTranslation || Wording.asksHowToSay(clean))
+        guard dialog.addUser(clean, interface: interface, translateFrom: source) else { show("rephrase"); return }
         if feedback == "rephrase" { feedback = nil }
         dialog.draft = ""
         respond()
@@ -396,7 +403,7 @@ final class StudyModel: ObservableObject {
         guard !busy, !voice.recording else { return }
         let translating = issue == .translationFailed
         issue = nil
-        if translating {
+        if translating && !needsReply {
             declinedPairs.remove(language.id + "/" + settings.target)
             refreshTranslations()
         }

@@ -68,7 +68,8 @@ struct ConversationCoach: Sendable {
         language = name
         if let code = request.explainIn, let question = request.messages.last {
             help = ExpressionTutor(source: Wording.expression(in: question.text), study: request.language,
-                                   language: name, app: catalog.vocabulary(code), tutor: tutor)
+                                   language: name, app: catalog.vocabulary(code), tutor: tutor,
+                                   sourceCode: request.translateFrom ?? code)
         } else {
             help = nil
         }

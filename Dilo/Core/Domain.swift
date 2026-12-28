@@ -201,6 +201,9 @@ struct Line: Identifiable, Sendable, Codable {
     let text: String
     var translations: [String: String] = [:]
     var helpLanguage: String?
+    // Keep the source separate from the language of the explanation, including
+    // when an interrupted request is restored from an older chat.
+    var helpSource: String?
     var example: String?
     // One-based, like LessonReview.evidence. Older chats and free follow-ups have no tag.
     var objective: Int?
@@ -215,7 +218,7 @@ struct Line: Identifiable, Sendable, Codable {
     // All three presentations (bubble, voice screen and playback) use this order.
     // Keep the stored format so older conversations can also be replayed.
     func parts(in language: Language) -> [Part] {
-        let body = Part(id: .body, text: text, code: helpLanguage ?? language.id)
+        let body = Part(id: .body, text: text, code: helpSource ?? helpLanguage ?? language.id)
         guard let example, !example.isEmpty else { return [body] }
         let phrase = Part(id: .example, text: example, code: language.id)
         return Wording.key(example) == Wording.key(text) ? [phrase] : [phrase, body]
@@ -310,10 +313,10 @@ struct Dialog: Codable, Sendable {
     var lastUser: Line? { lines.last(where: \.user) }
     var lastTutor: Line? { lines.last { !$0.user } }
 
-    @discardableResult mutating func addUser(_ text: String, interface: String) -> Bool {
+    @discardableResult mutating func addUser(_ text: String, interface: String, translateFrom: String? = nil) -> Bool {
         guard !finished, !Wording.key(text).isEmpty else { return false }
-        let help = Wording.asksHowToSay(text)
-        lines.append(Line(user: true, text: text, helpLanguage: help ? interface : nil))
+        let help = translateFrom != nil || Wording.asksHowToSay(text)
+        lines.append(Line(user: true, text: text, helpLanguage: help ? interface : nil, helpSource: translateFrom))
         return true
     }
 
@@ -321,7 +324,7 @@ struct Dialog: Codable, Sendable {
         if let last = lines.last, last.user, let code = last.helpLanguage {
             return TutorRequest(language: language, band: lesson?.band ?? level, lesson: nil,
                                 target: nil, messages: [Message(role: "user", text: last.text)],
-                                translateOnly: nil, explainIn: code)
+                                translateOnly: nil, explainIn: code, translateFrom: last.helpSource)
         }
         return TutorRequest(language: language, band: lesson?.band ?? level, lesson: lesson?.id,
                             target: translateTo, messages: transcript, translateOnly: nil, previous: review)
@@ -347,7 +350,8 @@ struct Dialog: Codable, Sendable {
         }
         guard needsReply else { return false }
         if let code = request.explainIn {
-            guard lines.last?.helpLanguage == code, lines.last?.text == request.messages.last?.text, !reply.text.isEmpty,
+            guard let last = lines.last, last.user, last.helpLanguage == code, last.helpSource == request.translateFrom,
+                  last.text == request.messages.last?.text, !reply.text.isEmpty,
                   let example = reply.example, !example.isEmpty else { return false }
             lines.append(Line(user: false, text: reply.text, helpLanguage: code, example: example))
         } else {
@@ -391,12 +395,13 @@ struct TutorRequest: Sendable {
     var messages: [Message]
     let translateOnly: String?
     var explainIn: String? = nil
+    var translateFrom: String? = nil
     var previous: LessonReview? = nil
     var rephrase: Line? = nil
     var retryIndex = 0
 
-    var turns: Int { messages.filter { $0.role == "user" }.count }
-    var shouldReview: Bool { rephrase == nil && lesson != nil && band.reviews(at: turns) }
+    var turns: Int { explainIn == nil ? messages.filter { $0.role == "user" }.count : 0 }
+    var shouldReview: Bool { explainIn == nil && rephrase == nil && lesson != nil && band.reviews(at: turns) }
     func result(for review: LessonReview?) -> LessonOutcome? {
         guard shouldReview else { return nil }
         if let review, review.sufficient {
@@ -411,6 +416,7 @@ struct TutorRequest: Sendable {
         return .practice
     }
     var originalTurns: Set<Int> {
+        guard explainIn == nil else { return [] }
         var student = Set<String>(), partner = Set<String>(), valid = Set<Int>(), number = 0
         var prompt: Message?
         for message in messages {
