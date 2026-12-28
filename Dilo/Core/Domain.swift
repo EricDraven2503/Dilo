@@ -40,10 +40,8 @@ enum Band: String, CaseIterable, Codable, Identifiable, Sendable {
     var index: Int { Self.allCases.firstIndex(of: self) ?? 0 }
     var minimum: Int { [6, 8, 12, 16, 20][index] }
     var maximum: Int { [10, 14, 18, 24, 30][index] }
-    func playbackRate(slow: Bool) -> Float {
-        let normal: Float = [0.42, 0.44, 0.46, 0.48, 0.50][index]
-        return slow ? normal * 0.75 : normal
-    }
+    // The voice synthesizer's rate is not a playback multiplier.
+    var synthesisRate: Float { [0.42, 0.44, 0.46, 0.48, 0.50][index] }
     func reviews(at count: Int) -> Bool {
         count == minimum || count == (minimum + maximum) / 2 || count >= maximum
     }
@@ -111,6 +109,11 @@ struct Catalog: Decodable, Sendable {
     }
 }
 
+enum PlaybackSpeed: Float, Sendable {
+    case normal = 1
+    case slow = 0.70
+}
+
 struct Preferences: Codable, Equatable {
     var language: Language = .english
     var voice = true
@@ -123,6 +126,7 @@ struct Preferences: Codable, Equatable {
         get { slowerSpeech ?? false }
         set { slowerSpeech = newValue }
     }
+    var playbackSpeed: PlaybackSpeed { slowPlayback ? .slow : .normal }
     // Optional for Library-v1 files created before on-device tutor selection.
     private var selection: TutorKind?
     var tutor: TutorKind {

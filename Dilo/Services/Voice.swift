@@ -24,6 +24,10 @@ final class Voice: ObservableObject {
 
     @Published private(set) var history = AudioHistory()
     private var playback: SpokenAudio?
+    // Also used for the next voice in a bilingual answer.
+    var playbackSpeed: PlaybackSpeed = .normal {
+        didSet { playback?.output.speed = playbackSpeed }
+    }
     private var engine: AVAudioEngine?
     private var pipe: InputPipe?
     private var recognizer: SFSpeechRecognizer?
@@ -152,9 +156,10 @@ final class Voice: ObservableObject {
         partial = ""
     }
 
-    @discardableResult func speak(_ line: Line, in language: Language, band: Band, slow: Bool = false,
+    @discardableResult func speak(_ line: Line, in language: Language, band: Band, speed: PlaybackSpeed,
                                   phraseID: UUID? = nil, onFailure: @escaping () -> Void) -> Bool {
         cancel()
+        playbackSpeed = speed
         let voices = AVSpeechSynthesisVoice.speechVoices()
         var queue = [AVSpeechUtterance]()
         for part in line.parts(in: language) {
@@ -163,7 +168,7 @@ final class Voice: ObservableObject {
             }).first else { return false }
             let item = AVSpeechUtterance(string: part.text)
             item.voice = selected
-            item.rate = band.playbackRate(slow: slow)
+            item.rate = band.synthesisRate
             queue.append(item)
         }
         speakingPhraseID = phraseID
@@ -174,7 +179,7 @@ final class Voice: ObservableObject {
     private func play(_ queue: ArraySlice<AVSpeechUtterance>, onFailure: @escaping () -> Void) -> Bool {
         guard let item = queue.first else { return false }
         let ticket = requestID
-        let player = SpokenAudio(history: history)
+        let player = SpokenAudio(history: history, speed: playbackSpeed)
         playback = player
         phase = .speaking
         do {

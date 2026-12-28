@@ -80,6 +80,9 @@ enum DomainTests {
         let catalog = try Catalog.load(file)
         try checkReadings(catalog, directory: file.deletingLastPathComponent())
         checkSignal()
+        #if os(macOS)
+        try SpeechOutputTests.run()
+        #endif
         try await ConversationTests.run(catalog)
         try await StudyModelTests.run(catalog)
         try QwenTests.run(catalog)

@@ -272,24 +272,21 @@ final class StudyModel: ObservableObject {
         guard foreground, panel == nil, settings.voice, !voice.recording, !busy,
               let line = dialog.lines.last, !line.user else { return }
         if voice.phase == .speaking { voice.cancel(); return }
-        let started = voice.speak(line, in: language, band: currentBand, slow: settings.slowPlayback) { [weak self] in
+        let started = voice.speak(line, in: language, band: currentBand, speed: settings.playbackSpeed) { [weak self] in
             self?.issue = .speech
         }
         if !started { issue = .speech }
     }
     func toggleSlowPlayback() {
         library.preferences.slowPlayback.toggle()
-        if voice.phase == .speaking, panel == nil {
-            voice.cancel()
-            replay()
-        }
+        voice.playbackSpeed = settings.playbackSpeed
     }
     func playPhrase(_ phrase: Phrase) {
         guard foreground, showingPhrases, book.phrases.contains(phrase) else { return }
         if voice.speakingPhraseID == phrase.id { voice.cancel(); return }
         phraseAudioFailed = nil
         let line = Line(user: true, text: phrase.text)
-        let started = voice.speak(line, in: language, band: book.level, slow: settings.slowPlayback,
+        let started = voice.speak(line, in: language, band: book.level, speed: settings.playbackSpeed,
                                   phraseID: phrase.id) { [weak self] in
             self?.phraseAudioFailed = phrase.id
         }

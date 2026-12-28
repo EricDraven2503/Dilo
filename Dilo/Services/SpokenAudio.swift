@@ -1,5 +1,31 @@
+#if canImport(AVFoundation)
 import AVFoundation
 
+/// The synthesizer may already have delivered the entire sentence by the time the
+/// learner taps the tortoise. Change the tempo downstream of the queued buffers.
+@MainActor
+final class SpeechOutput {
+    let engine = AVAudioEngine()
+    let player = AVAudioPlayerNode()
+    private let tempo = AVAudioUnitTimePitch()
+    var speed: PlaybackSpeed {
+        didSet { tempo.rate = speed.rawValue }
+    }
+
+    init(speed: PlaybackSpeed) { self.speed = speed }
+
+    func connect(format: AVAudioFormat) {
+        engine.attach(player)
+        engine.attach(tempo)
+        engine.connect(player, to: tempo, format: format)
+        engine.connect(tempo, to: engine.mainMixerNode, format: format)
+        tempo.pitch = 0
+        tempo.rate = speed.rawValue
+    }
+}
+#endif
+
+#if os(iOS)
 extension AudioHistory {
     // Input and main mixer nodes supply floating point PCM.
     func receive(_ buffer: AVAudioPCMBuffer) {
@@ -39,17 +65,19 @@ private enum SpeechChunk: @unchecked Sendable {
 @MainActor
 final class SpokenAudio {
     private let synthesizer = AVSpeechSynthesizer()
-    private let engine = AVAudioEngine()
-    private let player = AVAudioPlayerNode()
+    let output: SpeechOutput
     private let history: AudioHistory
     private var pending = 0
     private var ended = false
     private var active = false
     private var tapped = false
-    private var rate = 0.0
+    private var sampleRate = 0.0
     private var finished: ((Bool) -> Void)?
 
-    init(history: AudioHistory) { self.history = history }
+    init(history: AudioHistory, speed: PlaybackSpeed) {
+        self.history = history
+        output = SpeechOutput(speed: speed)
+    }
 
     func start(_ utterance: AVSpeechUtterance, finished: @escaping (Bool) -> Void) throws {
         let session = AVAudioSession.sharedInstance()
@@ -83,17 +111,16 @@ final class SpokenAudio {
             if pending == 0 { finish(tapped) }
         case .audio(let buffer):
             if !tapped {
-                engine.attach(player)
-                let mixer = engine.mainMixerNode
-                engine.connect(player, to: mixer, format: buffer.format)
-                rate = buffer.format.sampleRate
-                tap(mixer, into: history)
+                output.connect(format: buffer.format)
+                sampleRate = buffer.format.sampleRate
+                tap(output.engine.mainMixerNode, into: history)
                 tapped = true
-                engine.prepare()
-                do { try engine.start() } catch { finish(false); return }
+                output.engine.prepare()
+                do { try output.engine.start() } catch { finish(false); return }
             }
-            guard buffer.format.sampleRate == rate else { finish(false); return }
+            guard buffer.format.sampleRate == sampleRate else { finish(false); return }
             pending += 1
+            let player = output.player
             player.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { [weak self] _ in
                 DispatchQueue.main.async { [weak self] in self?.played() }
             }
@@ -119,11 +146,12 @@ final class SpokenAudio {
         finished = nil
         synthesizer.stopSpeaking(at: .immediate)
         if tapped {
-            player.stop()
-            engine.stop()
-            engine.mainMixerNode.removeTap(onBus: 0)
+            output.player.stop()
+            output.engine.stop()
+            output.engine.mainMixerNode.removeTap(onBus: 0)
             tapped = false
         }
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 }
+#endif

@@ -14,13 +14,15 @@ extension URL {
     var phase = Phase.ready
     var recording = false
     var speakingPhraseID: UUID?
-    var played: [(String, Language, Bool)] = []
+    var playbackSpeed: PlaybackSpeed = .normal
+    var played: [(String, Language, PlaybackSpeed)] = []
     func cancel() { speakingPhraseID = nil; phase = .ready }
     func stopListening() {}
     func listen(in language: String, completion: @escaping (Result<String, TutorIssue>) -> Void) {}
-    func speak(_ text: Line, in language: Language, band: Band, slow: Bool = false,
+    func speak(_ text: Line, in language: Language, band: Band, speed: PlaybackSpeed,
                phraseID: UUID? = nil, onFailure: @escaping () -> Void) -> Bool {
-        played.append((text.text, language, slow))
+        playbackSpeed = speed
+        played.append((text.text, language, speed))
         speakingPhraseID = phraseID
         phase = .speaking
         return true
@@ -221,18 +223,26 @@ private actor FakeProvider {
 
     private static func savedPhrases(_ catalog: Catalog, directory: URL) async throws {
         let m = StudyModel(catalog: catalog, directory: directory)
-        precondition(!m.settings.slowPlayback)
-        for band in Band.allCases {
-            precondition(band.playbackRate(slow: true) < band.playbackRate(slow: false))
-        }
+        precondition(m.settings.playbackSpeed == .normal)
+        precondition(PlaybackSpeed.slow.rawValue == 0.7 && PlaybackSpeed.normal.rawValue == 1)
+        precondition(Band.allCases.map(\.synthesisRate) == [0.42, 0.44, 0.46, 0.48, 0.50])
         m.dialog.lines = [Line(user: false, text: "A longer sentence to listen to.")]
         m.replay()
         m.toggleSlowPlayback()
-        precondition(m.voice.played.map { $0.2 } == [false, true] && m.voice.phase == .speaking)
+        precondition(m.voice.phase == .speaking && m.voice.playbackSpeed == .slow)
+        precondition(m.voice.played.map { $0.2 } == [.normal], "Changing speed must not replay the sentence")
         let restored = StudyModel(catalog: catalog, directory: directory)
-        precondition(restored.settings.slowPlayback)
+        precondition(restored.settings.playbackSpeed == .slow)
+        restored.dialog.lines = m.dialog.lines
+        restored.replay()
+        precondition(restored.voice.played.last?.2 == .slow)
         m.toggleSlowPlayback()
-        precondition(m.voice.played.last?.2 == false)
+        precondition(m.voice.playbackSpeed == .normal && m.voice.played.count == 1 && m.voice.phase == .speaking)
+        m.replay() // stop
+        m.toggleSlowPlayback()
+        precondition(m.voice.phase == .ready && m.voice.played.count == 1)
+        m.replay()
+        precondition(m.voice.played.map { $0.2 } == [.normal, .slow])
         m.switchMode()
         m.dialog.addUser("Hey! I live in Florence.", interface: "it")
         m.save()
@@ -250,6 +260,7 @@ private actor FakeProvider {
         m.phraseVisibility(second.id, visible: true)
         m.playPhrase(first)
         precondition(m.voice.played.last?.0 == first.text && m.voice.speakingPhraseID == first.id)
+        precondition(m.voice.played.last?.2 == .slow)
         m.playPhrase(second)
         precondition(m.voice.played.last?.0 == second.text && m.voice.speakingPhraseID == second.id)
         m.playPhrase(second)

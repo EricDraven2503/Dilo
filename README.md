@@ -80,7 +80,7 @@ Con Qwen, se una verifica non restituisce un risultato leggibile, Dilo tiene con
 
 ## Ascolto e frasi salvate
 
-In modalità vocale la vista scorre fino ai controlli di ascolto quando arriva una risposta lunga o la sua traduzione. Tocca la tartaruga accanto all’altoparlante per ridurre del 25% la velocità impostata per il tuo livello. Se stai ascoltando, la frase ricomincia alla nuova velocità. La scelta rimane attiva anche al riavvio e vale per le frasi salvate.
+In modalità vocale la vista scorre fino ai controlli di ascolto quando arriva una risposta lunga o la sua traduzione. Tocca la tartaruga accanto all’altoparlante per ascoltare a 0,7× la velocità del tuo livello. Tocca di nuovo per tornare a 1×. Durante l’ascolto la velocità cambia senza ricominciare la frase. A frase finita, premi l’altoparlante per riascoltarla alla velocità scelta. Dilo ricorda la scelta anche al riavvio e la applica anche alle frasi salvate.
 
 In **Frasi salvate** ogni riquadro indica la data e l’ora del salvataggio. Tocca l’altoparlante a destra per ascoltare la frase originale e toccalo di nuovo per interromperla. Scorri da destra verso sinistra per mostrare **Elimina** su fondo rosso dentro il riquadro. Una passata completa elimina direttamente la frase.
 

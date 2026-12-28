@@ -190,6 +190,7 @@ struct Room: View {
                         label: w[voice.phase == .speaking ? "stop" : "listen"], size: 44) { model.replay() }
             RoundButton(symbol: "tortoise.fill", label: w["slowPlayback"], size: 44,
                         active: model.settings.slowPlayback) { model.toggleSlowPlayback() }
+                .accessibilityValue(Text(model.settings.playbackSpeed.rawValue, format: .percent.precision(.fractionLength(0))))
                 .accessibilityAddTraits(model.settings.slowPlayback ? .isSelected : [])
         }.disabled(model.busy)
     }
