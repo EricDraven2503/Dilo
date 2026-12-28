@@ -108,11 +108,79 @@ struct TurnContext {
 
     var avoidQuestion: Bool { !guided && move == .answer }
 
+    // A repair sometimes completes a vague lead before asking its question.
+    // Keep that extra detail only when it restates the same unfinished thought.
+    static func completedLead(_ lead: String, with line: String, before question: String) -> String {
+        guard let start = line.range(of: question)?.lowerBound, start != line.startIndex else { return lead }
+        let addition = line[..<start].trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let last = lead.split(whereSeparator: { ".!。！".contains($0) }).last else { return lead }
+        let fragment = last.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let range = lead.range(of: fragment, options: .backwards) else { return lead }
+        let topic = fragment.replacingOccurrences(of: #"(?i)^(?:but |and |но |でも|但是|但係)|(?:something|one thing|кое-что|一件事|一つ)$"#,
+                                                  with: "", options: .regularExpression)
+        let key = Wording.key(topic)
+        guard key.count >= 9, Wording.key(addition).hasPrefix(key),
+              addition.count > fragment.count + 8 else { return lead }
+        return String(lead[..<range.lowerBound]) + addition
+    }
+
+    // Avoid accepting a copied action as the other speaker's contribution.
+    // Short repetitions such as confirming a name or a number remain possible.
+    func takesLearnersRole(_ line: String) -> Bool {
+        let beforeQuestion = Wording.questionOnly(line).flatMap { line.range(of: $0) }.map {
+            String(line[..<$0.lowerBound])
+        } ?? line
+        let key = Wording.key(beforeQuestion)
+        let answer = Wording.key(latest)
+        if answer.count >= 20 && key.contains(answer) { return true }
+        if discussion {
+            if !Self.commitments(latest).isDisjoint(with: Self.commitments(beforeQuestion)) { return true }
+            if answer.contains("giveyouthespace") || answer.contains("giveyousomespace") {
+                if key.contains("youlltake") || key.contains("giveyouspace") ||
+                    key.contains("illtrytobemorecareful") { return true }
+            }
+            if answer.contains("listen") && (key.contains("justlisten") || key.contains("stoptrying")) {
+                return true
+            }
+        }
+        // A response to "could I ...?" must not assign that action to the
+        // speaker who was asked, or send a clarification straight back.
+        if move == .answer {
+            let switched = [
+                ("coulditry", "letmetry"), ("canitry", "illtry"),
+                ("which", "whichoneyoumeant"), ("можнопримерить", "япримерю"),
+                ("可以试", "我来试"), ("可唔可以試", "等我試"), ("試着しても", "試着します")
+            ]
+            if switched.contains(where: { answer.contains($0.0) && key.contains($0.1) }) { return true }
+        }
+        if move == .answer, let request = Wording.questionOnly(latest) {
+            let subject = Wording.key(request)
+            if subject.count >= 9 && subject.contains(key) && key.count >= 3 &&
+                !["yes","sure","certainly","please","да","конечно","はい"].contains(key) { return true }
+        }
+        return false
+    }
+
     func mirrorsAgain(_ line: String) -> Bool {
         guard move == .answer, Wording.reciprocal(latest) else { return false }
         let agreement = #"(?i)(?:\btoo\b|me too|same here|я тоже|мне тоже|我也|我都|私も)[^.!?。！？\n]{0,16}[.!。！]"#
         return previous.range(of: agreement, options: .regularExpression) != nil &&
                line.range(of: agreement, options: .regularExpression) != nil
+    }
+
+    // Match explicit personal commitments with the same verb and object,
+    // allowing articles and possessives to vary.
+    private static let actionPattern = try! NSRegularExpression(pattern:
+        #"(?i)\b(i|you)(?:['’]ll| can| will| (?:am|are) going to| could| volunteer to) (?:make sure to )?(\p{L}+) (?:(?:me|us|you) )?(?:the |a |an |our |your |my )?(\p{L}{4,})"#)
+
+    private static func commitments(_ text: String) -> Set<String> {
+        let range = NSRange(text.startIndex..., in: text)
+        return Set(actionPattern.matches(in: text, range: range).compactMap { match in
+            guard let speaker = Range(match.range(at: 1), in: text),
+                  let verb = Range(match.range(at: 2), in: text),
+                  let object = Range(match.range(at: 3), in: text) else { return nil }
+            return "\(text[speaker]) \(text[verb]) \(text[object])".lowercased()
+        })
     }
 
     /// Remove only the grammatical framing of a statement and its polar
@@ -208,7 +276,8 @@ struct TurnContext {
                 !rest.isEmpty && key.count > 6 && Self.asksAgain(opening, after: latest))
             let repeated = recent.contains { Wording.key($0).hasPrefix(key) }
             if move == .answer && rest.isEmpty { break }
-            guard praise || echoed || (filler && (repeated || move == .ask || move == .share || rest.isEmpty)) else { break }
+            let repeatedIntro = guided && repeated && key.count >= 12 && !rest.isEmpty && !Wording.directQuestion(opening)
+            guard praise || echoed || repeatedIntro || (filler && (repeated || move == .ask || move == .share || rest.isEmpty)) else { break }
             line = rest
         }
         return line
@@ -221,6 +290,10 @@ struct TurnContext {
         let type = QuestionCue.classify(question)
         let prior = QuestionCue.classify(previous)
         if !Wording.directQuestion(latest) && Self.asksAgain(question, after: latest) { return true }
+        if guided && question.range(of: #"(?i)^have you ever (?:felt|been|tried|had|done)\b"#, options: .regularExpression) != nil {
+            let core = question.split(separator: " ").dropFirst(3).joined(separator: " ")
+            if Wording.key(core).count >= 5 && Wording.key(latest).contains(Wording.key(core)) { return true }
+        }
         // The learner may volunteer more than we asked for, e.g. "Yes,
         // let's sit by the window." Asking where to sit would undo the choice.
         if seatChosen && question.range(of: #"(?i)\b(?:shall we sit|would you like to sit|do you want to sit|сядем вместе|сесть вместе)\b|坐在一起|坐埋一齊|一緒に座"#, options: .regularExpression) != nil { return true }

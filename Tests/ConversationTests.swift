@@ -40,6 +40,7 @@ enum ConversationTests {
     }
 
     static func run(_ catalog: Catalog) async throws {
+        try await LessonEvidenceTests.run(catalog)
         precondition(Band.allCases.map(\.minimum) == [6, 8, 12, 16, 20])
         precondition(Band.allCases.map(\.maximum) == [10, 14, 18, 24, 30])
         precondition(Set(catalog.lessons.map(\.scene)).count == 100)
@@ -170,6 +171,11 @@ enum ConversationTests {
                 precondition(reached == [0, 1, 2] && dialog.review == nil)
                 let check = dialog.request(language: language, level: .a1, translateTo: nil)
                 precondition(check.shouldReview)
+                let completed = LessonPlan(lesson, request: check, review: pass)
+                for question in invites {
+                    precondition(completed.repeatsTask(Wording.questionOnly(question)!, invitations: invites, language: language),
+                                 "Reopened skill \(language) \(lesson.id) \(question)")
+                }
                 for gap in 1...3 {
                     let proof = [1: 1, 2: 2, 3: 3].filter { $0.key != gap }
                     let review = LessonReview(evidence: proof, levelMet: true, independent: true, feedback: "")

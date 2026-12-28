@@ -3,7 +3,7 @@ import Foundation
 /// Rebuilt from accepted turns only. An attempt is useful for planning when a
 /// review fails, but doesn't entitle the learner to credit.
 struct QwenLessonState: Sendable {
-    private(set) var attempted = Set<Int>()
+    let attempted: Set<Int>
     private(set) var places: [Int: Int] = [:]
     private let neighbour: Bool
     private let language: Language
@@ -15,6 +15,8 @@ struct QwenLessonState: Sendable {
         language = request.language
         history = request.messages
         turns = request.turns
+        attempted = request.attemptedSkills
+        guard neighbour else { return }
         let original = request.originalTurns
         var previous: Message?
         var number = 0
@@ -22,8 +24,6 @@ struct QwenLessonState: Sendable {
             if line.role == "assistant" { previous = line; continue }
             number += 1
             guard original.contains(number), !Wording.onlyRequestsSupport(line.text) else { continue }
-            if let skill = previous?.objective { attempted.insert(skill) }
-            guard neighbour else { continue }
             let asked = previous?.objective ?? previous.flatMap { Self.locationTopic($0.text) }
             let statement = String(line.text.prefix { !".!?。！？\n".contains($0) })
             let answer = statement.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -51,7 +51,8 @@ struct QwenLessonState: Sendable {
             }
         }
         return LessonReview(evidence: evidence, levelMet: review.levelMet,
-                            independent: review.independent, feedback: review.feedback)
+                            independent: review.independent, feedback: review.feedback,
+                            uncertain: review.uncertain?.subtracting(evidence.keys))
     }
 
     var instruction: String {

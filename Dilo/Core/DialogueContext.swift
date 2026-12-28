@@ -143,7 +143,7 @@ enum DialogueContext {
                    options: .regularExpression) != nil || !Wording.times(in: text).isEmpty
     }
 
-    private static func keywords(_ text: String) -> Set<String> {
+    static func keywords(_ text: String) -> Set<String> {
         let ignored: Set<String> = ["what","where","how","when","and","did","have","you","the","was","are","that","for","remember","как","что","мне","это"]
         var terms = Set<String>()
         for word in text.lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber }) {

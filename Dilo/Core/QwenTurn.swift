@@ -53,9 +53,9 @@ struct ConversationCoach: Sendable {
     private let agreedTime: String?
     private let recall: Bool
     private let correction: DialogueContext.Correction?
-    private let tutor: TutorKind
+    let tutor: TutorKind
     private let qwenLesson: QwenLessonState?
-    private let invitations: [String]
+    let invitations: [String]
     let help: ExpressionTutor?
 
     init(_ request: TutorRequest, catalog: Catalog, tutor: TutorKind = .apple) {
@@ -120,8 +120,19 @@ struct ConversationCoach: Sendable {
         }
     }
 
+    private func hasPrice(_ line: String) -> Bool {
+        line.range(of: #"(?i)[£$€¥￥₽]|\b(?:pounds?|dollars?|euros?|quid|roubles?|рубл\w*)\b|[元円蚊]|(?:costs?|price is|стоит)\s+\d+"#,
+                   options: .regularExpression) != nil
+    }
+
     private func invitation(for focus: Int) -> String {
         let original = invitations[focus]
+        if focus == 2, let lesson, messages.contains(where: { $0.objective == 3 }),
+           let alternative = LessonPlan.clarification(lesson.id, language: request.language),
+           !messages.contains(where: { $0.text.hasSuffix(alternative) }) { return alternative }
+        if lesson?.id == 23, focus == 2, messages.contains(where: { $0.role == "assistant" && hasPrice($0.text) }) {
+            return Wording.questionOnly(original) ?? original
+        }
         guard messages.contains(where: { $0.objective == focus + 1 }) || request.rephrase != nil ||
                 (lesson?.id == 1 && focus == 0 && nameGiven) else { return original }
         // Returning to a missing skill should never reopen the conversation.
@@ -133,8 +144,6 @@ struct ConversationCoach: Sendable {
             variants = ["Do you have a question for me about school?", "Что хочешь спросить у меня о школе?", "关于学校，你想问我什么？", "關於學校你想問我咩呀？", "学校のことで私に何を聞きたいですか？"]
         case (1, 2):
             variants = ["I'm happy we met. Are you glad too?", "Я рад нашему знакомству. А ты?", "认识你我很开心，你呢？", "識到你好開心，你呢？", "知り合えてうれしいです。あなたはどうですか？"]
-        case (7, 2):
-            variants = ["What would you like to ask about the total?", "Что вы хотите спросить о сумме заказа?", "您想问问总价吗？", "你想唔想問吓埋單幾錢呀？", "合計金額について何か聞きたいですか？"]
         default: return original
         }
         guard let column = Language.allCases.firstIndex(of: request.language) else { return original }
@@ -148,6 +157,14 @@ struct ConversationCoach: Sendable {
         if let qwenLesson, !qwenLesson.instruction.isEmpty { instruction += " " + qwenLesson.instruction }
         if let focus = plan.focus {
             return instruction + " Answer their latest point briefly, then ask this in character: " + invitation(for: focus)
+        }
+        if tutor == .qwen, plan.turns > 0 {
+            // Quote the learner's choices with the speaker identified. A list of
+            // imperative goals easily makes a small model play the other part.
+            let settled = plan.discussedAnswers(in: messages, review: review ?? request.previous)
+            if !settled.isEmpty {
+                instruction += " Your partner already said (their words, never yours): " + settled
+            }
         }
         if request.language != .english, plan.variation == nil, plan.turns > 0, context.move != .answer,
            let pivot = plan.pivot(in: request.language) {
@@ -313,7 +330,8 @@ struct ConversationCoach: Sendable {
             if request.rephrase == nil, let question = Wording.questionOnly(reply.text) {
                 let exact = qwenLesson == nil ? nil : invitations.firstIndex { reply.text.hasSuffix($0) }
                 let implied = QuestionCue.classify(question).objective(for: question, lesson: lesson)
-                if let index = exact ?? implied, (review ?? request.previous)?.evidence[index + 1] == nil,
+                if let index = exact ?? implied, !plan.discussed.contains(index + 1),
+                   (review ?? request.previous)?.evidence[index + 1] == nil,
                    qwenLesson?.places[index + 1] == nil,
                    exact != nil || matchesObjective(question, index: index, lesson: lesson) {
                     followUp.objective = index + 1
@@ -328,6 +346,10 @@ struct ConversationCoach: Sendable {
         // Store the objective on the exact line shown and spoken, never on a
         // tentative plan or a failed generation.
         var text = reply.text
+        if lesson.id == 23, focus == 2, hasPrice(invitation), !hasPrice(text), request.rephrase == nil {
+            // A customer cannot confirm a price the hairdresser never quoted.
+            return Reply(text: invitation, review: review, objective: focus + 1)
+        }
         if !matches {
             let lead = question.flatMap { reply.text.range(of: $0) }.map {
                 reply.text[..<$0.lowerBound].trimmingCharacters(in: .whitespacesAndNewlines)
@@ -363,6 +385,11 @@ struct ConversationCoach: Sendable {
 
     private func generateTurn(review: LessonReview?, end: LessonOutcome?, using generate: Generator) async throws -> Reply {
         let current = prompt(after: review)
+        let plan = current.guided ? lesson.map { LessonPlan($0, request: request, review: review, qwen: qwenLesson) } : nil
+        func alreadyAnswered(_ question: String) -> Bool {
+            context.redundant(question) ||
+                plan?.repeatsTask(question, invitations: invitations, language: request.language) == true
+        }
         var past = messages.filter { $0.role == "assistant" }.map(\.text)
         if let old = request.rephrase { past.append(old.text) }
         var lead: String?
@@ -418,6 +445,9 @@ struct ConversationCoach: Sendable {
                     if Wording.prematureEnd(answer) { continue }
                 }
                 let body = context.continuation(answer)
+                // The echo stripper below can leave a perfectly grammatical
+                // question from the wrong side of the exchange.
+                if current.guided && context.takesLearnersRole(body) { continue }
                 let candidate = ordinary ? context.cleaned(body) : body
                 guard !candidate.isEmpty else { continue }
                 if ordinary, context.availability?.conflicts(with: candidate) == true { continue }
@@ -444,12 +474,12 @@ struct ConversationCoach: Sendable {
                                               closing: end != nil || (ordinary && context.avoidQuestion && attempt < 2))
                 if let alternative, let ask = Wording.questionOnly(turn ?? candidate),
                    Self.readable(candidate, in: request.language.id), !Wording.repeats(alternative, in: past),
-                   !context.redundant(alternative) {
+                   !alreadyAnswered(alternative) {
                     let cue = QuestionCue.classify(ask)
                     let missed = lesson?.id == 1 && nameGiven && Wording.asksName(context.previous) && cue == .detail
-                    let repeated = context.redundant(ask) ||
+                    let repeated = alreadyAnswered(ask) ||
                         (context.move == .adapt || attempt > 0) && Wording.repeats(ask, in: past)
-                    if missed || repeated || context.changesDay(candidate) {
+                    if missed || (repeated && context.move != .answer) || context.changesDay(candidate) {
                         return Reply(text: (lead.map { $0 + " " } ?? "") + alternative, review: review)
                     }
                 }
@@ -458,7 +488,7 @@ struct ConversationCoach: Sendable {
                 if ordinary, let question = Wording.questionOnly(line), let start = line.range(of: question)?.lowerBound {
                     let reply = line[..<start].trimmingCharacters(in: .whitespacesAndNewlines)
                     if lead == nil && context.move == .answer && reply.isEmpty && !recall { continue }
-                    if context.redundant(question) || (context.move == .share && !reply.isEmpty) {
+                    if alreadyAnswered(question) || (context.move == .share && !reply.isEmpty) {
                         guard !reply.isEmpty, !Wording.repeats(reply, in: past) else { continue }
                         line = reply
                     }
@@ -480,14 +510,17 @@ struct ConversationCoach: Sendable {
                             return Reply(text: next, review: review)
                         }
                         let oldQuestion = Wording.questionOnly(candidate)
-                        if let lead, reciprocalQuestion != nil || oldQuestion.map({ Wording.repeats($0, in: past) || context.redundant($0) }) == true,
+                        if let lead, reciprocalQuestion != nil || oldQuestion.map({ Wording.repeats($0, in: past) || alreadyAnswered($0) }) == true,
                            let newQuestion = pivot(review, afterAnswer: true),
-                           !context.redundant(newQuestion), !Wording.repeats(newQuestion, in: past) {
+                           !alreadyAnswered(newQuestion), !Wording.repeats(newQuestion, in: past) {
                             return Reply(text: lead + " " + newQuestion, review: review)
                         }
                         continue
                     }
-                    if let lead { return Reply(text: lead + " " + question, review: review) }
+                    if let lead {
+                        let completed = TurnContext.completedLead(lead, with: line, before: question)
+                        return Reply(text: completed + " " + question, review: review)
+                    }
                     guard let end = line.firstIndex(where: { "?？".contains($0) }) else { continue }
                     return Reply(text: String(line[...end]), review: review)
                 }
@@ -529,13 +562,12 @@ struct ConversationCoach: Sendable {
                 return Reply(text: option)
             }
         }
-        if needsRepair, current.guided, let lesson {
+        if needsRepair, let plan {
             if let next = qwenLesson?.nextLine(lead: lead ?? "", invitations: invitations, review: review ?? request.previous) {
                 return Reply(text: next, review: review)
             }
-            let plan = LessonPlan(lesson, request: request, review: review, qwen: qwenLesson)
             if let question = plan.repair(in: request.language, past: past, knowsName: nameGiven,
-                                          alreadyAnswered: context.redundant) {
+                                          alreadyAnswered: alreadyAnswered) {
                 return Reply(text: (lead.map { $0 + " " } ?? "") + question, review: review)
             }
         }

@@ -68,7 +68,9 @@ Il contatore mostra gli interventi effettuati e il limite della lezione. Il mode
 | B2 | 16, 20, 24 | Discutere un’obiezione e considerare un compromesso. |
 | C1 | 20, 25, 30 | Riconoscere una sfumatura e adattare registro o prospettiva. |
 
-Per passare servono almeno tanti interventi distinti quanti ne indica il primo controllo, con esempi verificabili delle tre abilità, un livello adeguato e risposte autonome. Le ripetizioni identiche e le copie delle battute precedenti fanno avanzare il contatore senza dare credito. Solo una prova superata rende verde la lezione.
+Per passare servono almeno tanti interventi distinti quanti ne indica il primo controllo, con esempi verificabili delle tre abilità, un livello adeguato e risposte autonome. Una copia o una risposta ripetuta fa avanzare il contatore senza dare credito. Quando l’esercizio richiede di ricambiare una domanda, puoi usare la stessa formulazione del tutor. Solo una prova superata rende verde la lezione.
+
+Ogni obiettivo riconosciuto resta associato al tuo intervento fino alla fine del tentativo, anche quando esci dalla chat. Se una verifica successiva è incompleta, le spunte confermate restano valide. Nei casi dubbi Qwen può esaminare separatamente una risposta e la domanda a cui si riferisce. Questo controllo aggiuntivo avviene sul dispositivo e può allungare l’attesa nei turni di valutazione.
 
 Al limite il tentativo si chiude comunque. **Da ripetere** indica che manca almeno un requisito. **Valutazione non disponibile** indica che il tutor non ha potuto produrre una valutazione valida. Quando disponibile, il commento finale appare nella lingua di studio. La valutazione è indicativa e può contenere errori.
 

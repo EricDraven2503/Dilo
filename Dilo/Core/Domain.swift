@@ -234,7 +234,17 @@ struct LessonReview: Sendable, Codable {
     let levelMet: Bool
     let independent: Bool
     let feedback: String
+    // These citations could not be read reliably. Missing in older attempts.
+    // Never award a point or restart an already tried exercise on that basis.
+    var uncertain: Set<Int>?
     var sufficient: Bool { Set(evidence.keys) == [1, 2, 3] && levelMet && independent }
+
+    func retaining(_ prior: LessonReview?) -> LessonReview {
+        guard let prior, !prior.evidence.isEmpty else { return self }
+        let combined = prior.evidence.merging(evidence) { accepted, _ in accepted }
+        return LessonReview(evidence: combined, levelMet: levelMet, independent: independent,
+                            feedback: feedback, uncertain: uncertain?.subtracting(combined.keys))
+    }
 }
 
 struct Dialog: Codable, Sendable {
@@ -339,9 +349,14 @@ struct Dialog: Codable, Sendable {
         } else {
             guard lesson?.id == request.lesson, lines.last?.user != true || lines.last?.helpLanguage == nil,
                   request.messages == transcript else { return false }
-            let end = request.result(for: reply.review)
+            let assessment = reply.review?.retaining(review)
+            let end = request.result(for: assessment)
             guard !reply.text.isEmpty || end != nil else { return false }
-            if request.shouldReview, reply.review != nil || end != nil { review = reply.review }
+            if request.shouldReview, let assessment { review = assessment }
+            if end == .ungraded, let earlier = review {
+                // Keep earned skills on a failed final check, not an obsolete verdict.
+                review = LessonReview(evidence: earlier.evidence, levelMet: false, independent: false, feedback: "")
+            }
             outcome = end
             if !reply.text.isEmpty { lines.append(Line(user: false, text: reply.text, objective: reply.objective)) }
         }
@@ -386,17 +401,33 @@ struct TutorRequest: Sendable {
                 Set(review.evidence.values).isSubset(of: original) { return .passed }
         }
         guard turns >= band.maximum else { return nil }
-        return review == nil ? .ungraded : .practice
+        guard let review else { return .ungraded }
+        let pending = Set([1, 2, 3]).subtracting(review.evidence.keys)
+        if !pending.isEmpty && pending.isSubset(of: review.uncertain ?? []) { return .ungraded }
+        return .practice
     }
     var originalTurns: Set<Int> {
-        var seen = Set<String>(), valid = Set<Int>(), number = 0
+        var student = Set<String>(), partner = Set<String>(), valid = Set<Int>(), number = 0
+        var prompt: Message?
         for message in messages {
             let key = Wording.key(message.text)
-            let fresh = seen.insert(key).inserted
-            if message.role == "user" {
-                number += 1
-                if fresh && !key.isEmpty { valid.insert(number) }
+            if message.role == "assistant" {
+                partner.insert(key)
+                prompt = message
+                continue
             }
+            number += 1
+            defer { prompt = nil }
+            guard !key.isEmpty, student.insert(key).inserted else { continue }
+            if partner.contains(key) {
+                // Asking a classmate the same question back is the actual task
+                // in some lessons. Never count a direct echo or repeated answer.
+                guard let lesson, let prompt, let number = prompt.objective,
+                      [1: 2, 2: 3, 3: 2, 9: 3, 16: 3, 53: 3][lesson] == number,
+                      Wording.key(prompt.text) != key, Wording.directQuestion(message.text),
+                      QuestionCue.classify(prompt.text) == .ask else { continue }
+            }
+            valid.insert(number)
         }
         return valid
     }

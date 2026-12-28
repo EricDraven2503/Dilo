@@ -1,5 +1,21 @@
 import Foundation
 
+extension TutorRequest {
+    // Keep a record of what has already been discussed without telling the
+    // examiner that merely answering an invitation earns credit.
+    var attemptedSkills: Set<Int> {
+        let original = originalTurns
+        var attempted = Set<Int>()
+        var number = messages.first?.role == "user" ? 1 : 0
+        for (prompt, answer) in zip(messages, messages.dropFirst()) where answer.role == "user" {
+            number += 1
+            if prompt.role == "assistant", let skill = prompt.objective, original.contains(number),
+               !Wording.onlyRequestsSupport(answer.text) { attempted.insert(skill) }
+        }
+        return attempted
+    }
+}
+
 /// One path per scene, shared by voice, text and both language models.
 /// Planning a skill is never evidence that the learner has demonstrated it.
 struct LessonPlan {
@@ -11,7 +27,7 @@ struct LessonPlan {
     private let lastQuestion: QuestionCue?
     private let asked: Set<QuestionCue>
     private let choseSeat: Bool
-    private let lastSkill: String?
+    let discussed: Set<Int>
 
     init(_ lesson: Lesson, request: TutorRequest, review: LessonReview?, qwen: QwenLessonState? = nil) {
         self.lesson = lesson
@@ -28,7 +44,7 @@ struct LessonPlan {
         lastQuestion = questions.last
         asked = Set(questions)
         let unsure = Wording.requestsSupport(last) || (!last.isEmpty && !request.originalTurns.contains(n))
-        let graded = review ?? request.previous
+        let graded = review?.retaining(request.previous) ?? request.previous
         let gaveName = lesson.id == 1 && Wording.introduced(in: request.messages)
         let remaining = lesson.steps.indices.filter {
             graded?.evidence[$0 + 1] == nil && qwen?.places[$0 + 1] == nil
@@ -38,7 +54,8 @@ struct LessonPlan {
         let questionsByTurn = request.messages.filter { $0.role == "assistant" }
         let invitations = questionsByTurn.compactMap(\.objective)
         let offered = Set(invitations)
-        lastSkill = invitations.last.flatMap { (1...lesson.steps.count).contains($0) ? lesson.steps[$0 - 1].skill : nil }
+        let attempted = qwen?.attempted ?? request.attemptedSkills
+        discussed = attempted.union(graded?.evidence.keys.map { $0 } ?? [])
         let lastOffer = questionsByTurn.last?.objective
         var spontaneous = Set<Int>()
         if lesson.id == 1 {
@@ -64,11 +81,17 @@ struct LessonPlan {
             var gaps = graded == nil ? remaining.filter { !spontaneous.contains($0) } : remaining
             // No readable assessment is not a finding that all three skills
             // failed. Continue the scene until the next checkpoint.
-            if let qwen, graded == nil || graded?.evidence.isEmpty == true && graded?.independent == false {
-                gaps.removeAll { qwen.attempted.contains($0 + 1) }
+            if graded == nil || graded?.independent == false || request.shouldReview && review == nil {
+                gaps.removeAll { attempted.contains($0 + 1) }
+            } else {
+                gaps.removeAll { attempted.contains($0 + 1) && graded?.uncertain?.contains($0 + 1) == true }
             }
             let oldest = gaps.min { (recent.lastIndex(of: $0 + 1) ?? -1) < (recent.lastIndex(of: $1 + 1) ?? -1) }
-            if let oldest, lastOffer != oldest + 1 || unsure,
+            // Only go straight back to the last prompt if we can offer a
+            // different question. Otherwise let the dialogue breathe first.
+            let canClarify = Self.clarification(lesson.id, language: request.language) != nil &&
+                oldest == 2 && lastOffer == 3 && !recent.contains(3)
+            if let oldest, lastOffer != oldest + 1 || unsure || canClarify,
                request.shouldReview || !recent.contains(oldest + 1) || unsure {
                 focus = oldest
             } else {
@@ -96,6 +119,28 @@ struct LessonPlan {
         }
     }
 
+    static func clarification(_ id: Int, language: Language) -> String? {
+        let row: [String]
+        switch id {
+        case 7:
+            row = ["What would you like to ask about the total?", "Что вы хотите спросить о сумме заказа?", "您想问问总价吗？", "你想唔想問吓埋單幾錢呀？", "合計金額について何か聞きたいですか？"]
+        case 9:
+            row = ["What would you like to know about my favourite food?", "Что хочешь узнать о моём любимом блюде?", "你想问问我最喜欢吃什么吗？", "你想唔想問吓我最鍾意食咩呀？", "好きな食べ物について私に何を聞きたいですか？"]
+        case 14:
+            row = ["How will those clothes help in this weather?", "Чем эта одежда хороша в такую погоду?", "这种天气穿这些衣服有什么好处？", "咁嘅天氣著呢啲衫有咩好處呀？", "この天気にその服がいいのはなぜですか？"]
+        case 23:
+            row = ["Is that amount all right with you?", "Вас устраивает эта сумма?", "这个价钱您能接受吗？", "呢個價你覺得點呀？", "この金額で大丈夫ですか？"]
+        case 43:
+            row = ["Which train should I book so you arrive in time?", "На какой поезд оформить билет, чтобы вы успели?", "要订哪班车才能及时到达？", "要訂邊班車先至趕得切呀？", "間に合うようにどの列車を予約しましょうか？"]
+        case 67:
+            row = ["Given the risk, would you repair it or replace it, and why?", "Учитывая риск, вы бы выбрали ремонт или замену и почему?", "考虑到风险，你会修还是换，为什么？", "考慮埋風險，你會揀維修定換新，點解呀？", "リスクを考えると修理と買い替えのどちらを選び、なぜそうしますか？"]
+        case 100:
+            row = ["Which tasks will each of us take on, and by what deadlines?", "За какие задачи отвечаем мы с тобой и к каким срокам?", "我们各自负责哪些任务，什么时候完成？", "我哋各自負責邊啲工作，幾時要做完呀？", "それぞれの担当と期限を具体的にどう決めましょうか？"]
+        default: return nil
+        }
+        return Language.allCases.firstIndex(of: language).map { row[$0] }
+    }
+
     func instruction(alreadyIntroduced: Bool) -> String {
         var rules = [String]()
         if support, focus == nil, lastQuestion != nil, turns < lesson.band.minimum {
@@ -110,8 +155,8 @@ struct LessonPlan {
         if choseSeat { rules.append("The seats are already chosen. Keep that choice.") }
         if let focus {
             rules.append("Your one question must invite the learner to \(lesson.steps[focus].skill). Keep the roles straight. Do not perform the task for them.")
-        } else if variation == nil, let lastSkill {
-            rules.append("Their last task was to \(lastSkill). Build on their response with a related question. Do not ask for the same information again.")
+        } else if !discussed.isEmpty {
+            rules.append("Respect the answers already given. Take the next practical step from YOUR side of the conversation. Ask for one new detail.")
         } else if variation == nil {
             rules.append("Use a new practical question to carry their idea forward in this scene.")
         }
@@ -124,6 +169,65 @@ struct LessonPlan {
             rules.append("Ask for a final concrete detail so the scene can end next turn.")
         }
         return rules.joined(separator: " ")
+    }
+
+    func discussedAnswers(in messages: [Message], review: LessonReview?) -> String {
+        var answers = [Int: String]()
+        var number = 0
+        var prompt: Int?
+        for line in messages {
+            if line.role == "assistant" { prompt = line.objective; continue }
+            number += 1
+            let skill = review?.evidence.first(where: { $0.value == number })?.key ?? prompt
+            prompt = nil
+            guard let skill, discussed.contains(skill), !Wording.onlyRequestsSupport(line.text) else { continue }
+            let brief = line.text.replacingOccurrences(of: "\n", with: " ").prefix(88)
+            answers[skill] = "«\(brief)»"
+        }
+        return answers.keys.sorted().compactMap { answers[$0] }.joined(separator: " ")
+    }
+
+    // Identify a reworded invitation by both topic and intent. An explicit
+    // request for help or a planned retry of a missing skill remains possible.
+    func repeatsTask(_ question: String, invitations: [String], language: Language) -> Bool {
+        guard !discussed.isEmpty, !support else { return false }
+        let cue = QuestionCue.classify(question)
+        if discussed.contains(3) && focus != 2 {
+            if [13, 43].contains(lesson.id),
+               question.range(of: #"(?i)departure time|when does .{0,30}(?:depart|leave)|время отправления|发车时间|開車時間|発車時刻"#, options: .regularExpression) != nil {
+                return true
+            }
+            switch (lesson.id, cue) {
+            case (5, .time), (27, .time), (43, .time), (13, .time):
+                let q = Wording.key(question)
+                if Wording.times(in: question).isEmpty &&
+                    !["arriv","getthere","приб","到","着","return","обратно","帰"].contains(where: q.contains) { return true }
+            case (10, .place):
+                if ["box","короб","箱","盒"].contains(where: Wording.key(question).contains) { return true }
+            case (21, .feeling), (50, .reason): return true
+            case (26, _):
+                if question.range(of: #"(?i)what (?:should|shall|can) (?:we|i) (?:tell|say)|что .{0,8}передать|转告|轉告|伝えれば"#, options: .regularExpression) != nil { return true }
+            case (56, _):
+                if question.range(of: #"(?i)what would you do differently|что бы .{0,10}сделали иначе|会怎么做|會點做|どうしますか"#, options: .regularExpression) != nil { return true }
+            case (73, _):
+                if question.range(of: #"(?i)(?:what|which).{0,24}(?:new agreement|new commitment|new deal)|новая договорённость|新约定|新約定|新しい約束"#, options: .regularExpression) != nil { return true }
+            case (77, _):
+                if question.range(of: #"(?i)time difference|разница во времени|时差|時差"#, options: .regularExpression) != nil { return true }
+            case (91, _):
+                if question.range(of: #"(?i)(?:memories|interpretations|versions|accounts).{0,24}(?:align|fit together|agree|coincide)|совместить воспоминания|记忆.{0,8}吻合|記憶.{0,8}一致"#, options: .regularExpression) != nil { return true }
+            default: break
+            }
+        }
+        if let index = cue.objective(for: question, lesson: lesson), index != focus,
+           discussed.contains(index + 1) { return true }
+        for index in invitations.indices where index != focus && discussed.contains(index + 1) {
+            let prompt = invitations[index]
+            let sameCue = cue == QuestionCue.classify(prompt) || cue == lesson.steps[index].cue
+            if Wording.repeats(question, in: [prompt]) { return true }
+            if sameCue && ![.detail, .next, .confirm, .clarify, .opinion, .example, .description].contains(cue) &&
+                Self.sameTopic(question, as: prompt, language: language) { return true }
+        }
+        return false
     }
 
     // Concrete pivots for common dead ends. Use the remaining need in the
@@ -146,6 +250,14 @@ struct LessonPlan {
             row = ["Would you like a snack?", "Хотите что-нибудь перекусить?", "你想吃点心吗？", "想唔想食啲點心呀？", "軽食はいかがですか？"]
         case 7 where turns > 0 && !asked.contains(.choice):
             row = ["Is that for here or to go?", "Здесь или с собой?", "在这儿吃还是带走？", "喺度食定係外賣呀？", "店内ですか、それともお持ち帰りですか？"]
+        case 9 where discussed.contains(3):
+            row = ["Shall we cook lunch together?", "Приготовим обед вместе?", "我们一起做午饭好吗？", "我哋一齊整午餐好唔好呀？", "一緒にお昼を作りませんか？"]
+        case 10 where discussed.contains(3):
+            row = ["Is there room for a lamp by the bed?", "У кровати есть место для лампы?", "床边能放一盏灯吗？", "床邊擺唔擺到盞燈呀？", "ベッドの横にランプを置けますか？"]
+        case 13 where discussed.contains(3):
+            row = ["Would you prefer a window seat?", "Хотите место у окна?", "您想坐靠窗的座位吗？", "你想唔想坐窗口位呀？", "窓側の席がよろしいですか？"]
+        case 18 where discussed.contains(3):
+            row = ["Here's your bill. Will you be paying by card?", "Вот ваш счёт. Будете платить картой?", "这是您的账单。您要刷卡吗？", "呢張係你張單。你係咪碌卡呀？", "こちらが伝票です。カードでお支払いですか？"]
         case 13 where turns > 0 && focus == 1 && !asked.contains(.count):
             row = ["How many tickets do you need?", "Сколько билетов вам нужно?", "你需要几张票？", "你要幾多張飛呀？", "切符は何枚必要ですか？"]
         case 13 where turns > 0 && !asked.contains(.choice):
@@ -153,7 +265,7 @@ struct LessonPlan {
         case 5, 17, 25, 27:
             if lastQuestion == .time && !asked.contains(.place) && lesson.id != 25 {
                 row = ["Where shall we meet?", "Где встретимся?", "我们在哪儿见？", "我哋喺邊度見呀？", "どこで会いましょうか？"]
-            } else if turns > 0 && !asked.contains(.time) {
+            } else if turns > 0 && !asked.contains(.time) && !discussed.contains(lesson.id == 5 ? 3 : 2) {
                 row = ["What time works for you?", "Во сколько вам удобно?", "你几点方便？", "你幾點方便呀？", "何時がいいですか？"]
             } else if lesson.id == 25 && !asked.contains(.place) {
                 row = ["Where can I leave the parcel?", "Где оставить посылку?", "包裹可以放在哪里？", "件包裹可以擺喺邊度呀？", "荷物はどこに置きましょうか？"]
@@ -174,6 +286,7 @@ struct LessonPlan {
             case .english, .russian:
                 let stop = Set(["would","what","which","where","could","about","your","that","this","have","does",
                                 "like","want","tell","think","with","when","much","more","should","some","there",
+                                "will","make","help","other","else","change",
                                 "тебя","меня","какой","какая","какие","хочешь","можно","можешь","будет","есть"])
                 return Set(text.lowercased().split(whereSeparator: { !$0.isLetter }).map(String.init)
                     .filter { $0.count > 3 && !stop.contains($0) })
@@ -190,6 +303,9 @@ struct LessonPlan {
     // question. Preserve a useful response and invite the learner back in.
     func repair(in language: Language, past: [String], knowsName: Bool,
                 alreadyAnswered: (String) -> Bool = { _ in false }) -> String? {
+        if discussed.count == 3, focus == nil, !support,
+           let question = continuation(in: language), !Wording.repeats(question, in: past),
+           !alreadyAnswered(question) { return question }
         if let question = pivot(in: language), !Wording.repeats(question, in: past), !alreadyAnswered(question) { return question }
         let options: [[String]]
         if lesson.id == 1 {
@@ -221,6 +337,48 @@ struct LessonPlan {
         return (Array(options.dropFirst(start)) + Array(options.prefix(start))).map { $0[column] }.first {
             !(knowsName && Wording.asksName($0)) && !Wording.repeats($0, in: past) && !alreadyAnswered($0)
         }
+    }
+
+    // When the generated scene stalls after all three invitations, move to
+    // a concrete consequence. Never use one of these lines to assess a skill.
+    private func continuation(in language: Language) -> String? {
+        let options: [String]
+        switch lesson.id {
+        case 14:
+            options = ["Can we still go for a walk?", "Мы всё ещё можем пойти гулять?", "我们还能出去散步吗？", "我哋仲可唔可以出去散步呀？", "それでも散歩に行けそうですか？"]
+        case 15:
+            options = ["How does this one fit?", "Как вам этот размер?", "这件合身吗？", "呢件啱唔啱身呀？", "こちらのサイズはいかがですか？"]
+        case 21:
+            options = ["Would you do it again next weekend?", "Повторите это в следующие выходные?", "下周末还想再去吗？", "下個週末想唔想再去呀？", "来週末もやってみたいですか？"]
+        case 26:
+            options = ["Which number should we call?", "На какой номер перезвонить?", "我们该打哪个号码？", "我哋打邊個電話號碼搵你呀？", "何番にお電話しましょうか？"]
+        case 27:
+            options = ["Would you like a reminder the day before?", "Напомнить вам накануне?", "需要提前一天提醒您吗？", "要唔要早一日提你呀？", "前日にご連絡しましょうか？"]
+        case 43:
+            options = ["Would you like me to reserve a seat?", "Забронировать вам место?", "需要帮您预订座位吗？", "使唔使幫你留個位呀？", "座席を予約しましょうか？"]
+        case 45:
+            options = ["Shall I send you the exact location?", "Прислать тебе точную геолокацию?", "要我把具体位置发给你吗？", "使唔使我傳個定位畀你呀？", "正確な場所を地図で送りましょうか？"]
+        case 50:
+            options = ["How will you fit the homework into your week?", "Когда ты будешь делать домашние задания?", "你打算什么时候做作业？", "你打算幾時做功課呀？", "宿題の時間はどう確保しますか？"]
+        case 55:
+            options = ["Where should I leave the collection details?", "Где мне оставить данные для получения посылки?", "我把取件信息放在哪里合适？", "我將取件資料擺喺邊度好呀？", "受け取りに必要な情報はどこに置いておきましょうか？"]
+        case 56:
+            options = ["Who could help you find a similar opportunity?", "Кто мог бы помочь найти похожую возможность?", "谁能帮你找到类似的机会？", "邊個可以幫你搵到類似嘅機會呀？", "似た機会を探すのに誰が力になってくれそうですか？"]
+        case 73, 77:
+            options = ["What should we do if there's another delay?", "Как поступим, если снова будет задержка?", "如果又有延误，我们怎么办？", "如果又有延誤，我哋點算好呀？", "また遅れた場合はどうしましょうか？"]
+        case 81:
+            options = ["Would it be all right if I got back to you next week?", "Можно я напишу тебе на следующей неделе?", "我下周再联系你，可以吗？", "我下個禮拜再搵你得唔得呀？", "来週こちらから連絡してもいいですか？"]
+        case 87:
+            options = ["How can we keep this between us in future?", "Как нам в будущем сохранить это в тайне?", "以后怎样才能让这件事只留在我们之间？", "以後我哋點先可以守住呢個秘密呀？", "今後、二人だけの秘密をどう守っていきましょうか？"]
+        case 88:
+            options = ["Who else should I ask to cover the shift?", "Кого ещё мне попросить выйти на смену?", "我还能找谁来替班？", "我仲可以搵邊個頂更呀？", "ほかに誰にシフトの交代を頼めそうですか？"]
+        case 91:
+            options = ["Would looking at our old photos help?", "Нам помогут старые фотографии?", "看看以前的照片会有帮助吗？", "睇返舊相有冇幫助呀？", "昔の写真を見れば何か思い出せそうですか？"]
+        case 92:
+            options = ["Could you stay with me for a little while?", "Побудешь со мной ещё немного?", "你能再陪我一会儿吗？", "你可唔可以陪多我一陣呀？", "もう少し一緒にいてくれますか？"]
+        default: return nil
+        }
+        return Language.allCases.firstIndex(of: language).map { options[$0] }
     }
 }
 
