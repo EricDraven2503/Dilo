@@ -182,6 +182,7 @@ struct Room: View {
         let line: UUID
         let size: CGSize
         let translation: String?
+        let partCount: Int
     }
 
     private var playbackControls: some View {
@@ -189,9 +190,9 @@ struct Room: View {
             RoundButton(symbol: voice.phase == .speaking ? "stop.fill" : "speaker.wave.2",
                         label: w[voice.phase == .speaking ? "stop" : "listen"], size: 44) { model.replay() }
             RoundButton(symbol: "tortoise.fill", label: w["slowPlayback"], size: 44,
-                        active: model.settings.slowPlayback) { model.toggleSlowPlayback() }
-                .accessibilityValue(Text(model.settings.playbackSpeed.rawValue, format: .percent.precision(.fractionLength(0))))
-                .accessibilityAddTraits(model.settings.slowPlayback ? .isSelected : [])
+                        active: model.replaySpeed == .slow) { model.toggleSlowPlayback() }
+                .accessibilityValue(Text(model.replaySpeed.rawValue, format: .percent.precision(.fractionLength(0))))
+                .accessibilityAddTraits(model.replaySpeed == .slow ? .isSelected : [])
         }.disabled(model.busy)
     }
 
@@ -220,13 +221,15 @@ struct Room: View {
                         } else if let line = model.dialog.lines.last, line.user {
                             spokenPhrase(line.text, translation: nil, code: line.helpSource ?? line.helpLanguage)
                         } else if let line = model.dialog.lastTutor {
-                            ForEach(line.parts(in: model.language)) { part in
-                                spokenPhrase(part.text, translation: model.translation(for: line), code: part.code)
+                            let parts = line.playbackParts(in: model.language, speed: model.replaySpeed)
+                            let translation = model.replaySpeed == .slow ? nil : model.translation(for: line)
+                            ForEach(parts) { part in
+                                spokenPhrase(part.text, translation: translation, code: part.code)
                             }
                             playbackControls
                                 .id("voice-playback")
                                 .task(id: PlaybackPosition(line: line.id, size: geo.size,
-                                                           translation: model.translation(for: line))) {
+                                                           translation: translation, partCount: parts.count)) {
                                     // Wait for text, romanization and late translations to be laid out.
                                     await Task.yield()
                                     guard !Task.isCancelled else { return }

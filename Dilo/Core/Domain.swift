@@ -114,19 +114,30 @@ enum PlaybackSpeed: Float, Sendable {
     case slow = 0.70
 }
 
+enum MicrophonePress: String, Codable, Sendable {
+    case tap, hold
+}
+
 struct Preferences: Codable, Equatable {
     var language: Language = .english
     var voice = true
     var translating = false
     var interface = "it"
     var target = "it"
-    // Missing in existing libraries. Keep normal playback until explicitly changed.
+    // Keep the existing setting for ordinary turns. Long presses start at 1x.
     private var slowerSpeech: Bool?
-    var slowPlayback: Bool {
-        get { slowerSpeech ?? false }
-        set { slowerSpeech = newValue }
+    private var slowerTranslations: Bool?
+    func playbackSpeed(for press: MicrophonePress) -> PlaybackSpeed {
+        let slow = press == .hold ? slowerTranslations : slowerSpeech
+        return slow == true ? .slow : .normal
     }
-    var playbackSpeed: PlaybackSpeed { slowPlayback ? .slow : .normal }
+    mutating func toggleSpeed(for press: MicrophonePress) {
+        let slow = playbackSpeed(for: press) == .normal
+        switch press {
+        case .tap: slowerSpeech = slow
+        case .hold: slowerTranslations = slow
+        }
+    }
     // Optional for Library-v1 files created before on-device tutor selection.
     private var selection: TutorKind?
     var tutor: TutorKind {
@@ -139,6 +150,23 @@ struct Phrase: Identifiable, Codable, Equatable {
     let id: UUID
     let text: String
     let created: Date
+    var sourceCode: String?
+}
+
+enum PhraseSwipeAction {
+    case unchanged, reveal, close, delete
+
+    // A diagonal drag belongs to the scroll view, even when it starts on text.
+    static func canBegin(_ delta: CGPoint, open: Bool) -> Bool {
+        abs(delta.x) > abs(delta.y) * 1.4 && (open || delta.x < 0)
+    }
+
+    static func end(_ delta: CGPoint?, open: Bool, width: CGFloat, revealWidth: CGFloat) -> Self {
+        guard let delta, width > 0, canBegin(delta, open: open) else { return .unchanged }
+        if -delta.x > width * 0.72 { return .delete }
+        if -delta.x > revealWidth * 0.30 { return .reveal }
+        return delta.x > 0 ? .close : .unchanged
+    }
 }
 
 struct Notebook: Codable, Equatable {
@@ -163,7 +191,8 @@ struct Library: Codable, Equatable {
         guard let line = dialog.lastUser, !self[language].phrases.contains(where: { $0.id == line.id }) else { return false }
         let text = Self.lastSentence(line.text, language: language)
         guard !text.isEmpty else { return false }
-        self[language].phrases.insert(Phrase(id: line.id, text: text, created: Date()), at: 0)
+        let source = line.helpSource ?? line.helpLanguage ?? language.id
+        self[language].phrases.insert(Phrase(id: line.id, text: text, created: Date(), sourceCode: source), at: 0)
         return true
     }
 
@@ -205,6 +234,10 @@ struct Line: Identifiable, Sendable, Codable {
     // when an interrupted request is restored from an older chat.
     var helpSource: String?
     var example: String?
+    // A short tap may also trigger language help. Remember the original gesture
+    // on that exchange, including across retries and reopening a chat.
+    var microphonePress: MicrophonePress?
+    var playbackPress: MicrophonePress { microphonePress ?? (helpLanguage == nil ? .tap : .hold) }
     // One-based, like LessonReview.evidence. Older chats and free follow-ups have no tag.
     var objective: Int?
 
@@ -222,6 +255,11 @@ struct Line: Identifiable, Sendable, Codable {
         guard let example, !example.isEmpty else { return [body] }
         let phrase = Part(id: .example, text: example, code: language.id)
         return Wording.key(example) == Wording.key(text) ? [phrase] : [phrase, body]
+    }
+
+    func playbackParts(in language: Language, speed: PlaybackSpeed) -> [Part] {
+        let all = parts(in: language)
+        return speed == .slow ? Array(all.prefix(1)) : all
     }
 
     func translated(into vocabulary: Vocabulary) -> String? {
@@ -313,10 +351,12 @@ struct Dialog: Codable, Sendable {
     var lastUser: Line? { lines.last(where: \.user) }
     var lastTutor: Line? { lines.last { !$0.user } }
 
-    @discardableResult mutating func addUser(_ text: String, interface: String, translateFrom: String? = nil) -> Bool {
+    @discardableResult mutating func addUser(_ text: String, interface: String, translateFrom: String? = nil,
+                                             press: MicrophonePress? = nil) -> Bool {
         guard !finished, !Wording.key(text).isEmpty else { return false }
         let help = translateFrom != nil || Wording.asksHowToSay(text)
-        lines.append(Line(user: true, text: text, helpLanguage: help ? interface : nil, helpSource: translateFrom))
+        lines.append(Line(user: true, text: text, helpLanguage: help ? interface : nil, helpSource: translateFrom,
+                          microphonePress: help ? press : nil))
         return true
     }
 
@@ -353,7 +393,8 @@ struct Dialog: Codable, Sendable {
             guard let last = lines.last, last.user, last.helpLanguage == code, last.helpSource == request.translateFrom,
                   last.text == request.messages.last?.text, !reply.text.isEmpty,
                   let example = reply.example, !example.isEmpty else { return false }
-            lines.append(Line(user: false, text: reply.text, helpLanguage: code, example: example))
+            lines.append(Line(user: false, text: reply.text, helpLanguage: code, example: example,
+                              microphonePress: last.microphonePress))
         } else {
             guard lesson?.id == request.lesson, lines.last?.user != true || lines.last?.helpLanguage == nil,
                   request.messages == transcript else { return false }

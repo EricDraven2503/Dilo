@@ -795,6 +795,9 @@ enum ConversationTests {
                     precondition(d.append(result, to: r) && d.turns == 0 && !d.finished && d.canRephrase)
                     let restored = try JSONDecoder().decode(Dialog.self, from: JSONEncoder().encode(d))
                     let parts = restored.lastTutor!.parts(in: lang)
+                    let slow = restored.lastTutor!.playbackParts(in: lang, speed: .slow)
+                    precondition(slow.map(\.text) == [result.example!] && slow.map(\.code) == [lang.id])
+                    precondition(restored.lastTutor!.playbackParts(in: lang, speed: .normal).map(\.text) == parts.map(\.text))
                     precondition(parts.map(\.code) == [lang.id, "it"] && parts.map(\.text) == [result.example!, result.text])
                     precondition(parts[0].id == .example && ConversationCoach.readable(parts[0].text, in: lang.id))
                     if source == "Mi dai un passaggio" && lang == .english {

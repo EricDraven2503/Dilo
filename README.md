@@ -81,11 +81,13 @@ Con Qwen, se una verifica non restituisce un risultato leggibile, Dilo tiene con
 
 ## Ascolto e frasi salvate
 
-In modalità vocale la vista scorre fino ai controlli di ascolto quando arriva una risposta lunga o la sua traduzione. Tocca la tartaruga accanto all’altoparlante per ascoltare a 0,7× la velocità del tuo livello. Tocca di nuovo per tornare a 1×. Durante l’ascolto la velocità cambia senza ricominciare la frase. A frase finita, premi l’altoparlante per riascoltarla alla velocità scelta. Dilo ricorda la scelta anche al riavvio e la applica anche alle frasi salvate.
+In modalità vocale la vista scorre fino ai controlli di ascolto quando arriva una risposta lunga o la sua traduzione. Con la tartaruga attiva vedi e ascolti solo la frase nella lingua di studio, a 0,7× della velocità del tuo livello. La lettura in caratteri latini rimane visibile. Se attivi la tartaruga mentre ascolti la frase, la voce rallenta senza ripartire. Se stai già ascoltando la spiegazione, Dilo la interrompe e riparte dalla frase da imparare. Disattiva la tartaruga e premi l’altoparlante per riascoltare la risposta completa a 1×.
 
-In **Frasi salvate** ogni riquadro indica la data e l’ora del salvataggio. Tocca l’altoparlante a destra per ascoltare la frase originale e toccalo di nuovo per interromperla. Scorri da destra verso sinistra per mostrare **Elimina** su fondo rosso dentro il riquadro. Una passata completa elimina direttamente la frase.
+Dilo ricorda due scelte indipendenti, una per il tocco breve sul microfono e una per la pressione prolungata. Conta il gesto con cui hai iniziato a parlare, anche se termini la registrazione con un tocco breve. Dopo l’aggiornamento il tocco breve conserva la velocità precedente e la pressione prolungata parte da 1×.
 
-Con **Traduzione automatica** attiva, Dilo traduce anche le frasi salvate che compaiono sullo schermo, nella lingua scelta in Impostazioni. La traduzione appare in grigio. Se manca, puoi usare **Riprova** sulla singola frase. Le traduzioni delle frasi salvate restano in memoria finché usi quella coppia di lingue o svuoti la cache.
+In **Frasi salvate** ogni riquadro indica la data e l’ora del salvataggio. Tocca l’altoparlante a destra per ascoltare la frase originale e toccalo di nuovo per interromperla. Le frasi nella lingua di studio seguono la velocità del tocco breve. Le frasi in italiano si ascoltano a velocità normale. Scorri da destra verso sinistra per mostrare **Elimina** su fondo rosso dentro il riquadro. Una passata completa elimina direttamente la frase.
+
+Con **Traduzione automatica** attiva, Dilo traduce anche le frasi salvate che compaiono sullo schermo, nella lingua scelta in Impostazioni. Durante lo scorrimento Dilo aspetta che l’elenco si fermi prima di aggiornare le traduzioni. La traduzione appare in grigio. Se manca, puoi usare **Riprova** sulla singola frase. Le traduzioni delle frasi salvate restano in memoria finché usi quella coppia di lingue o svuoti la cache.
 
 ## Traduzione automatica
 

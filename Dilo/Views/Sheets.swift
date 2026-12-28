@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct LanguagePicker: View {
     @ObservedObject var model: StudyModel
@@ -62,6 +63,7 @@ struct LibraryView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .presentationDetents([.large])
+        .presentationContentInteraction(.scrolls)
         .alert(w["warn"], isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }), presenting: pending) { lesson in
             Button(w["continue"]) { model.start(lesson) }
             Button(w["no"], role: .cancel) { pending = nil }
@@ -149,6 +151,7 @@ private struct SavedPhrases: View {
     @ObservedObject var voice: Voice
     let visible: Bool
     @State private var revealed: UUID?
+    @State private var rowWidth: CGFloat = 0
     private var w: Vocabulary { model.words }
 
     var body: some View {
@@ -160,11 +163,18 @@ private struct SavedPhrases: View {
                     LazyVStack(spacing: 10) {
                         ForEach(model.book.phrases) { phrase in
                             SavedPhraseRow(model: model, phrase: phrase, playing: voice.speakingPhraseID == phrase.id,
-                                           revealed: $revealed)
-                                .onAppear { model.phraseVisibility(phrase.id, visible: true) }
-                                .onDisappear { model.phraseVisibility(phrase.id, visible: false) }
+                                           revealed: $revealed, width: rowWidth)
+                                .onAppear { model.phraseVisibility(phrase, visible: true) }
+                                .onDisappear { model.phraseVisibility(phrase, visible: false) }
                         }
-                    }.padding(.horizontal, 18).padding(.bottom, 24)
+                    }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { rowWidth = $0 }
+                    .padding(.horizontal, 18).padding(.bottom, 24)
+                }
+                .onScrollPhaseChange { _, phase in
+                    guard visible else { return }
+                    if phase == .interacting, revealed != nil { revealed = nil }
+                    model.setPhrasesScrolling(phase != .idle)
                 }
             }
         }
@@ -181,13 +191,54 @@ private struct SavedPhrases: View {
     }
 }
 
+// A SwiftUI DragGesture can win the scroll before its first onChanged callback.
+// Reject vertical pans at recognition time, before either view owns the drag.
+private struct PhraseSwipe: UIGestureRecognizerRepresentable {
+    let open: Bool
+    let changed: (CGFloat) -> Void
+    let ended: (CGPoint?) -> Void
+
+    @MainActor final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        var open = false
+
+        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+            guard let pan = gestureRecognizer as? UIPanGestureRecognizer else { return false }
+            let delta = pan.translation(in: nil)
+            return PhraseSwipeAction.canBegin(delta == .zero ? pan.velocity(in: nil) : delta, open: open)
+        }
+    }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let pan = UIPanGestureRecognizer()
+        pan.maximumNumberOfTouches = 1
+        context.coordinator.open = open
+        pan.delegate = context.coordinator
+        return pan
+    }
+
+    func updateUIGestureRecognizer(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        context.coordinator.open = open
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        switch recognizer.state {
+        case .began, .changed: changed(recognizer.translation(in: nil).x)
+        case .ended: ended(recognizer.translation(in: nil))
+        case .cancelled, .failed: ended(nil)
+        default: break
+        }
+    }
+}
+
 private struct SavedPhraseRow: View {
     @ObservedObject var model: StudyModel
     let phrase: Phrase
     let playing: Bool
     @Binding var revealed: UUID?
-    @GestureState private var drag: CGFloat = 0
-    @State private var width: CGFloat = 0
+    let width: CGFloat
+    @State private var drag: CGFloat = 0
     @ScaledMetric(relativeTo: .body) private var actionWidth: CGFloat = 106
     private var w: Vocabulary { model.words }
     private var open: Bool { revealed == phrase.id }
@@ -198,7 +249,7 @@ private struct SavedPhraseRow: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 6) {
                 Text(phrase.text).foregroundStyle(Color.white).textSelection(.enabled)
-                if let reading = Romanization.reading(phrase.text, code: model.language.id) {
+                if let reading = Romanization.reading(phrase.text, code: phrase.sourceCode ?? model.language.id) {
                     Text(reading).foregroundStyle(Color.white).textSelection(.enabled)
                 }
                 translation
@@ -218,9 +269,8 @@ private struct SavedPhraseRow: View {
         .padding(.vertical, 14).padding(.leading, 16).padding(.trailing, 12)
         .background(Color.surface)
         .contentShape(Rectangle())
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .onTapGesture { if revealed != nil { revealed = nil } }
-        .simultaneousGesture(swipe)
+        .gesture(PhraseSwipe(open: open, changed: { drag = $0 }, ended: finishSwipe))
         .offset(x: -distance)
         .background(alignment: .trailing) {
             if distance > 0 {
@@ -254,22 +304,16 @@ private struct SavedPhraseRow: View {
         }
     }
 
-    // Draw the action within the card on all supported iOS versions, including
-    // systems that render native swipe actions as detached circular controls.
-    private var swipe: some Gesture {
-        DragGesture(minimumDistance: 18, coordinateSpace: .global)
-            .updating($drag) { value, state, _ in
-                let delta = value.translation
-                guard abs(delta.width) > abs(delta.height) * 1.4 else { return }
-                state = delta.width
+    private func finishSwipe(_ delta: CGPoint?) {
+        withAnimation(.easeOut(duration: 0.18)) {
+            drag = 0
+            switch PhraseSwipeAction.end(delta, open: open, width: width, revealWidth: revealWidth) {
+            case .unchanged: break
+            case .reveal: revealed = phrase.id
+            case .close: revealed = nil
+            case .delete: remove()
             }
-            .onEnded { value in
-                let delta = value.translation
-                guard width > 0, abs(delta.width) > abs(delta.height) * 1.4 else { return }
-                if -delta.width > width * 0.72 { remove() }
-                else if delta.width < -revealWidth * 0.30 { revealed = phrase.id }
-                else if delta.width > 0 { revealed = nil }
-            }
+        }
     }
 
     private func remove() {

@@ -25,9 +25,9 @@ final class Voice: ObservableObject {
 
     @Published private(set) var history = AudioHistory()
     private var playback: SpokenAudio?
-    // Also used for the next voice in a bilingual answer.
+    private(set) var speakingExplanation = false
     var playbackSpeed: PlaybackSpeed = .normal {
-        didSet { playback?.output.speed = playbackSpeed }
+        didSet { if !speakingExplanation { playback?.output.speed = playbackSpeed } }
     }
     private var engine: AVAudioEngine?
     private var pipe: InputPipe?
@@ -153,6 +153,7 @@ final class Voice: ObservableObject {
         pipe = nil
         playback?.stop()
         playback = nil
+        speakingExplanation = false
         speakingPhraseID = nil
         history = AudioHistory()
         phase = .ready
@@ -163,36 +164,37 @@ final class Voice: ObservableObject {
                                   phraseID: UUID? = nil, onFailure: @escaping () -> Void) -> Bool {
         cancel()
         playbackSpeed = speed
-        let voices = AVSpeechSynthesisVoice.speechVoices()
-        var queue = [AVSpeechUtterance]()
-        for part in line.parts(in: language) {
-            guard let selected = Language.speechTags(for: part.code).compactMap({ tag in
-                voices.first { $0.language.caseInsensitiveCompare(tag) == .orderedSame }
-            }).first else { return false }
-            let item = AVSpeechUtterance(string: part.text)
-            item.voice = selected
-            item.rate = band.synthesisRate
-            queue.append(item)
-        }
+        let parts = line.parts(in: language)
+        guard let first = parts.first else { return false }
         speakingPhraseID = phraseID
-        return play(queue[...], onFailure: onFailure)
+        return play(first, band: band, explanation: parts.dropFirst().first, onFailure: onFailure)
     }
 
-    // Separate renderers also allow the two voices to use different PCM sample rates.
-    private func play(_ queue: ArraySlice<AVSpeechUtterance>, onFailure: @escaping () -> Void) -> Bool {
-        guard let item = queue.first else { return false }
+    // Resolve the second voice only when the example finishes. The listener may
+    // turn slow playback on or off while the example is still playing.
+    private func play(_ part: Line.Part, band: Band, explanation: Line.Part? = nil,
+                      onFailure: @escaping () -> Void) -> Bool {
+        let voices = AVSpeechSynthesisVoice.speechVoices()
+        guard let selected = Language.speechTags(for: part.code).compactMap({ tag in
+            voices.first { $0.language.caseInsensitiveCompare(tag) == .orderedSame }
+        }).first else { cancel(); return false }
+        let item = AVSpeechUtterance(string: part.text)
+        item.voice = selected
+        item.rate = band.synthesisRate
         let ticket = requestID
-        let player = SpokenAudio(history: history, speed: playbackSpeed)
+        let player = SpokenAudio(history: history, speed: speakingExplanation ? .normal : playbackSpeed)
         playback = player
         phase = .speaking
         do {
             try player.start(item) { [weak self] success in
                 guard let self, ticket == self.requestID else { return }
                 self.playback = nil
-                if success && queue.count > 1 {
-                    if !self.play(queue.dropFirst(), onFailure: onFailure) { onFailure() }
+                if success, self.playbackSpeed == .normal, let explanation {
+                    self.speakingExplanation = true
+                    if !self.play(explanation, band: band, onFailure: onFailure) { onFailure() }
                     return
                 }
+                self.speakingExplanation = false
                 self.speakingPhraseID = nil
                 self.phase = .ready
                 if !success { onFailure() }

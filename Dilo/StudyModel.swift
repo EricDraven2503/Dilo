@@ -91,7 +91,9 @@ final class StudyModel: ObservableObject {
     @Published private(set) var phraseTranslations: [UUID: String] = [:]
     @Published private(set) var phraseFailures = Set<UUID>()
     @Published private(set) var phraseAudioFailed: UUID?
-    private var visiblePhrases = Set<UUID>()
+    private var visiblePhrases: [UUID: Phrase] = [:]
+    private var scrollingPhrases = false
+    private var deferredPhraseTranslations: [UUID: String] = [:]
     private var showingPhrases = false
     private var phraseTarget: String?
     @Published private(set) var reviewTranslation: String?
@@ -211,6 +213,7 @@ final class StudyModel: ObservableObject {
         interrupt()
         resetPhraseCache()
         showingPhrases = false
+        scrollingPhrases = false
         visiblePhrases.removeAll()
         keepCurrent()
         library.preferences.language = to
@@ -266,30 +269,45 @@ final class StudyModel: ObservableObject {
             switch result {
             // Voice clears its recording state before delivering the result.
             // Capture the original gesture, even if a tap ends the recording.
-            case .success(let text): self?.send(text, forTranslation: forTranslation)
+            case .success(let text): self?.send(text, press: forTranslation ? .hold : .tap)
             case .failure(let error): self?.issue = error
             }
         }
+    }
+    var replaySpeed: PlaybackSpeed {
+        settings.playbackSpeed(for: dialog.lastTutor?.playbackPress ?? .tap)
     }
     func replay() {
         guard foreground, panel == nil, settings.voice, !voice.recording, !busy,
               let line = dialog.lines.last, !line.user else { return }
         if voice.phase == .speaking { voice.cancel(); return }
-        let started = voice.speak(line, in: language, band: currentBand, speed: settings.playbackSpeed) { [weak self] in
+        let started = voice.speak(line, in: language, band: currentBand, speed: replaySpeed) { [weak self] in
             self?.issue = .speech
         }
         if !started { issue = .speech }
     }
     func toggleSlowPlayback() {
-        library.preferences.slowPlayback.toggle()
-        voice.playbackSpeed = settings.playbackSpeed
+        guard let line = dialog.lastTutor else { return }
+        library.preferences.toggleSpeed(for: line.playbackPress)
+        if voice.speakingExplanation && replaySpeed == .slow {
+            voice.cancel()
+            replay()
+        } else {
+            voice.playbackSpeed = replaySpeed
+        }
     }
     func playPhrase(_ phrase: Phrase) {
         guard foreground, showingPhrases, book.phrases.contains(phrase) else { return }
         if voice.speakingPhraseID == phrase.id { voice.cancel(); return }
         phraseAudioFailed = nil
-        let line = Line(user: true, text: phrase.text)
-        let started = voice.speak(line, in: language, band: book.level, speed: settings.playbackSpeed,
+        // Older bookmarks lack a language tag. Detect it on playback only,
+        // never while laying out the scrolling list.
+        let source = phrase.sourceCode ?? StudyInput.translationSource(for: phrase.text, studying: language,
+                                                                       interface: settings.interface, explicit: false)
+        let code = source == "und" ? settings.interface : source ?? language.id
+        let line = Line(user: true, text: phrase.text, helpSource: code)
+        let speed = code == language.id ? settings.playbackSpeed(for: .tap) : .normal
+        let started = voice.speak(line, in: language, band: book.level, speed: speed,
                                   phraseID: phrase.id) { [weak self] in
             self?.phraseAudioFailed = phrase.id
         }
@@ -300,10 +318,11 @@ final class StudyModel: ObservableObject {
         if phraseAudioFailed == phrase.id { phraseAudioFailed = nil }
         phraseTranslations[phrase.id] = nil
         phraseFailures.remove(phrase.id)
-        visiblePhrases.remove(phrase.id)
+        visiblePhrases.removeValue(forKey: phrase.id)
+        deferredPhraseTranslations.removeValue(forKey: phrase.id)
         library.deletePhrase(phrase.id, for: language)
     }
-    func send(_ text: String, forTranslation: Bool = false) {
+    func send(_ text: String, press: MicrophonePress? = nil) {
         let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard canSend, !clean.isEmpty else { return }
         guard clean.unicodeScalars.count <= 1200 else { issue = .limit; return }
@@ -312,8 +331,8 @@ final class StudyModel: ObservableObject {
         let expression = Wording.expression(in: clean)
         guard !Wording.key(expression).isEmpty else { show("rephrase"); return }
         let source = StudyInput.translationSource(for: expression, studying: language, interface: interface,
-                                                 explicit: forTranslation || Wording.asksHowToSay(clean))
-        guard dialog.addUser(clean, interface: interface, translateFrom: source) else { show("rephrase"); return }
+                                                 explicit: press == .hold || Wording.asksHowToSay(clean))
+        guard dialog.addUser(clean, interface: interface, translateFrom: source, press: press) else { show("rephrase"); return }
         if feedback == "rephrase" { feedback = nil }
         dialog.draft = ""
         respond()
@@ -431,17 +450,31 @@ final class StudyModel: ObservableObject {
     func displayPhrases(_ visible: Bool) {
         guard showingPhrases != visible else { return }
         showingPhrases = visible
+        setPhrasesScrolling(false)
         if !visible && voice.speakingPhraseID != nil { voice.cancel() }
         phraseAudioFailed = nil
         phraseFailures.removeAll()
         refreshTranslations()
     }
 
-    func phraseVisibility(_ id: UUID, visible: Bool) {
+    func phraseVisibility(_ phrase: Phrase, visible: Bool) {
         if visible {
-            visiblePhrases.insert(id)
+            visiblePhrases[phrase.id] = phrase
             requestPhraseTranslations()
-        } else { visiblePhrases.remove(id) }
+        } else { visiblePhrases.removeValue(forKey: phrase.id) }
+    }
+
+    func setPhrasesScrolling(_ scrolling: Bool) {
+        guard scrollingPhrases != scrolling else { return }
+        scrollingPhrases = scrolling
+        guard !scrolling else { return }
+        // An in-flight translation can finish during deceleration. Publish it
+        // once the list stops so its row doesn't resize under the finger.
+        if !deferredPhraseTranslations.isEmpty {
+            phraseTranslations.merge(deferredPhraseTranslations) { _, latest in latest }
+            deferredPhraseTranslations.removeAll()
+        }
+        requestPhraseTranslations()
     }
 
     func retryPhrase(_ id: UUID) {
@@ -453,18 +486,19 @@ final class StudyModel: ObservableObject {
     private func resetPhraseCache() {
         phraseTarget = settings.target
         phraseTranslations.removeAll()
+        deferredPhraseTranslations.removeAll()
         phraseFailures.removeAll()
     }
 
     // Only translate rows requested by the visible library. Keep one session
     // at a time, picking up newly visible rows when the current batch ends.
     private func requestPhraseTranslations() {
-        guard showingPhrases, settings.translating, !busy, !suspended,
+        guard showingPhrases, !scrollingPhrases, settings.translating, !busy, !suspended,
               translationBatch == nil, settings.target != language.id else { return }
         if settings.target != phraseTarget { resetPhraseCache() }
-        let rows = book.phrases.filter {
-            visiblePhrases.contains($0.id) && phraseTranslations[$0.id] == nil && !phraseFailures.contains($0.id)
-        }
+        let rows = visiblePhrases.values.filter {
+            phraseTranslations[$0.id] == nil && !phraseFailures.contains($0.id)
+        }.sorted { $0.created > $1.created }
         guard !rows.isEmpty else { return }
         let batch = TranslationBatch(phrases: rows, preferences: settings)
         translationBatch = batch
@@ -511,8 +545,7 @@ final class StudyModel: ObservableObject {
     func missing(_ item: TranslationBatch.Item, in batch: TranslationBatch) -> Bool {
         guard let id = item.lineID else { return reviewTranslation == nil }
         if batch.savedPhrases {
-            return visiblePhrases.contains(id) && phraseTranslations[id] == nil &&
-                book.phrases.contains { $0.id == id && $0.text == item.source }
+            return !scrollingPhrases && visiblePhrases[id]?.text == item.source && phraseTranslations[id] == nil
         }
         guard let line = dialog.lines.first(where: { $0.id == id && $0.text == item.source }) else { return false }
         return line.translations[batch.target] == nil
@@ -523,8 +556,9 @@ final class StudyModel: ObservableObject {
         guard current(batch), let translated = TranslationQuality.cleaned(text, source: item.source,
                                                                          target: batch.target) else { return false }
         if batch.savedPhrases {
-            guard let id = item.lineID, book.phrases.contains(where: { $0.id == id && $0.text == item.source }) else { return false }
-            phraseTranslations[id] = translated
+            guard let id = item.lineID, visiblePhrases[id]?.text == item.source else { return false }
+            if scrollingPhrases { deferredPhraseTranslations[id] = translated }
+            else { phraseTranslations[id] = translated }
         } else if let id = item.lineID {
             guard let index = dialog.lines.firstIndex(where: { $0.id == id && $0.text == item.source }) else { return false }
             dialog.lines[index].translations[batch.target] = translated
@@ -564,7 +598,7 @@ final class StudyModel: ObservableObject {
         translationBatch = nil
         translationTask = nil
         if batch.savedPhrases {
-            phraseFailures.formUnion(missingItems.compactMap(\.lineID))
+            if !missingItems.isEmpty { phraseFailures.formUnion(missingItems.compactMap(\.lineID)) }
             requestPhraseTranslations()
         } else if !missingItems.isEmpty && issue == nil {
             issue = .translationFailed

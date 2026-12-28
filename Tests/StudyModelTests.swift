@@ -18,12 +18,15 @@ extension URL {
     var transcript = ""
     private var recognition: ((Result<String, TutorIssue>) -> Void)?
     var speakingPhraseID: UUID?
+    var speakingExplanation = false
     var playbackSpeed: PlaybackSpeed = .normal
     var played: [(String, Language, PlaybackSpeed)] = []
+    var parts: [Line.Part] = []
     func cancel() {
         recognition = nil
         listeningForTranslation = false
         speakingPhraseID = nil
+        speakingExplanation = false
         phase = .ready
     }
     func stopListening() {
@@ -40,7 +43,9 @@ extension URL {
     }
     func speak(_ text: Line, in language: Language, band: Band, speed: PlaybackSpeed,
                phraseID: UUID? = nil, onFailure: @escaping () -> Void) -> Bool {
+        cancel()
         playbackSpeed = speed
+        parts = text.playbackParts(in: language, speed: speed)
         played.append((text.text, language, speed))
         speakingPhraseID = phraseID
         phase = .speaking
@@ -98,6 +103,8 @@ private actor FakeProvider {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("Dilo-\(UUID())")
         defer { try? FileManager.default.removeItem(at: root) }
         try await automaticTutor(catalog, directory: root.appendingPathComponent("Automatic"))
+        try bilingualPlayback(catalog, directory: root.appendingPathComponent("Playback"))
+        phraseScrolling(catalog, directory: root.appendingPathComponent("Scrolling"))
         try await savedPhrases(catalog, directory: root.appendingPathComponent("Phrases"))
         try await StudyInputTests.run(catalog, directory: root.appendingPathComponent("Input"))
         let service = FakeProvider()
@@ -241,9 +248,97 @@ private actor FakeProvider {
         print("OK · StudyModel retry, cancellation, timeout, stale responses, resume, restart and progress")
     }
 
+    private static func bilingualPlayback(_ catalog: Catalog, directory: URL) throws {
+        let old = #"{"language":"en","voice":true,"translating":false,"interface":"it","target":"it","slowerSpeech":true}"#
+        let settings = try JSONDecoder().decode(Preferences.self, from: Data(old.utf8))
+        precondition(settings.playbackSpeed(for: .tap) == .slow && settings.playbackSpeed(for: .hold) == .normal)
+        let m = StudyModel(catalog: catalog, directory: directory)
+        let help = Line(user: false, text: "Usala quando hai fame.", helpLanguage: "it",
+                        example: "I’m hungry.", microphonePress: .hold)
+        m.dialog.lines = [help]
+        m.replay()
+        precondition(m.voice.parts.map(\.code) == ["en", "it"])
+        m.toggleSlowPlayback()
+        precondition(m.voice.played.count == 1 && m.voice.playbackSpeed == .slow)
+        precondition(m.settings.playbackSpeed(for: .tap) == .normal)
+        m.voice.cancel()
+        m.replay()
+        precondition(m.voice.parts.map(\.text) == ["I’m hungry."] && m.voice.playbackSpeed == .slow)
+        m.toggleSlowPlayback()
+        precondition(m.voice.played.count == 2 && m.replaySpeed == .normal)
+        m.voice.speakingExplanation = true
+        m.toggleSlowPlayback() // Interrupt the explanation and go back to the example.
+        precondition(m.voice.played.count == 3 && m.voice.parts.map(\.code) == ["en"])
+        precondition(!m.voice.speakingExplanation && m.voice.playbackSpeed == .slow)
+        m.suspend()
+        let restored = StudyModel(catalog: catalog, directory: directory)
+        precondition(restored.replaySpeed == .slow && restored.dialog.lastTutor?.microphonePress == .hold)
+        precondition(restored.settings.playbackSpeed(for: .tap) == .normal)
+        restored.toggleSlowPlayback()
+        restored.replay()
+        precondition(restored.voice.parts.map(\.text) == ["I’m hungry.", "Usala quando hai fame."])
+        restored.voice.cancel()
+        restored.dialog.lines.append(Line(user: false, text: "What would you like to eat?"))
+        restored.toggleSlowPlayback()
+        precondition(restored.replaySpeed == .slow && restored.settings.playbackSpeed(for: .hold) == .normal)
+        restored.dialog.addUser("Ho fame.", interface: "it", translateFrom: "it", press: .hold)
+        restored.save()
+        restored.panel = .library
+        restored.displayPhrases(true)
+        restored.playPhrase(restored.book.phrases[0])
+        precondition(restored.voice.parts.map(\.code) == ["it"] && restored.voice.playbackSpeed == .normal)
+        print("OK · separate tap/hold playback, live speed, explanation, saved original and relaunch")
+    }
+
+    private static func phraseScrolling(_ catalog: Catalog, directory: URL) {
+        for open in [false, true] {
+            for y in [-300, -40, 40, 300] {
+                for x in [-35, 0, 35] {
+                    precondition(!PhraseSwipeAction.canBegin(CGPoint(x: x, y: y), open: open))
+                }
+            }
+        }
+        func end(_ delta: CGPoint?, open: Bool = false) -> PhraseSwipeAction {
+            PhraseSwipeAction.end(delta, open: open, width: 350, revealWidth: 106)
+        }
+        precondition(end(nil) == .unchanged && end(CGPoint(x: -12, y: 0)) == .unchanged)
+        precondition(end(CGPoint(x: -70, y: 4)) == .reveal && end(CGPoint(x: -310, y: 12)) == .delete)
+        precondition(end(CGPoint(x: -310, y: 300)) == .unchanged)
+        precondition(end(CGPoint(x: 65, y: 1)) == .unchanged && end(CGPoint(x: 65, y: 1), open: true) == .close)
+
+        let m = StudyModel(catalog: catalog, directory: directory)
+        let rows = (0..<1000).map { Phrase(id: UUID(), text: "Sentence \($0).", created: Date()) }
+        m.library[.english].phrases = rows
+        m.toggleTranslation()
+        m.displayPhrases(true)
+        m.phraseVisibility(rows[0], visible: true)
+        let batch = m.translationBatch!
+        m.setPhrasesScrolling(true)
+        precondition(!m.missing(batch.items[0], in: batch))
+        precondition(m.receiveTranslation("Frase zero.", for: batch.items[0], batch: batch))
+        m.finishSystemTranslation(batch)
+        precondition(m.translation(for: rows[0]) == nil && m.phraseFailures.isEmpty)
+        for i in 1..<rows.count {
+            m.phraseVisibility(rows[i-1], visible: false)
+            m.phraseVisibility(rows[i], visible: true)
+            precondition(m.translationBatch == nil)
+        }
+        m.setPhrasesScrolling(false)
+        precondition(m.translation(for: rows[0]) == "Frase zero.")
+        let final = m.translationBatch!
+        precondition(final.items.compactMap(\.lineID) == [rows.last!.id])
+        m.setPhrasesScrolling(true)
+        m.finishSystemTranslation(final)
+        precondition(m.phraseFailures.isEmpty && m.translationBatch == nil)
+        m.displayPhrases(false)
+        m.displayPhrases(true)
+        precondition(m.translationBatch?.items.first?.lineID == rows.last!.id)
+        print("OK · vertical and diagonal pans, swipe actions, deferred translations across 1000 saved phrases")
+    }
+
     private static func savedPhrases(_ catalog: Catalog, directory: URL) async throws {
         let m = StudyModel(catalog: catalog, directory: directory)
-        precondition(m.settings.playbackSpeed == .normal)
+        precondition(m.settings.playbackSpeed(for: .tap) == .normal)
         precondition(PlaybackSpeed.slow.rawValue == 0.7 && PlaybackSpeed.normal.rawValue == 1)
         precondition(Band.allCases.map(\.synthesisRate) == [0.42, 0.44, 0.46, 0.48, 0.50])
         m.dialog.lines = [Line(user: false, text: "A longer sentence to listen to.")]
@@ -252,7 +347,7 @@ private actor FakeProvider {
         precondition(m.voice.phase == .speaking && m.voice.playbackSpeed == .slow)
         precondition(m.voice.played.map { $0.2 } == [.normal], "Changing speed must not replay the sentence")
         let restored = StudyModel(catalog: catalog, directory: directory)
-        precondition(restored.settings.playbackSpeed == .slow)
+        precondition(restored.settings.playbackSpeed(for: .tap) == .slow)
         restored.dialog.lines = m.dialog.lines
         restored.replay()
         precondition(restored.voice.played.last?.2 == .slow)
@@ -273,11 +368,11 @@ private actor FakeProvider {
         precondition(second.text == "I live in Florence.")
         m.toggleTranslation()
         m.panel = .library
-        m.phraseVisibility(first.id, visible: true)
+        m.phraseVisibility(first, visible: true)
         m.displayPhrases(true)
         let batch = m.translationBatch!
         precondition(batch.savedPhrases && batch.items.count == 1 && batch.target == "it")
-        m.phraseVisibility(second.id, visible: true)
+        m.phraseVisibility(second, visible: true)
         m.playPhrase(first)
         precondition(m.voice.played.last?.0 == first.text && m.voice.speakingPhraseID == first.id)
         precondition(m.voice.played.last?.2 == .slow)
@@ -315,7 +410,7 @@ private actor FakeProvider {
             guard let source = r.translateOnly else { throw ConversationFailure.invalidResponse }
             return Reply(text: source, translation: "J'habite à Florence.")
         })
-        fallback.phraseVisibility(second.id, visible: true)
+        fallback.phraseVisibility(second, visible: true)
         fallback.displayPhrases(true)
         fallback.toggleTranslation()
         for _ in 0..<80 where fallback.translationBatch != nil { try await Task.sleep(for: .milliseconds(5)) }
